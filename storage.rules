@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // No uploads in Phase 0. Authentication alone must not grant access
+    // to other users' files; scoped permissions will arrive with Phase 2.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
