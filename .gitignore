@@ -1,0 +1,21 @@
+# Dependencias y build
+node_modules/
+dist/
+build/
+.vite/
+
+# Variables de entorno: NUNCA subir valores reales (el repo es publico)
+.env
+.env.*
+!.env.example
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
