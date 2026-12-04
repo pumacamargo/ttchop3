@@ -1,3 +1,32 @@
+import {
+  Menu,
+  X,
+  Plus,
+  Layers,
+  UserRound,
+  LogOut,
+  Search,
+  Download,
+  FolderOpen,
+  Scissors,
+  Video,
+  Package,
+  Link,
+  FileText,
+  Mic,
+  Music,
+  Sparkles,
+  Image,
+  Clapperboard,
+  Captions,
+  Send,
+  ChartNoAxesCombined,
+  ArrowUpRight,
+  CirclePlay,
+} from 'lucide-react'
+import { Brand } from '../components/Brand.jsx'
+import { uiMessages } from '../lib/ui-i18n.js'
+import { messages } from '../lib/i18n.js'
 import { useEffect, useState } from 'react'
 import {
   watch,
@@ -18,7 +47,75 @@ const split = (value) =>
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-export default function Workspace({ user, lang }) {
+const icons = [
+  Search,
+  Download,
+  FolderOpen,
+  Scissors,
+  Video,
+  Package,
+  Link,
+  FileText,
+  Mic,
+  Music,
+  Sparkles,
+  Image,
+  Clapperboard,
+  Captions,
+  Send,
+  ChartNoAxesCombined,
+]
+export default function Workspace({ user, lang, onLogout }) {
+  const ui = uiMessages[lang]
+  const [menuOpen, setMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!menuOpen) return
+    const sidebar = document.getElementById('workspace-sidebar')
+    const background = [...document.querySelectorAll('.shell > main, .mobile-toolbar, .app-header')]
+    const previousOverflow = document.body.style.overflow
+    background.forEach((element) => {
+      element.inert = true
+    })
+    document.body.style.overflow = 'hidden'
+    const focusTimer = setTimeout(() => sidebar.querySelector('.close-menu')?.focus(), 50)
+    const close = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+      if (e.key !== 'Tab') return
+      const controls = [
+        ...sidebar.querySelectorAll('button:not(:disabled), select:not(:disabled)'),
+      ].filter((element) => element.getClientRects().length > 0)
+      if (!sidebar.contains(document.activeElement)) {
+        e.preventDefault()
+        ;(e.shiftKey ? controls.at(-1) : controls[0])?.focus()
+        return
+      }
+      const first = controls[0],
+        last = controls.at(-1)
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last?.focus()
+      }
+      if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first?.focus()
+      }
+    }
+    const resize = () => {
+      if (innerWidth >= 640) setMenuOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    window.addEventListener('resize', resize)
+    return () => {
+      clearTimeout(focusTimer)
+      window.removeEventListener('keydown', close)
+      window.removeEventListener('resize', resize)
+      background.forEach((element) => {
+        element.inert = false
+      })
+      document.body.style.overflow = previousOverflow
+      document.querySelector('.mobile-toolbar button')?.focus({ preventScroll: true })
+    }
+  }, [menuOpen])
   const t = workspaceMessages[lang]
   const [channels, setChannels] = useState([]),
     [channel, setChannel] = useState('')
@@ -31,6 +128,11 @@ export default function Workspace({ user, lang }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 4000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const [history, setHistory] = useState([])
   const [profileReady, setProfileReady] = useState(false)
   const [editorVersion, setEditorVersion] = useState(0)
@@ -137,70 +239,162 @@ export default function Workspace({ user, lang }) {
       </main>
     )
   return (
-    <div className="shell">
-      <aside>
-        <h2>{t.channels}</h2>
-        <select aria-label={t.channel} value={channel} onChange={(e) => setChannel(e.target.value)}>
-          <option value="">—</option>
-          {channels.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <button disabled={busy} onClick={() => setChannelEdit({})}>
-          {t.newChannel}
+    <div className={`shell ${menuOpen ? 'menu-open' : ''}`}>
+      <div className="mobile-toolbar">
+        <button
+          aria-label={ui.menu}
+          aria-expanded={menuOpen}
+          aria-controls="workspace-sidebar"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          <Menu size={22} />
         </button>
-        {currentChannel && (
-          <div className="row">
-            <button disabled={busy} onClick={() => setChannelEdit(currentChannel)}>
-              {t.edit}
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (confirm(t.confirm))
-                  run(async () => {
-                    await removeChannel(user.uid, channel)
-                    setChannel('')
-                  })
-              }}
-            >
-              {t.remove}
-            </button>
+        <Brand />
+        <span className="badge side-panel-badge">WORKSPACE</span>
+      </div>
+      {menuOpen && (
+        <button
+          className="menu-backdrop"
+          aria-label={ui.close}
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+      <aside id="workspace-sidebar">
+        <div className="sidebar-brand side-panel-header">
+          <Brand />
+          <button className="close-menu" aria-label={ui.close} onClick={() => setMenuOpen(false)}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="channel-panel">
+          <div className="eyebrow">
+            <Layers size={15} />
+            {t.channels}
           </div>
-        )}
+          <select
+            aria-label={t.channel}
+            value={channel}
+            onChange={(e) => setChannel(e.target.value)}
+          >
+            <option value="">{t.selectChannel}</option>
+            {channels.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button disabled={busy} onClick={() => setChannelEdit({})}>
+            <Plus size={16} />
+            {t.newChannel}
+          </button>
+          {currentChannel && (
+            <div className="row">
+              <button disabled={busy} onClick={() => setChannelEdit(currentChannel)}>
+                {t.edit}
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (confirm(t.confirm))
+                    run(async () => {
+                      await removeChannel(user.uid, channel)
+                      setChannel('')
+                    })
+                }}
+              >
+                {t.remove}
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="nav-caption eyebrow">
+          {ui.pipeline}
+          <span>16</span>
+        </div>
         <nav aria-label="Modules">
           {moduleNames[lang].map((name, i) => {
             const missing = project ? missingInputs(project, i + 1) : []
+            const Icon = icons[i]
             return (
               <button
                 key={i}
+                className={`side-panel-item ${module === i + 1 ? 'active' : ''}`}
                 aria-current={module === i + 1 ? 'page' : undefined}
-                onClick={() => setModule(i + 1)}
+                onClick={() => {
+                  setModule(i + 1)
+                  setMenuOpen(false)
+                }}
               >
-                {i + 1}. {name}
-                <small>
-                  {requiredModules.includes(i + 1)
-                    ? { en: 'Required', es: 'Obligatorio', ja: '必須' }[lang]
-                    : { en: 'Optional', es: 'Opcional', ja: '任意' }[lang]}
-                  {project && ` · ${t[project.modules[i + 1].status] || t.pending}`}
-                </small>
-                {missing.length > 0 && (
+                <Icon className="nav-icon side-panel-item-icon" size={21} />
+                <span className="nav-copy">
+                  <span>
+                    {i + 1}. {name}
+                  </span>
                   <small>
-                    {t.blocked}: {missing.map((k) => inputLabels[lang][k]).join(', ')}
+                    {requiredModules.includes(i + 1)
+                      ? { en: 'Required', es: 'Obligatorio', ja: '必須' }[lang]
+                      : { en: 'Optional', es: 'Opcional', ja: '任意' }[lang]}
+                    {project && ` · ${t[project.modules[i + 1].status] || t.pending}`}
                   </small>
-                )}
+                  {i >= 8 && <span className="badge side-panel-badge">{ui.metadata}</span>}
+                  {missing.length > 0 && (
+                    <small className="missing-input">
+                      {t.blocked}: {missing.map((k) => inputLabels[lang][k]).join(', ')}
+                    </small>
+                  )}
+                </span>
               </button>
             )
           })}
         </nav>
+        <div className="account-panel side-panel-footer">
+          <div className="account-identity">
+            <span className="avatar">
+              <UserRound size={20} />
+            </span>
+            <div>
+              <small>{ui.account}</small>
+              <span title={user.email}>{user.email}</span>
+            </div>
+          </div>
+          <button onClick={onLogout}>
+            <LogOut size={18} />
+            {messages[lang].logout}
+          </button>
+        </div>
       </aside>
       <main>
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">
+              {currentChannel?.name || ui.workspace} <span className="accent-dot" /> TIKTOK
+            </p>
+            <h1>{t.publications}</h1>
+            <p>{ui.subtitle}</p>
+          </div>
+          <span className="badge workspace-badge">{ui.metadata}</span>
+        </div>
+        <div className="stats-strip">
+          <div>
+            <FolderOpen size={19} />
+            <strong>{publications.length}</strong>
+            <span>{t.publications}</span>
+          </div>
+          <div>
+            <Link size={19} />
+            <strong>{references.length}</strong>
+            <span>{t.references}</span>
+          </div>
+          <div>
+            <Layers size={19} />
+            <strong>{channels.length}</strong>
+            <span>{t.channels}</span>
+          </div>
+        </div>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {channelEdit && (
-          <form className="card" onSubmit={saveChannel} key={channelEdit.id || 'new'}>
+          <form className="card glass-card" onSubmit={saveChannel} key={channelEdit.id || 'new'}>
             <h2>
               {t.channel} · {t.identity}
             </h2>
@@ -225,67 +419,96 @@ export default function Workspace({ user, lang }) {
           </form>
         )}
         {!channel ? (
-          <p>{t.selectChannel}</p>
+          <section className="empty-workspace card">
+            <div className="empty-art">
+              <Clapperboard size={76} strokeWidth={1} />
+              <span>
+                <Sparkles size={24} />
+              </span>
+            </div>
+            <p className="eyebrow">{ui.workspace}</p>
+            <h2>{ui.start}</h2>
+            <p>
+              {t.selectChannel} {ui.startHelp}
+            </p>
+            <button className="primary" onClick={() => setChannelEdit({})}>
+              <Plus size={18} />
+              {t.newChannel}
+            </button>
+            <div className="onboarding-steps">
+              <span>01 · {t.channel}</span>
+              <span>02 · {t.references}</span>
+              <span>03 · {t.publications}</span>
+            </div>
+          </section>
         ) : (
           <>
             <div className="workspace-overview">
-              <section className="card">
-                <h2>{t.references}</h2>
-                <button disabled={busy} onClick={() => setReferenceEdit({})}>
-                  {t.newReference}
-                </button>
-                {references.map((r) => (
-                  <div className="card" key={r.id}>
-                    <p>
-                      {r.url} · {r.platform} · {r.tags.join(', ')}
-                    </p>
-                    <button disabled={busy} onClick={() => setReferenceEdit(r)}>
-                      {t.edit}
-                    </button>{' '}
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        if (confirm(t.confirm))
-                          run(() => remove(user.uid, channel, 'references', r.id))
-                      }}
-                    >
-                      {t.remove}
-                    </button>
-                  </div>
-                ))}
-                {referenceEdit && (
-                  <form key={referenceEdit.id || 'new'} onSubmit={saveReference}>
-                    <label>
-                      {t.url}
-                      <input
-                        name="url"
-                        type="url"
-                        pattern="https?://.*"
-                        defaultValue={referenceEdit.url || ''}
-                        required
-                      />
-                    </label>
-                    <label>
-                      {t.platform}
-                      <select
-                        aria-label={t.platform}
-                        name="platform"
-                        defaultValue={referenceEdit.platform || 'tiktok'}
+              <section className="card glass-card reference-section">
+                <details className="reference-details">
+                  <summary>
+                    <Link size={17} />
+                    {t.references}
+                    <span className="badge side-panel-badge">{references.length}</span>
+                  </summary>
+                  <h2>{t.references}</h2>
+                  <button disabled={busy} onClick={() => setReferenceEdit({})}>
+                    {t.newReference}
+                  </button>
+                  {!references.length && <p className="empty-inline">{t.empty}</p>}
+                  {references.map((r) => (
+                    <div className="card glass-card" key={r.id}>
+                      <p>
+                        {r.url} · {r.platform} · {r.tags.join(', ')}
+                      </p>
+                      <button disabled={busy} onClick={() => setReferenceEdit(r)}>
+                        {t.edit}
+                      </button>{' '}
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirm(t.confirm))
+                            run(() => remove(user.uid, channel, 'references', r.id))
+                        }}
                       >
-                        <option value="tiktok">TikTok</option>
-                        <option value="instagram">Instagram</option>
-                        <option value="youtube">YouTube</option>
-                      </select>
-                    </label>
-                    <label>
-                      {t.tags}
-                      <input name="tags" defaultValue={referenceEdit.tags?.join(', ') || ''} />
-                    </label>
-                    <button disabled={busy}>{t.save}</button>
-                  </form>
-                )}
+                        {t.remove}
+                      </button>
+                    </div>
+                  ))}
+                  {referenceEdit && (
+                    <form key={referenceEdit.id || 'new'} onSubmit={saveReference}>
+                      <label>
+                        {t.url}
+                        <input
+                          name="url"
+                          type="url"
+                          pattern="https?://.*"
+                          defaultValue={referenceEdit.url || ''}
+                          required
+                        />
+                      </label>
+                      <label>
+                        {t.platform}
+                        <select
+                          aria-label={t.platform}
+                          name="platform"
+                          defaultValue={referenceEdit.platform || 'tiktok'}
+                        >
+                          <option value="tiktok">TikTok</option>
+                          <option value="instagram">Instagram</option>
+                          <option value="youtube">YouTube</option>
+                        </select>
+                      </label>
+                      <label>
+                        {t.tags}
+                        <input name="tags" defaultValue={referenceEdit.tags?.join(', ') || ''} />
+                      </label>
+                      <button disabled={busy}>{t.save}</button>
+                    </form>
+                  )}
+                </details>
               </section>
-              <section className="card">
+              <section className="card glass-card publication-tools">
                 <h2>{t.publications}</h2>
                 <form onSubmit={createPublication} className="row">
                   <input
@@ -339,6 +562,57 @@ export default function Workspace({ user, lang }) {
                 )}
               </section>
             </div>
+            <div className="publication-grid">
+              {publications.map((item) => (
+                <button
+                  key={item.id}
+                  className={`publication-card ${selected === item.id ? 'selected' : ''}`}
+                  aria-pressed={selected === item.id}
+                  onClick={() => setSelected(item.id)}
+                >
+                  <div className="publication-cover">
+                    {item.coverUrl ? (
+                      <img
+                        src={item.coverUrl}
+                        alt={item.name}
+                        loading="lazy"
+                        onLoad={(e) => {
+                          e.currentTarget.hidden = false
+                        }}
+                        onError={(e) => {
+                          e.currentTarget.hidden = true
+                        }}
+                      />
+                    ) : null}
+                    <CirclePlay className="cover-placeholder" size={46} strokeWidth={1} />
+                    <span className="badge cover-badge">
+                      {item.modules['3'].data.type || 'MEDIA'}
+                    </span>
+                    <span className="open-project">
+                      <ArrowUpRight size={18} />
+                    </span>
+                  </div>
+                  <div className="publication-info">
+                    <small>
+                      {ui.states[item.status] || item.status} ·{' '}
+                      {new Date(item.updatedAt).toLocaleDateString(lang)}
+                    </small>
+                    <h3>{item.name}</h3>
+                    <div className="progress-track">
+                      <span
+                        style={{
+                          width: `${(Object.values(item.modules).filter((m) => m.status !== 'pending').length / 16) * 100}%`,
+                        }}
+                      />
+                    </div>
+                    <small>
+                      {Object.values(item.modules).filter((m) => m.status !== 'pending').length} /
+                      16 · {ui.pipeline}
+                    </small>
+                  </div>
+                </button>
+              ))}
+            </div>
             {project ? (
               <ModuleEditor
                 key={`${project.id}-${module}-${editorVersion}`}
@@ -362,10 +636,14 @@ export default function Workspace({ user, lang }) {
                 }}
               />
             ) : (
-              <p>{t.selectPublication}</p>
+              <div className="card empty-inline">
+                <FolderOpen size={32} />
+                <h2>{t.selectPublication}</h2>
+                <p>{ui.startHelp}</p>
+              </div>
             )}
             {project && (
-              <details className="card">
+              <details className="card glass-card">
                 <summary>
                   {{ en: 'Saved revisions', es: 'Historial de guardados', ja: '保存履歴' }[lang]} (
                   {history.length})

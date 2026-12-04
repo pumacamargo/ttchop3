@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
+import { captureGallery } from './visual.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -111,7 +112,7 @@ try {
   if (process.env.QA_PHASE === '1') {
     assert.deepEqual(errors, [])
   } else {
-    await page.getByRole('button', { name: 'New channel', exact: true }).click()
+    await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
     await page.getByLabel('Name', { exact: true }).fill('QA disposable channel')
     await page.getByLabel('Logo URL / NAS path', { exact: true }).fill('NAS/qa/logo.png')
     await page.getByLabel('Colors (comma separated)', { exact: true }).fill('#123456, #ffffff')
@@ -181,6 +182,7 @@ try {
       assert.equal(await deleteAccount(otherPage), true)
       await otherContext.close()
     }
+    await page.locator('.reference-details > summary').click()
     for (const [i, platform] of ['tiktok', 'youtube', 'instagram'].entries()) {
       await page.getByRole('button', { name: 'New reference', exact: true }).click()
       await page
@@ -207,6 +209,11 @@ try {
     await page.getByLabel('Type styles / fonts', { exact: true }).fill('Noto Sans JP')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
+    const coverPhotos = [
+      'photo-1495474472287-4d71bcdd2085',
+      'photo-1608571423902-eed4a5ad8108',
+      'photo-1523275335684-37898b6baf30',
+    ]
     for (let i = 1; i <= 3; i++) {
       await page
         .getByRole('textbox', { name: 'New publication', exact: true })
@@ -239,11 +246,15 @@ try {
         )
       await page.getByLabel('Approved version ID', { exact: true }).fill('v1')
       await page
+        .getByLabel('Cover image URL (upload pending Storage)', { exact: true })
+        .fill(`https://images.unsplash.com/${coverPhotos[i - 1]}?auto=format&fit=crop&w=800&q=80`)
+      await page
         .getByRole('combobox', { name: 'Module status', exact: true })
         .selectOption('complete')
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await waitSaved()
     }
+    await captureGallery(page)
     await page
       .getByRole('navigation')
       .getByRole('button')
@@ -468,6 +479,7 @@ try {
     console.log(
       'PASS live conflict: remote update preserves unsaved input; stale save is rejected without overwriting server data',
     )
+    await page.locator('.reference-details > summary').click()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('es')
     await page.getByRole('heading', { name: 'Cuentas de referencia', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ja')
@@ -495,6 +507,7 @@ try {
 } finally {
   try {
     if (channelCreated) {
+      await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
       await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
       await waitSaved()

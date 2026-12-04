@@ -21,6 +21,9 @@ export async function verifyResponsive(page, state) {
     await page.setViewportSize({ width, height })
     await page.evaluate(() => document.fonts.ready)
     await page.evaluate(() => window.scrollTo(0, 0))
+    if (state === 'workspace' && width < 640)
+      await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+    await page.waitForTimeout(300)
     const layout = await page.evaluate(() => {
       const rect = (selector) => {
         const box = document.querySelector(selector)?.getBoundingClientRect()
@@ -32,7 +35,12 @@ export async function verifyResponsive(page, state) {
         main: rect('.shell > main'),
         background: getComputedStyle(document.documentElement).backgroundColor,
         controls: [...document.querySelectorAll('input, select, textarea, button')]
-          .filter((element) => !element.closest('nav'))
+          .filter(
+            (element) =>
+              !element.closest('nav') &&
+              getComputedStyle(element).visibility !== 'hidden' &&
+              element.getClientRects().length > 0,
+          )
           .every((element) => {
             const box = element.getBoundingClientRect()
             return box.x >= 0 && box.right <= innerWidth + 1 && box.height >= 44
@@ -41,18 +49,19 @@ export async function verifyResponsive(page, state) {
     })
     assert.equal(layout.overflow, false, `${state}/${name}: page overflow`)
     assert.equal(layout.controls, true, `${state}/${name}: clipped or undersized control`)
-    assert.equal(layout.background, 'rgb(16, 16, 20)')
+    assert.equal(layout.background, 'rgb(14, 14, 14)')
     if (state === 'workspace') {
       const { aside, main } = layout
       if (width >= 640) {
         assert.ok(aside.right <= main.x + 1, `${name}: sidebar left of content`)
         assert.ok(Math.abs(aside.y - main.y) < 1, `${name}: columns aligned`)
       } else {
-        assert.ok(aside.bottom <= main.y + 1, `${name}: stacked mobile content`)
+        assert.ok(aside.x === 0 && aside.right <= width, `${name}: mobile drawer on screen`)
       }
       const nav = page.getByRole('navigation', { name: 'Modules' })
       await nav.getByRole('button').last().click()
       await page.locator('.module-editor h2').filter({ hasText: '16.' }).waitFor()
+      if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
       await nav.getByRole('button').nth(2).click()
       await page.getByLabel('Supplied script', { exact: true }).waitFor()
       await page.getByLabel('Supplied script', { exact: true }).fill('Responsive QA draft')
@@ -61,6 +70,7 @@ export async function verifyResponsive(page, state) {
         'Responsive QA draft',
       )
       await page.evaluate(() => window.scrollTo(0, 0))
+      if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
       await page.locator('aside').evaluate((element) => {
         element.scrollTop = 0
       })
@@ -68,7 +78,9 @@ export async function verifyResponsive(page, state) {
     const path = `${directory}/${state}-${name}.png`
     await page.screenshot({ path })
     if (state === 'workspace') {
-      await page.locator('nav [aria-current="page"]').scrollIntoViewIfNeeded()
+      if (width < 640) {
+        await page.getByRole('button', { name: 'Close menu', exact: true }).last().click()
+      } else await page.locator('nav [aria-current="page"]').scrollIntoViewIfNeeded()
       await page.locator('.module-editor').evaluate((element) => {
         window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 16)
       })

@@ -9,6 +9,8 @@ import {
   signOut,
 } from 'firebase/auth'
 import { firebaseApp } from './lib/firebase.js'
+import { Brand } from './components/Brand.jsx'
+import { uiMessages } from './lib/ui-i18n.js'
 import { messages } from './lib/i18n.js'
 const Workspace = lazy(() => import('./pages/Workspace.jsx'))
 
@@ -53,8 +55,8 @@ export default function App() {
   }
   return (
     <>
-      <header>
-        <strong>ttchop3</strong>
+      <header className={user ? 'app-header' : 'auth-header'}>
+        <Brand />
         <label>
           Language / Idioma / 言語{' '}
           <select aria-label="Language" value={lang} onChange={(e) => setLanguage(e.target.value)}>
@@ -63,18 +65,16 @@ export default function App() {
             <option value="ja">日本語</option>
           </select>
         </label>
-        {user && (
-          <>
-            <span>{user.email}</span>
-            <button onClick={() => signOut(auth).catch(() => setError(t.error))}>{t.logout}</button>
-          </>
-        )}
       </header>
       {error && <p role="alert">{error}</p>}
       {user === undefined ? (
         <main>{t.loading}</main>
       ) : !user ? (
         <main className="auth">
+          <div className="auth-symbol">
+            <Brand />
+          </div>
+          <p className="eyebrow">{uiMessages[lang].workspace}</p>
           <h1>{register ? t.register : t.login}</h1>
           <form onSubmit={submit}>
             <label>
@@ -104,7 +104,12 @@ export default function App() {
         </main>
       ) : (
         <Suspense fallback={<main>{t.loading}</main>}>
-          <Workspace key={user.uid} user={user} lang={lang} />
+          <Workspace
+            key={user.uid}
+            user={user}
+            lang={lang}
+            onLogout={() => signOut(auth).catch(() => setError(t.error))}
+          />
         </Suspense>
       )}
     </>
