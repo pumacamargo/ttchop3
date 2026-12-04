@@ -1178,6 +1178,72 @@ body {
     margin: 0;
   }
 }
+/* Reserve usable navigation space before channel controls can consume it.
+ * Only the channel controls yield/scroll; the account footer never shrinks. */
+@media (min-width: 640px) {
+  .channel-panel {
+    flex: 0 1 auto;
+    min-height: 60px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .nav-caption {
+    flex-shrink: 0;
+  }
+  .shell nav {
+    flex: 1 0 min(276px, max(60px, calc(100dvh - 220px)));
+    min-height: min(276px, max(60px, calc(100dvh - 220px)));
+  }
+}
+@media (min-width: 640px) and (max-width: 1000px) {
+  .shell nav .side-panel-item {
+    gap: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 640px) and (max-height: 700px) {
+  .sidebar-brand {
+    min-height: 58px;
+    padding: 7px 16px;
+  }
+  .channel-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .channel-panel > .eyebrow {
+    display: none;
+  }
+  .channel-panel > select {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .channel-panel > button {
+    font-size: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .channel-panel .row {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .nav-caption {
+    padding-top: 8px;
+  }
+  .account-panel {
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  }
+  .shell nav {
+    padding-bottom: 8px;
+  }
+  .shell nav .side-panel-item {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

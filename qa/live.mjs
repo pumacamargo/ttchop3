@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
 import { captureGallery } from './visual.mjs'
+import { verifySidebar } from './sidebar.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -255,6 +256,7 @@ try {
       await waitSaved()
     }
     await captureGallery(page)
+    await verifySidebar(page)
     await page
       .getByRole('navigation')
       .getByRole('button')
