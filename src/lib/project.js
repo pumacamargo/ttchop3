@@ -1,0 +1,137 @@
+export const schemaVersion = 1
+export function newPublication(name, now = new Date().toISOString()) {
+  return {
+    schemaVersion,
+    name,
+    createdAt: now,
+    updatedAt: now,
+    status: 'idea',
+    published: false,
+    postUrl: '',
+    postId: '',
+    publishedAt: null,
+    metrics: [],
+    costs: [],
+    notes: '',
+    coverUrl: '',
+    modules: Object.fromEntries(
+      Array.from({ length: 16 }, (_, i) => [String(i + 1), { status: 'pending', data: {} }]),
+    ),
+  }
+}
+export function duplicatePublication(source, suffix = 'copy', now = new Date().toISOString()) {
+  const copy = structuredClone(source)
+  delete copy.id
+  Object.assign(copy, {
+    name: `${source.name.slice(0, 200 - suffix.length - 3)} (${suffix})`,
+    createdAt: now,
+    updatedAt: now,
+    status: 'idea',
+    published: false,
+    postUrl: '',
+    postId: '',
+    publishedAt: null,
+    metrics: [],
+    costs: [],
+  })
+  for (const n of ['15', '16']) copy.modules[n] = { status: 'pending', data: {} }
+  if (copy.modules['3'].data.name) copy.modules['3'].data.name = copy.name
+  return copy
+}
+const present = (value) =>
+  typeof value === 'string'
+    ? Boolean(value.trim())
+    : Array.isArray(value)
+      ? value.some(present)
+      : value && typeof value === 'object'
+        ? Object.values(value).some(present)
+        : Boolean(value)
+const validUrl = (value) => {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol)
+  } catch {
+    return false
+  }
+}
+function hasOutput(n, data, project) {
+  const listHas = (key, field) =>
+    Array.isArray(data[key]) && data[key].some((item) => present(item?.[field]))
+  if (n === 1)
+    return listHas('candidates', 'url') && data.candidates.some((item) => validUrl(item?.url))
+  if (n === 4) return listHas('shots', 'description')
+  if (n === 5) return listHas('recordings', 'path')
+  if (n === 7) return listHas('mapping', 'path')
+  if (n === 8) return listHas('versions', 'script')
+  if (n === 15) return validUrl(data.url)
+  if (n === 16) return present(project.metrics)
+  const keys = {
+    2: 'path',
+    3: 'name',
+    6: 'name',
+    9: 'path',
+    10: 'path',
+    11: 'path',
+    12: 'path',
+    13: 'path',
+    14: 'path',
+  }
+  return present(data[keys[n]])
+}
+export function missingInputs(project, n) {
+  const d = (i) => project.modules[String(i)]?.data || {}
+  if (project.modules[String(n)]?.status === 'skipped' && hasOutput(n, d(n), project)) return []
+  const reference = present(d(2).path) || present(d(3).reference) || hasOutput(1, d(1), project)
+  const script = hasOutput(8, d(8), project) || present(d(3).script)
+  const requirements = {
+    1: [],
+    2: [[present(d(2).url) || hasOutput(1, d(1), project), 'url']],
+    3: [[reference || script, 'referenceOrScript']],
+    4: [[reference, 'reference']],
+    5: [[hasOutput(4, d(4), project), 'shots']],
+    6: [[present(d(6).url) || present(d(6).productId), 'product']],
+    7: [
+      [hasOutput(4, d(4), project), 'shots'],
+      [hasOutput(5, d(5), project), 'recordings'],
+    ],
+    8: [[present(d(8).theme), 'theme']],
+    9: [[script, 'script']],
+    10: [
+      [present(d(10).tone), 'tone'],
+      [present(d(10).duration), 'duration'],
+    ],
+    11: [[script, 'script']],
+    12: [[script, 'script']],
+    13: [[present(d(13).inputs), 'inputs']],
+    14: [[present(d(13).path), 'finalMedia']],
+    15: [[present(d(15).url), 'publishedUrl']],
+    16: [[present(project.metrics), 'metrics']],
+  }
+  return (requirements[n] || []).filter(([ok]) => !ok).map(([, key]) => key)
+}
+export function moduleAction(project, n, data, status = 'pending') {
+  if (
+    !Number.isInteger(n) ||
+    n < 1 ||
+    n > 16 ||
+    !['pending', 'complete', 'skipped'].includes(status)
+  )
+    throw new Error('Invalid module action')
+  if ([3, 8, 13, 15].includes(n) && status === 'skipped') throw new Error('Required module')
+  const next = structuredClone(project)
+  next.modules[String(n)] = { data: structuredClone(data), status }
+  if (status === 'complete' && missingInputs(next, n).length) throw new Error('Missing input')
+  if (status !== 'pending' && !hasOutput(n, data, next))
+    throw new Error('Provide the module output')
+  if (n === 8 && data.approvedVersion && !data.versions?.some((v) => v.id === data.approvedVersion))
+    throw new Error('Unknown approved version')
+  if (n === 3 && data.name?.trim()) next.name = data.name.trim()
+  if (n === 15) {
+    next.published = status === 'complete'
+    if (!next.published && next.status === 'published') next.status = 'idea'
+    next.postUrl = next.published ? data.url || '' : ''
+    next.postId = next.published ? data.postId || '' : ''
+    next.publishedAt = next.published ? data.date || null : null
+  }
+  next.updatedAt = new Date().toISOString()
+  return next
+}

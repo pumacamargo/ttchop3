@@ -1,10 +1,60 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    // Phase 0 has no data features. Deny everything until the data model
-    // and authenticated per-user permissions are implemented in Phase 2.
-    match /{document=**} {
-      allow read, write: if false;
-    }
+ match /databases/{database}/documents {
+  function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+  function channelExists(uid, cid) { return exists(/databases/$(database)/documents/users/$(uid)/channels/$(cid)); }
+  function validModule(modules, key, required) {
+   return modules[key] is map && modules[key].data is map
+     && modules[key].status in ['pending','complete','skipped']
+     && (!required || modules[key].status != 'skipped');
   }
+  function validModules(m) {
+   return m.keys().hasOnly(['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16'])
+    && validModule(m,'1',false) && validModule(m,'2',false) && validModule(m,'3',true)
+    && validModule(m,'4',false) && validModule(m,'5',false) && validModule(m,'6',false)
+    && validModule(m,'7',false) && validModule(m,'8',true) && validModule(m,'9',false)
+    && validModule(m,'10',false) && validModule(m,'11',false) && validModule(m,'12',false)
+    && validModule(m,'13',true) && validModule(m,'14',false) && validModule(m,'15',true)
+    && validModule(m,'16',false);
+  }
+  match /users/{uid} {
+   allow read, write: if owner(uid);
+   match /channels/{cid} {
+    allow read, delete: if owner(uid);
+    allow create, update: if owner(uid)
+      && request.resource.data.name is string && request.resource.data.name.size() > 0
+      && request.resource.data.name.size() <= 200
+      && request.resource.data.platform in ['tiktok','instagram','youtube']
+      && request.resource.data.identity is map;
+    match /references/{rid} {
+     allow read, delete: if owner(uid);
+     allow create, update: if owner(uid) && channelExists(uid,cid)
+       && request.resource.data.url is string
+       && request.resource.data.url.matches('https?://.+')
+       && request.resource.data.tags is list
+       && request.resource.data.platform in ['tiktok','instagram','youtube'];
+    }
+    match /publications/{pid} {
+     match /revisions/{revision} {
+      allow read, delete: if owner(uid);
+      allow create: if owner(uid) && channelExists(uid,cid)
+        && request.resource.data.actorUid == uid
+        && request.resource.data.snapshot == getAfter(/databases/$(database)/documents/users/$(uid)/channels/$(cid)/publications/$(pid)).data;
+     }
+     allow read, delete: if owner(uid);
+     allow create, update: if owner(uid) && channelExists(uid,cid)
+       && request.resource.data.schemaVersion == 1
+       && request.resource.data.name is string && request.resource.data.name.size() > 0
+       && request.resource.data.name.size() <= 200
+       && request.resource.data.modules is map
+       && validModules(request.resource.data.modules)
+       && request.resource.data.status in ['idea','script','recorded','edited','approved','published']
+       && request.resource.data.createdAt is string && request.resource.data.updatedAt is string
+       && request.resource.data.notes is string && request.resource.data.coverUrl is string
+       && request.resource.data.published is bool
+       && request.resource.data.metrics is list;
+    }
+   }
+  }
+ }
 }

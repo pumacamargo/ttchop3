@@ -1,0 +1,106 @@
+import {
+  getFirestore,
+  collection,
+  doc,
+  addDoc,
+  setDoc,
+  deleteDoc,
+  getDocs,
+  onSnapshot,
+  writeBatch,
+  runTransaction,
+} from 'firebase/firestore'
+import { firebaseApp } from './firebase.js'
+import { createActions } from './actions.js'
+const db = getFirestore(firebaseApp)
+export async function ensureUser(user) {
+  const target = doc(db, 'users', user.uid)
+  await runTransaction(db, async (transaction) => {
+    if (!(await transaction.get(target)).exists())
+      transaction.set(target, { email: user.email, createdAt: new Date().toISOString() })
+  })
+}
+function parts(uid, channel, kind, id) {
+  return [
+    'users',
+    uid,
+    'channels',
+    ...(channel ? [channel] : []),
+    ...(kind ? [kind] : []),
+    ...(id ? [id] : []),
+  ]
+}
+export function watch(uid, channel, kind, success, error) {
+  return onSnapshot(
+    collection(db, ...parts(uid, channel, kind)),
+    (snap) => success(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+    error,
+  )
+}
+export function watchHistory(uid, channel, id, success, error) {
+  return onSnapshot(
+    collection(db, ...parts(uid, channel, 'publications', id), 'revisions'),
+    (snap) =>
+      success(
+        snap.docs
+          .map((d) => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => b.savedAt.localeCompare(a.savedAt)),
+      ),
+    error,
+  )
+}
+export async function save(uid, channel, kind, id, data, expectedUpdatedAt) {
+  const path = parts(uid, channel, kind)
+  const { id: ignored, ...clean } = data
+  // Publication actions own the revision timestamp; return values and listeners
+  // must agree so a successful local save cannot look like a conflicting edit.
+  const value = {
+    ...clean,
+    updatedAt: kind === 'publications' ? clean.updatedAt : new Date().toISOString(),
+  }
+  if (kind === 'publications') {
+    const target = id ? doc(db, ...path, id) : doc(collection(db, ...path))
+    const revision = doc(collection(target, 'revisions'))
+    await runTransaction(db, async (transaction) => {
+      if (id) {
+        const current = await transaction.get(target)
+        if (
+          !current.exists() ||
+          (expectedUpdatedAt && current.data().updatedAt !== expectedUpdatedAt)
+        )
+          throw new Error('conflict')
+      }
+      transaction.set(target, value)
+      transaction.set(revision, { savedAt: value.updatedAt, actorUid: uid, snapshot: value })
+    })
+    return target.id
+  }
+  if (id) {
+    await setDoc(doc(db, ...path, id), value)
+    return id
+  }
+  return (await addDoc(collection(db, ...path), value)).id
+}
+async function deleteCollection(ref) {
+  const snap = await getDocs(ref)
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = writeBatch(db)
+    snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref))
+    await batch.commit()
+  }
+}
+export async function remove(uid, channel, kind, id) {
+  const target = doc(db, ...parts(uid, channel, kind, id))
+  if (kind === 'publications') await deleteCollection(collection(target, 'revisions'))
+  await deleteDoc(target)
+}
+export async function removeChannel(uid, id) {
+  // Delete parents last so an interrupted operation can be safely retried.
+  const publications = await getDocs(collection(db, ...parts(uid, id, 'publications')))
+  for (const publication of publications.docs) await remove(uid, id, 'publications', publication.id)
+  await deleteCollection(collection(db, ...parts(uid, id, 'references')))
+  await remove(uid, null, null, id)
+}
+// Agent-callable recording actions use the caller's Auth session and owner rules.
+// This is an SDK boundary, not a public HTTP endpoint or a module executor.
+export const actions = createActions(save)

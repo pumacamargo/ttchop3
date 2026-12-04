@@ -13,13 +13,23 @@ const env = {
 
 test('maps all six client configuration fields', () => {
   assert.deepEqual(readFirebaseConfig(env), {
-    apiKey: 'test-key', authDomain: 'example.invalid', projectId: 'ttchop3',
-    storageBucket: 'test-bucket', messagingSenderId: 'test-sender', appId: 'test-app',
+    apiKey: 'test-key',
+    authDomain: 'example.invalid',
+    projectId: 'ttchop3',
+    storageBucket: 'test-bucket',
+    messagingSenderId: 'test-sender',
+    appId: 'test-app',
   })
 })
 test('missing values report names, never values', () => {
-  assert.throws(() => readFirebaseConfig({ ...env, VITE_FIREBASE_API_KEY: ' ' }), /Missing Firebase configuration: VITE_FIREBASE_API_KEY/)
+  assert.throws(
+    () => readFirebaseConfig({ ...env, VITE_FIREBASE_API_KEY: ' ' }),
+    /Missing Firebase configuration: VITE_FIREBASE_API_KEY/,
+  )
 })
 test('rejects a different Firebase project', () => {
-  assert.throws(() => readFirebaseConfig({ ...env, VITE_FIREBASE_PROJECT_ID: 'other' }), /must use the ttchop3 Firebase project/)
+  assert.throws(
+    () => readFirebaseConfig({ ...env, VITE_FIREBASE_PROJECT_ID: 'other' }),
+    /must use the ttchop3 Firebase project/,
+  )
 })

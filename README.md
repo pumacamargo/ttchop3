@@ -1,58 +1,122 @@
 # ttchop3
 
-Nueva webapp para organizar contenido para redes sociales. Fase 0: preparación técnica; todavía no hay login, dashboard ni operaciones sobre datos.
+Webapp de registro de contenido para TikTok Shop. React 19 + Vite + Firebase 12.
+Sitio: https://ttchop3.web.app
 
-## Desarrollo
+## Estado
 
-Requiere Node.js >=22.12 (verificado con Node 24) y npm.
+- Fase 1 terminada: registro y login por correo/contraseña, persistencia local de sesión,
+  protección de todas las rutas SPA, correo visible, logout y panel de 16 módulos.
+- Fase 2 implementada en su núcleo: usuarios, canales con identidad visual, referencias
+  con tags, publicaciones y sus módulos, creación/edición/baja/duplicado, historial de
+  guardados y reglas por propietario. No se declara cerrada la fase completa: falta la
+  subida de portadas y la aceptación con contenido real de Arturo.
+- Inglés por defecto; selector persistente de español y japonés en toda la interfaz nueva.
+- No genera, descarga, edita ni publica media; solo registra metadatos y trabajo existente.
+  No integra Kalodata ni llama servicios de generación. Los videos permanecen en el NAS.
+
+## Desarrollo y pruebas
+
+Node >=22.12, npm y configuración local de Firebase. Nunca imprimir, copiar ni versionar
+el `.env` real; Vite lo lee al construir. Solo se versiona `.env.example` sin valores reales.
+El inicializador rechaza cualquier projectId distinto de `ttchop3`.
 
 ```sh
 npm ci
-# En una instalación nueva, copiar .env.example a .env y completar localmente.
-# Nunca imprimir, subir ni versionar el .env real.
 npm run dev
 npm test
 npm run build
-npm run preview
+npm run format:check
 ```
 
-Vite carga las seis variables `VITE_FIREBASE_*` de `.env` al construir. El cliente valida que estén presentes y que el proyecto sea `ttchop3`; solo muestra el projectId. La configuración pública del SDK viaja necesariamente en el bundle, pero ni `.env` ni `dist` se versionan. No poner credenciales privadas ni claves de servidor en variables `VITE_*`.
+Reglas: requiere Firebase CLI y Java 21. Usa exclusivamente un proyecto demo sin recursos
+reales. La prueba de reglas se omite en `npm test` y se ejecuta con el comando separado:
 
-`src/lib` contiene la inicialización de Firebase y su validación, `src/pages` las pantallas, y `tests` las pruebas sin credenciales reales. React 19 + Vite + Firebase 12, construido desde cero. Inglés por defecto y selector de español/japonés.
+```sh
+npm run test:rules
+```
 
-## Firebase y seguridad
+Navegador real contra el sitio desplegado (crea y elimina cuentas y metadatos desechables):
 
-- `.firebaserc`: proyecto `ttchop3`; hosting fijado explícitamente al sitio `ttchop3`.
-- `firebase.json`: publica `dist`, con rewrite SPA a `index.html` y referencias a ambas reglas.
-- Firestore `(default)` ya existía en `nam5`; no se recreó ni cambió su ubicación.
-- Authentication: correo/contraseña habilitado, `passwordRequired: true`; dominio `ttchop3.web.app` autorizado y verificado por lectura posterior de la API. No se crearon usuarios de prueba.
-- Firestore y Storage niegan TODAS las lecturas/escrituras del cliente durante Fase 0, incluso autenticadas. Esto evita abrir datos entre usuarios o inventar el esquema de permisos antes de Fase 2. La siguiente fase con datos debe permitir únicamente acceso autenticado y aislado por propietario.
-- Los dominios de Auth no sustituyen las reglas de seguridad. Las credenciales administrativas omiten las reglas del cliente.
+```sh
+npx playwright install chromium
+npm run test:live
+```
 
-## Despliegue
+`qa/live.mjs` mantiene contraseñas y tokens solo en memoria; no guarda sesiones ni traces.
+Las capturas de escritorio/móvil se escriben fuera del repo en `/root/.cache/ttchop3-*-qa.png`
+en el servidor de trabajo. `QA_PHASE=1` limita la prueba a Auth; `QA_URL` permite probar otro
+origen del mismo proyecto. No ejecutar contra datos reales: las pruebas usan cuentas
+exclusivas `ttchop3-qa-<uuid>@example.com`.
 
-Solo con autorización explícita y siempre especificando el proyecto:
+## Esquema y acciones
+
+```text
+users/{uid}
+  channels/{channelId}                    name, platform, identity {logo, colors, typography}
+    references/{referenceId}              url, platform, tags[]
+    publications/{publicationId}          schemaVersion=1, datos generales y modules['1'..'16']
+      revisions/{revisionId}              snapshot, actorUid, savedAt
+```
+
+La plataforma se hereda de la ruta del canal, sin duplicarla en cada publicación. Solo
+TikTok se ofrece para canales nuevos; las referencias sí permiten otras plataformas.
+Los datos de módulos son mapas extensibles; las listas complejas se editan como JSON con
+plantillas. Los parámetros detallados de 1–8 siguen el plan; 9–16 tienen únicamente los
+metadatos mínimos de entrada/salida que ya están definidos, sin inventar sus parámetros.
+
+Todos los módulos se pueden abrir para aportar inputs y guardar borradores. Completar
+exige input y producto; omitir un opcional exige su producto aportado. 3, 8, 13 y 15 no
+se pueden omitir. El panel muestra los faltantes. Un proyecto vacío puede crearse con
+nombre y defaults sin completar el módulo 3. El módulo 16 espera datos de la futura
+extensión; no se añadió captura manual de métricas.
+
+Cada guardado de publicación y su snapshot se escriben atómicamente. La edición comprueba
+la revisión anterior para rechazar conflictos; un cambio remoto no descarta silenciosamente
+el formulario. El historial es un registro de trabajo para su propietario, no un registro
+legal inalterable: el propietario puede borrar sus propios proyectos y revisiones.
+
+`src/lib/actions.js` exporta `createActions(persist)` para UI y agentes. Ofrece crear,
+actualizar un módulo y duplicar, sin ejecutar el pipeline. El adaptador web está en
+`src/lib/data.js`; el adaptador externo autenticado está en `scripts/project-action.mjs`.
+El externo usa Firebase REST con el ID token del usuario y las MISMAS reglas, nunca Admin.
+Recibe una petición JSON por stdin y `TTCHOP3_UID`/`TTCHOP3_ID_TOKEN` en el entorno del
+proceso (inyectarlos de forma segura, nunca en chat, logs, argumentos ni archivos del repo).
+No lee `.env`. Ejemplo de petición sin credenciales:
+
+```json
+{"action":"createPublication","channelId":"CHANNEL_ID","name":"Nueva idea"}
+```
+
+Ejecutar `node scripts/project-action.mjs` con esa petición por stdin. También admite
+`updateModule` (`publicationId`, `module`, `data`, `status`, `meta`) y
+`duplicatePublication` (`publicationId`, `suffix` opcional). Comprueba lectura posterior
+de la publicación y su revisión antes de devolver `verified:true`. `meta` solo admite
+notas, URL de portada y estado de trabajo; no permite inyectar métricas/publicación.
+Los ID tokens son temporales; obtenerlos/refrescarlos corresponde al cliente autenticado.
+
+Duplicar copia parámetros, producto, scripts/versiones, desmenuzado, mapas y rutas, no
+archivos. Cambia nombre y fechas del proyecto; borra métricas, costos y datos/estado de
+publicación de módulos 15/16. No arrastra el historial del proyecto de origen.
+
+## Seguridad y despliegue
+
+Firestore permite únicamente al usuario autenticado leer y escribir su árbol `users/{uid}`.
+Valida también plataformas, nombres y estructura/estados de los 16 módulos; las rutas no
+reconocidas se deniegan. Las reglas no sustituyen la validación semántica de los módulos,
+que comparten la UI y las acciones. No hay roles ni acceso compartido.
+
+Storage continúa cerrado y sin configuración de bucket aprobada. Portada y logo se pueden
+referenciar por URL/ruta, pero todavía no se pueden subir archivos. No se eligió región,
+no se activó facturación ni se desplegó Storage.
+
+Solo desplegar con autorización, anunciando componentes y fijando el proyecto:
 
 ```sh
 npm run build
 firebase deploy --project ttchop3 --only hosting,firestore:rules --non-interactive
 ```
 
-Sitio: https://ttchop3.web.app
+## Verificación y pendientes
 
-Storage todavía no tiene bucket configurado: intentar desplegar `storage.rules` devuelve `Firebase Storage has not been set up on project 'ttchop3'`. El archivo restrictivo está versionado y referenciado, pero NO está publicado. No se creó un bucket, no se vinculó facturación ni se eligió una región por cuenta propia. Cuando se autorice y configure Storage:
-
-```sh
-firebase deploy --project ttchop3 --only storage --non-interactive
-```
-
-## Verificación de Fase 0
-
-- `npm test` y `npm run build` exitosos; `npm audit`: cero vulnerabilidades.
-- Override de `@grpc/grpc-js` a `^1.13.6` para corregir los avisos transitivos del SDK Firebase sin bajar de Firebase 12.
-- Sitio, JS/CSS y ruta SPA profunda responden HTTP 200.
-- Navegador real: muestra el projectId `ttchop3`; selector de los tres idiomas funcional.
-- Reglas de Firestore publicadas: contenido remoto comparado con `firestore.rules`; lectura anónima devuelve 403 `PERMISSION_DENIED`.
-- `.env` permanece ignorado; solo se versionan fuentes, configuración sin valores reales y lockfile.
-
-Pendiente: bucket/región de Storage y publicación de sus reglas. Login corresponde a Fase 1; esquema de datos y permisos por usuario a Fase 2. La ficha y parámetros de publicaciones siguen pendientes de definición en el plan interno. No se llamaron APIs de generación ni se tocaron otros proyectos/repositorios.
+Ver `docs/phase-1-2.md` para evidencia, decisiones provisionales y pendientes de aceptación.
