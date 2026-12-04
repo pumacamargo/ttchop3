@@ -228,115 +228,117 @@ export default function Workspace({ user, lang }) {
           <p>{t.selectChannel}</p>
         ) : (
           <>
-            <section className="card">
-              <h2>{t.references}</h2>
-              <button disabled={busy} onClick={() => setReferenceEdit({})}>
-                {t.newReference}
-              </button>
-              {references.map((r) => (
-                <div className="card" key={r.id}>
-                  <p>
-                    {r.url} · {r.platform} · {r.tags.join(', ')}
-                  </p>
-                  <button disabled={busy} onClick={() => setReferenceEdit(r)}>
-                    {t.edit}
-                  </button>{' '}
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm(t.confirm))
-                        run(() => remove(user.uid, channel, 'references', r.id))
-                    }}
-                  >
-                    {t.remove}
-                  </button>
-                </div>
-              ))}
-              {referenceEdit && (
-                <form key={referenceEdit.id || 'new'} onSubmit={saveReference}>
-                  <label>
-                    {t.url}
-                    <input
-                      name="url"
-                      type="url"
-                      pattern="https?://.*"
-                      defaultValue={referenceEdit.url || ''}
-                      required
-                    />
-                  </label>
-                  <label>
-                    {t.platform}
-                    <select
-                      aria-label={t.platform}
-                      name="platform"
-                      defaultValue={referenceEdit.platform || 'tiktok'}
+            <div className="workspace-overview">
+              <section className="card">
+                <h2>{t.references}</h2>
+                <button disabled={busy} onClick={() => setReferenceEdit({})}>
+                  {t.newReference}
+                </button>
+                {references.map((r) => (
+                  <div className="card" key={r.id}>
+                    <p>
+                      {r.url} · {r.platform} · {r.tags.join(', ')}
+                    </p>
+                    <button disabled={busy} onClick={() => setReferenceEdit(r)}>
+                      {t.edit}
+                    </button>{' '}
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm(t.confirm))
+                          run(() => remove(user.uid, channel, 'references', r.id))
+                      }}
                     >
-                      <option value="tiktok">TikTok</option>
-                      <option value="instagram">Instagram</option>
-                      <option value="youtube">YouTube</option>
-                    </select>
-                  </label>
-                  <label>
-                    {t.tags}
-                    <input name="tags" defaultValue={referenceEdit.tags?.join(', ') || ''} />
-                  </label>
-                  <button disabled={busy}>{t.save}</button>
-                </form>
-              )}
-            </section>
-            <section className="card">
-              <h2>{t.publications}</h2>
-              <form onSubmit={createPublication} className="row">
-                <input
-                  aria-label={t.newPublication}
-                  name="name"
-                  required
-                  maxLength={200}
-                  placeholder={t.name}
-                />
-                <button disabled={busy}>{t.newPublication}</button>
-              </form>
-              <select
-                aria-label={t.publications}
-                value={selected}
-                onChange={(e) => setSelected(e.target.value)}
-              >
-                <option value="">—</option>
-                {publications.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
+                      {t.remove}
+                    </button>
+                  </div>
                 ))}
-              </select>
-              {project && (
-                <div className="row">
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        setSelected(
-                          await actions.duplicatePublication(user.uid, channel, project, t.copy),
-                        )
-                      })
-                    }
-                  >
-                    {t.duplicate}
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm(t.confirm))
+                {referenceEdit && (
+                  <form key={referenceEdit.id || 'new'} onSubmit={saveReference}>
+                    <label>
+                      {t.url}
+                      <input
+                        name="url"
+                        type="url"
+                        pattern="https?://.*"
+                        defaultValue={referenceEdit.url || ''}
+                        required
+                      />
+                    </label>
+                    <label>
+                      {t.platform}
+                      <select
+                        aria-label={t.platform}
+                        name="platform"
+                        defaultValue={referenceEdit.platform || 'tiktok'}
+                      >
+                        <option value="tiktok">TikTok</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="youtube">YouTube</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t.tags}
+                      <input name="tags" defaultValue={referenceEdit.tags?.join(', ') || ''} />
+                    </label>
+                    <button disabled={busy}>{t.save}</button>
+                  </form>
+                )}
+              </section>
+              <section className="card">
+                <h2>{t.publications}</h2>
+                <form onSubmit={createPublication} className="row">
+                  <input
+                    aria-label={t.newPublication}
+                    name="name"
+                    required
+                    maxLength={200}
+                    placeholder={t.name}
+                  />
+                  <button disabled={busy}>{t.newPublication}</button>
+                </form>
+                <select
+                  aria-label={t.publications}
+                  value={selected}
+                  onChange={(e) => setSelected(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {publications.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                {project && (
+                  <div className="row">
+                    <button
+                      disabled={busy}
+                      onClick={() =>
                         run(async () => {
-                          await remove(user.uid, channel, 'publications', project.id)
-                          setSelected('')
+                          setSelected(
+                            await actions.duplicatePublication(user.uid, channel, project, t.copy),
+                          )
                         })
-                    }}
-                  >
-                    {t.remove}
-                  </button>
-                </div>
-              )}
-            </section>
+                      }
+                    >
+                      {t.duplicate}
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm(t.confirm))
+                          run(async () => {
+                            await remove(user.uid, channel, 'publications', project.id)
+                            setSelected('')
+                          })
+                      }}
+                    >
+                      {t.remove}
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
             {project ? (
               <ModuleEditor
                 key={`${project.id}-${module}-${editorVersion}`}
@@ -426,7 +428,7 @@ function ModuleEditor({ project, module, lang, busy, onSave }) {
     }
   }
   return (
-    <form className="card" onSubmit={submit}>
+    <form className="card module-editor" onSubmit={submit}>
       <h2>
         {module}. {moduleNames[lang][module - 1]}
       </h2>

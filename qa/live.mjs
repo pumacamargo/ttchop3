@@ -2,6 +2,7 @@ import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
+import { verifyResponsive } from './responsive.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -89,6 +90,7 @@ try {
   await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ja')
   await page.getByRole('heading', { name: 'ログイン', exact: true }).waitFor()
   await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('en')
+  await verifyResponsive(page, 'auth')
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
@@ -471,6 +473,7 @@ try {
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ja')
     await page.getByRole('heading', { name: '参考アカウント', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('en')
+    await verifyResponsive(page, 'workspace')
     assert.deepEqual(errors, [])
     await page.screenshot({ path: '/root/.cache/ttchop3-desktop-qa.png', fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
