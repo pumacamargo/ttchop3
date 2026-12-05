@@ -5,6 +5,32 @@
   flex-direction: column;
   min-width: 0;
 }
+/* Card header: title on the left, compact action pill on the right, one row. */
+.card-head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.card-head > h2 {
+  margin: 0;
+  min-width: 0;
+}
+.channel-new {
+  flex: 0 0 auto;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.channel-new > svg {
+  flex-shrink: 0;
+}
 .channel-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -192,11 +218,19 @@
     padding: 8px;
     margin-bottom: 10px;
   }
-  .dashboard-layout #channels > h2 {
-    font-size: 16px;
-    margin-bottom: 4px;
+  .dashboard-layout .card-head {
+    gap: 8px;
   }
-  .dashboard-layout #channels > h2 + p {
+  .dashboard-layout .card-head > h2 {
+    font-size: 16px;
+    margin: 0;
+  }
+  .dashboard-layout .channel-new {
+    min-height: 34px;
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+  .dashboard-layout .channel-help {
     display: none;
   }
   .dashboard-layout .channel-grid {

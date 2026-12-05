@@ -603,8 +603,18 @@ export default function Workspace({ user, lang, onLogout }) {
         {!channel ? (
           <>
             <section id="channels" className="card glass-card">
-              <h2>{t.channels}</h2>
-              <p>{n.channelHelp}</p>
+              <div className="card-head">
+                <h2>{t.channels}</h2>
+                <button
+                  className="channel-new"
+                  aria-label={t.newChannel}
+                  onClick={() => setChannelEdit({})}
+                >
+                  <Plus size={16} />
+                  <span className="channel-new-label">{t.newChannel}</span>
+                </button>
+              </div>
+              <p className="channel-help">{n.channelHelp}</p>
               <div className="channel-grid">
                 {channels.map((item) => (
                   <button
@@ -620,10 +630,6 @@ export default function Workspace({ user, lang, onLogout }) {
                 ))}
               </div>
               {!channels.length && <p>{t.empty}</p>}
-              <button onClick={() => setChannelEdit({})}>
-                <Plus size={18} />
-                {t.newChannel}
-              </button>
             </section>
             <section id="analytics" className="card glass-card analytics-placeholder">
               <ChartNoAxesCombined size={32} />
