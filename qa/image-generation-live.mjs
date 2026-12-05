@@ -31,7 +31,7 @@ async function openIdentity() {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page
     .getByRole('navigation', { name: 'Channel navigation', exact: true })
-    .getByRole('button', { name: 'Identity', exact: true })
+    .getByRole('button', { name: 'Visual identity', exact: true })
     .click()
   await page.locator('.identity-form').waitFor()
 }
@@ -137,7 +137,7 @@ try {
   await page.getByLabel('Who adds the slide text?', { exact: true }).selectOption('complete')
   await saveIdentity()
   await page.waitForFunction(
-    () => document.querySelector('#overview .channel-logo img')?.naturalWidth > 0,
+    () => document.querySelector('.page-heading .channel-logo img')?.naturalWidth > 0,
   )
   const channelId = currentChannelId(page)
   const { uid, token } = await readChannelToken()

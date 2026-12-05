@@ -75,7 +75,7 @@ export async function verifyIdentity(page) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page
       .getByRole('navigation', { name: 'Channel navigation', exact: true })
-      .getByRole('button', { name: 'Identity', exact: true })
+      .getByRole('button', { name: 'Visual identity', exact: true })
       .click()
     await page.locator('.identity-form').waitFor()
   }
@@ -146,9 +146,9 @@ export async function verifyIdentity(page) {
     authEntries,
   )
   await page.waitForFunction(
-    () => document.querySelector('#overview .channel-logo img')?.naturalWidth > 0,
+    () => document.querySelector('.page-heading .channel-logo img')?.naturalWidth > 0,
   )
-  assert.equal(await page.locator('#overview .identity-preview').count(), 0)
+  assert.equal(await page.locator('.page-heading .identity-preview').count(), 0)
   await open()
   await page.waitForFunction(
     () =>

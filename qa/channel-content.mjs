@@ -127,6 +127,13 @@ try {
       await page.evaluate(() => scrollTo(0, 0))
       await page.mouse.move(0, 0)
       await page.waitForTimeout(250)
+      // The uploaded channel logo is fetched over the network; wait for it before
+      // measuring so a slow image load cannot fail the layout evidence.
+      await page.waitForFunction(
+        () => document.querySelector('.page-heading .channel-logo img')?.naturalWidth > 0,
+        null,
+        { timeout: 8000 },
+      )
       const layout = await page.evaluate(() => {
         const rect = (selector) => {
           const e = document.querySelector(selector)
@@ -138,12 +145,10 @@ try {
           tools: rect('#publications'),
           first: rect('.publication-card'),
           empty: rect('.channel-empty'),
-          identity: rect('.channel-overview'),
-          logo: rect('.channel-overview .channel-logo'),
-          logoLoaded:
-            document.querySelector('.channel-overview .channel-logo img')?.naturalWidth > 0,
-          duplicatePreviews: document.querySelectorAll('.channel-overview .identity-preview')
-            .length,
+          identity: rect('.page-heading'),
+          logo: rect('.page-heading .channel-logo'),
+          logoLoaded: document.querySelector('.page-heading .channel-logo img')?.naturalWidth > 0,
+          duplicatePreviews: document.querySelectorAll('.page-heading .identity-preview').length,
           overflow: document.documentElement.scrollWidth > innerWidth,
         }
       })

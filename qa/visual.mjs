@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-redesign'
 export async function captureGallery(page) {
   await mkdir(directory, { recursive: true })
-  await page.locator('.reference-details').evaluate((e) => (e.open = false))
   await page.locator('[role="status"]').waitFor({ state: 'hidden' })
   const design = await page.evaluate(() => {
     const tokens = getComputedStyle(document.documentElement)
@@ -78,6 +77,5 @@ export async function captureGallery(page) {
     )
     console.log(`PASS visual gallery: ${name}, three loaded covers, real persisted QA publications`)
   }
-  await page.locator('.reference-details').evaluate((e) => (e.open = true))
   await page.setViewportSize({ width: 1440, height: 900 })
 }

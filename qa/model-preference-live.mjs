@@ -38,7 +38,7 @@ async function openIdentity() {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page
     .getByRole('navigation', { name: 'Channel navigation', exact: true })
-    .getByRole('button', { name: 'Identity', exact: true })
+    .getByRole('button', { name: 'Visual identity', exact: true })
     .click()
   await page.locator('.identity-form').waitFor()
 }

@@ -117,7 +117,7 @@ async function verifyPlace(targetPage, path) {
       channels: 'Dashboard',
       publications: 'Publications',
       references: 'Reference accounts',
-      identity: 'Identity',
+      identity: 'Visual identity',
       analytics: 'Analytics',
       products: 'Products',
       tasks: 'Tasks',
@@ -136,7 +136,7 @@ async function verifyPlace(targetPage, path) {
     if (section === 'identity')
       assert.equal(await targetPage.locator('.identity-form input[type=file]').count(), 4)
     if (section === 'references')
-      await targetPage.waitForFunction(() => document.querySelector('.reference-details')?.open)
+      await targetPage.getByRole('heading', { name: labels.references }).waitFor()
   }
   await targetPage.evaluate(() => document.fonts.ready)
   await targetPage.waitForTimeout(100)
@@ -229,7 +229,7 @@ try {
   await verifyPlace(page, `${channel}/references`)
   await page
     .getByRole('navigation', { name: 'Channel navigation', exact: true })
-    .getByRole('button', { name: 'Identity', exact: true })
+    .getByRole('button', { name: 'Visual identity', exact: true })
     .click()
   await verifyPlace(page, `${channel}/identity`)
   await page.goBack()

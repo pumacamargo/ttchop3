@@ -128,7 +128,7 @@ export async function verifyHierarchy(page) {
       await page.locator('.channel-card').first().click()
       await page
         .getByRole('navigation', { name: 'Channel navigation' })
-        .getByRole('button', { name: 'Identity', exact: true })
+        .getByRole('button', { name: 'Visual identity', exact: true })
         .click()
       assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
       await page.getByRole('button', { name: 'Save', exact: true }).click()

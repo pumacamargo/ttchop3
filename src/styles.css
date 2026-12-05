@@ -360,7 +360,7 @@ nav .missing-input {
   justify-content: space-between;
   margin-bottom: 24px;
 }
-.page-heading > div > p:last-child {
+.page-heading-copy > p:last-child {
   font-size: 13px;
   color: var(--muted);
   margin: 0;
@@ -830,7 +830,7 @@ summary {
     display: block;
     padding: 0;
   }
-  .page-heading > div > p:last-child {
+  .page-heading-copy > p:last-child {
     font-size: 12px;
     max-width: 270px;
     line-height: 1.7;
@@ -1005,16 +1005,13 @@ body {
 }
 .publication-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   padding: 16px 20px;
 }
 .publication-tools > h2 {
   display: none;
-}
-.publication-tools > select {
-  margin: 0;
 }
 .publication-tools .row {
   flex-wrap: nowrap;
@@ -1055,19 +1052,13 @@ body {
   border-color: var(--primary);
   box-shadow: 0 0 0 1px var(--primary-glow);
 }
-.reference-details > summary {
+.reference-section > h2 {
   display: flex;
-  gap: 10px;
   align-items: center;
-  min-height: 44px;
-  padding: 0;
-  font-size: 13px;
+  gap: 10px;
 }
-.reference-details > summary .badge {
+.reference-section > h2 .badge {
   margin-left: auto;
-}
-.reference-details[open] > summary {
-  margin-bottom: 20px;
 }
 .channel-panel .row > * {
   flex: 1 1 0;
@@ -1092,14 +1083,6 @@ body {
   z-index: 8;
   pointer-events: none;
   box-shadow: var(--shadow-lg);
-}
-@media (max-width: 1000px) {
-  .publication-tools {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .publication-tools > form {
-    grid-column: 1/-1;
-  }
 }
 @media (max-width: 639px) {
   .shell > aside {

@@ -260,8 +260,8 @@ export default function Workspace({ user, lang, onLogout }) {
         section === 'identity'
           ? document.querySelector('.identity-form')
           : document.getElementById(section)
-      if (section === 'references') target?.querySelector('details')?.setAttribute('open', '')
-      if (section === 'overview' || section === 'dashboard' || selected) window.scrollTo(0, 0)
+      if (!section || section === 'overview' || section === 'dashboard' || selected)
+        window.scrollTo(0, 0)
       else target?.scrollIntoView({ block: 'start' })
     }, 0)
     return () => clearTimeout(timer)
@@ -388,6 +388,22 @@ export default function Workspace({ user, lang, onLogout }) {
   const identityEdit = channelEdit || (section === 'identity' && !selected ? currentChannel : null)
   const soon =
     !selected && (['tasks', 'settings'].includes(section) || (channel && section === 'products'))
+  // Each channel menu entry renders its own panel instead of stacking every card on
+  // one page. `main` keeps the publications list; `references` and `identity` open
+  // their own screen; `soon` shows the shared placeholder.
+  const channelPanel =
+    currentChannel && !selected
+      ? soon
+        ? 'soon'
+        : ['references', 'identity'].includes(section)
+          ? section
+          : 'main'
+      : null
+  const isActive = (target) =>
+    !project &&
+    (section === target ||
+      (!section && target === (currentChannel ? 'overview' : 'dashboard')) ||
+      (target === 'dashboard' && (section === 'overview' || section === 'channels')))
   if (!profileReady || routeLoading)
     return (
       <main>
@@ -442,21 +458,17 @@ export default function Workspace({ user, lang, onLogout }) {
                 : 'Dashboard navigation'
           }
         >
-          <div className={project ? 'content-shortcuts' : 'menu-links'}>
+          <div className="menu-links">
             {(project
-              ? [
-                  ['overview', n.overview],
-                  ['files', n.files, true],
-                  ['notes', n.notes, true],
-                ]
+              ? [['overview', n.overview]]
               : currentChannel
                 ? [
                     ['overview', n.overview],
                     ['publications', t.publications],
                     ['references', t.references],
+                    ['identity', t.identity],
                     ['products', n.products, true],
                     ['tasks', n.tasks, true],
-                    ['identity', n.identity],
                     ['settings', n.settings, true],
                   ]
                 : [
@@ -468,14 +480,8 @@ export default function Workspace({ user, lang, onLogout }) {
             ).map(([target, label, soon]) => (
               <button
                 key={target}
-                className={`side-panel-item ${!project && (section === target || (target === 'dashboard' && (section === 'overview' || section === 'channels'))) ? 'active' : ''}`}
-                aria-current={
-                  !project &&
-                  (section === target ||
-                    (target === 'dashboard' && (section === 'overview' || section === 'channels')))
-                    ? 'page'
-                    : undefined
-                }
+                className={`side-panel-item ${isActive(target) ? 'active' : ''}`}
+                aria-current={isActive(target) ? 'page' : undefined}
                 disabled={soon}
                 onClick={() => navigate(target)}
               >
@@ -548,13 +554,16 @@ export default function Workspace({ user, lang, onLogout }) {
         className={!channel ? 'dashboard-layout' : !project ? 'channel-layout' : 'content-layout'}
       >
         <div className="page-heading">
-          <div>
-            <p className="eyebrow">
-              {currentChannel?.name || ui.workspace} <span className="accent-dot" />{' '}
-              {currentChannel ? platforms[currentChannel.platform] : n.channels}
-            </p>
-            <h1>{project ? project.name : currentChannel ? currentChannel.name : n.dashboard}</h1>
-            <p>{ui.subtitle}</p>
+          <div className="page-heading-lead">
+            {currentChannel && !project && <ChannelLogo channel={currentChannel} />}
+            <div className="page-heading-copy">
+              <p className="eyebrow">
+                {currentChannel?.name || ui.workspace} <span className="accent-dot" />{' '}
+                {currentChannel ? platforms[currentChannel.platform] : n.channels}
+              </p>
+              <h1>{project ? project.name : currentChannel ? currentChannel.name : n.dashboard}</h1>
+              <p>{ui.subtitle}</p>
+            </div>
           </div>
           <span className="badge workspace-badge">{ui.metadata}</span>
         </div>
@@ -647,86 +656,9 @@ export default function Workspace({ user, lang, onLogout }) {
           </>
         ) : (
           <>
-            {!project && (
-              <section id="overview" className="card glass-card channel-overview">
-                <ChannelLogo channel={currentChannel} />
-                <div>
-                  <h2>{t.identity}</h2>
-
-                  <button onClick={() => navigate('identity')}>{t.edit}</button>
-                </div>
-              </section>
-            )}
             <div className={project ? 'content-context' : 'channel-context'}>
-              {!project && (
+              {!project && channelPanel === 'main' && (
                 <div className="workspace-overview">
-                  <section id="references" className="card glass-card reference-section">
-                    <details className="reference-details">
-                      <summary>
-                        <Link size={17} />
-                        {t.references}
-                        <span className="badge side-panel-badge">{references.length}</span>
-                      </summary>
-                      <h2>{t.references}</h2>
-                      <button disabled={busy} onClick={() => setReferenceEdit({})}>
-                        {t.newReference}
-                      </button>
-                      {!references.length && <p className="empty-inline">{t.empty}</p>}
-                      {references.map((r) => (
-                        <div className="card glass-card" key={r.id}>
-                          <p>
-                            {r.url} · {r.platform} · {r.tags.join(', ')}
-                          </p>
-                          <button disabled={busy} onClick={() => setReferenceEdit(r)}>
-                            {t.edit}
-                          </button>{' '}
-                          <button
-                            disabled={busy}
-                            onClick={() => {
-                              if (confirm(t.confirm))
-                                run(() => remove(user.uid, channel, 'references', r.id))
-                            }}
-                          >
-                            {t.remove}
-                          </button>
-                        </div>
-                      ))}
-                      {referenceEdit && (
-                        <form key={referenceEdit.id || 'new'} onSubmit={saveReference}>
-                          <label>
-                            {t.url}
-                            <input
-                              name="url"
-                              type="url"
-                              pattern="https?://.*"
-                              defaultValue={referenceEdit.url || ''}
-                              required
-                            />
-                          </label>
-                          <label>
-                            {t.platform}
-                            <select
-                              aria-label={t.platform}
-                              name="platform"
-                              defaultValue={referenceEdit.platform || 'tiktok'}
-                            >
-                              <option value="tiktok">TikTok</option>
-                              <option value="instagram">Instagram</option>
-                              <option value="youtube">YouTube</option>
-                            </select>
-                          </label>
-                          <label>
-                            {t.tags}
-                            <input
-                              name="tags"
-                              defaultValue={referenceEdit.tags?.join(', ') || ''}
-                            />
-                          </label>
-                          <button disabled={busy}>{t.save}</button>
-                        </form>
-                      )}
-                    </details>
-                  </section>
                   <section id="publications" className="card glass-card publication-tools">
                     <h2>{t.publications}</h2>
                     <form onSubmit={createPublication} className="row">
@@ -739,50 +671,66 @@ export default function Workspace({ user, lang, onLogout }) {
                       />
                       <button disabled={busy}>{t.newPublication}</button>
                     </form>
-                    <select
-                      aria-label={t.publications}
-                      value={selected}
-                      onChange={(e) => setSelected(e.target.value)}
-                    >
-                      <option value="">—</option>
-                      {publications.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    {project && (
-                      <div className="row">
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            run(async () => {
-                              setSelected(
-                                await actions.duplicatePublication(
-                                  user.uid,
-                                  channel,
-                                  project,
-                                  t.copy,
-                                ),
-                              )
-                            })
-                          }
-                        >
-                          {t.duplicate}
-                        </button>
+                  </section>
+                </div>
+              )}
+              {!project && channelPanel === 'references' && (
+                <div className="workspace-overview">
+                  <section id="references" className="card glass-card reference-section">
+                    <h2>{t.references}</h2>
+                    <button disabled={busy} onClick={() => setReferenceEdit({})}>
+                      {t.newReference}
+                    </button>
+                    {!references.length && <p className="empty-inline">{t.empty}</p>}
+                    {references.map((r) => (
+                      <div className="card glass-card" key={r.id}>
+                        <p>
+                          {r.url} · {r.platform} · {r.tags.join(', ')}
+                        </p>
+                        <button disabled={busy} onClick={() => setReferenceEdit(r)}>
+                          {t.edit}
+                        </button>{' '}
                         <button
                           disabled={busy}
                           onClick={() => {
                             if (confirm(t.confirm))
-                              run(async () => {
-                                await remove(user.uid, channel, 'publications', project.id)
-                                setSelected('')
-                              })
+                              run(() => remove(user.uid, channel, 'references', r.id))
                           }}
                         >
                           {t.remove}
                         </button>
                       </div>
+                    ))}
+                    {referenceEdit && (
+                      <form key={referenceEdit.id || 'new'} onSubmit={saveReference}>
+                        <label>
+                          {t.url}
+                          <input
+                            name="url"
+                            type="url"
+                            pattern="https?://.*"
+                            defaultValue={referenceEdit.url || ''}
+                            required
+                          />
+                        </label>
+                        <label>
+                          {t.platform}
+                          <select
+                            aria-label={t.platform}
+                            name="platform"
+                            defaultValue={referenceEdit.platform || 'tiktok'}
+                          >
+                            <option value="tiktok">TikTok</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="youtube">YouTube</option>
+                          </select>
+                        </label>
+                        <label>
+                          {t.tags}
+                          <input name="tags" defaultValue={referenceEdit.tags?.join(', ') || ''} />
+                        </label>
+                        <button disabled={busy}>{t.save}</button>
+                      </form>
                     )}
                   </section>
                 </div>
@@ -821,7 +769,7 @@ export default function Workspace({ user, lang, onLogout }) {
                   </div>
                 </section>
               )}
-              {!project && publications.length > 0 && (
+              {!project && channelPanel === 'main' && publications.length > 0 && (
                 <div className="publication-grid">
                   {publications.map((item) => (
                     <button
@@ -897,7 +845,7 @@ export default function Workspace({ user, lang, onLogout }) {
                     })
                   }}
                 />
-              ) : !publications.length ? (
+              ) : channelPanel === 'main' && !publications.length ? (
                 <div className="card empty-inline channel-empty">
                   <FolderOpen size={32} />
                   <h2>{t.empty}</h2>
@@ -917,22 +865,6 @@ export default function Workspace({ user, lang, onLogout }) {
                     </details>
                   ))}
                 </details>
-              )}
-              {!project && (
-                <>
-                  <section className="card glass-card">
-                    <h2>
-                      {n.products} <span className="badge">{n.soon}</span>
-                    </h2>
-                    <p>{n.productsHelp}</p>
-                  </section>
-                  <section className="card glass-card">
-                    <h2>
-                      {n.tasks} <span className="badge">{n.soon}</span>
-                    </h2>
-                    <p>{n.tasksHelp}</p>
-                  </section>
-                </>
               )}
             </div>
           </>

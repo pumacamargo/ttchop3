@@ -85,12 +85,19 @@
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.channel-overview {
+/* Channel avatar stays visible in the page header now that its card is gone. */
+.page-heading-lead {
   display: flex;
-  gap: 30px;
   align-items: center;
+  gap: 16px;
+  min-width: 0;
 }
-.channel-overview > div {
+.page-heading-lead .channel-logo {
+  width: 56px;
+  height: 56px;
+  margin: 0;
+}
+.page-heading-copy {
   min-width: 0;
 }
 .analytics-placeholder {
@@ -118,21 +125,6 @@
 }
 .content-context > details {
   order: 6;
-}
-.content-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-}
-.shell nav .content-shortcuts .side-panel-item {
-  flex-direction: column;
-  justify-content: center;
-  padding: 6px 2px;
-  gap: 2px;
-  min-height: 52px;
-}
-.content-shortcuts .nav-copy {
-  font-size: 11px;
 }
 .shell > aside > .nav-caption {
   white-space: nowrap;
@@ -203,7 +195,7 @@
     margin-bottom: 6px;
   }
   .dashboard-layout .page-heading .eyebrow,
-  .dashboard-layout .page-heading > div > p:last-child {
+  .dashboard-layout .page-heading-copy > p:last-child {
     display: none;
   }
   .dashboard-layout .page-heading h1 {
@@ -274,10 +266,6 @@
   .dashboard-layout > .card:not(#channels) > h2 {
     margin-bottom: 8px;
   }
-  .channel-overview {
-    gap: 18px;
-    align-items: flex-start;
-  }
   .channel-logo {
     width: 80px;
     height: 80px;
@@ -309,12 +297,9 @@
 .channel-layout > .stats-strip {
   order: 4;
 }
-.channel-layout > .channel-overview {
-  order: 3;
-}
 .channel-layout .workspace-badge,
 .channel-layout .page-heading .eyebrow,
-.channel-layout .page-heading > div > p:last-child {
+.channel-layout .page-heading-copy > p:last-child {
   display: none;
 }
 .channel-layout .page-heading h1 {
@@ -334,29 +319,6 @@
   margin: 0 0 4px;
 }
 .channel-layout .channel-empty p {
-  margin: 0;
-}
-.channel-layout .channel-overview {
-  padding: 12px;
-  gap: 16px;
-}
-.channel-layout .channel-overview .channel-logo {
-  width: 48px;
-  height: 48px;
-  margin: 0 8px 8px 0;
-}
-.channel-layout .channel-overview .channel-initial {
-  font-size: 24px;
-}
-.channel-layout .channel-overview > div {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.channel-layout .channel-overview h2 {
-  font-size: 16px;
   margin: 0;
 }
 .channel-layout .stats-strip > div {

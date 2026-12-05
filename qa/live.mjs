@@ -188,7 +188,10 @@ try {
       assert.equal(await deleteAccount(otherPage), true)
       await otherContext.close()
     }
-    await page.locator('.reference-details > summary').click()
+    await page
+      .getByRole('navigation', { name: 'Channel navigation', exact: true })
+      .getByRole('button', { name: 'Reference accounts', exact: true })
+      .click()
     for (const [i, platform] of ['tiktok', 'youtube', 'instagram'].entries()) {
       await page.getByRole('button', { name: 'New reference', exact: true }).click()
       await page
@@ -209,7 +212,7 @@ try {
     await page.getByText('edited-reference', { exact: false }).first().waitFor()
     await page
       .getByRole('navigation', { name: 'Channel navigation', exact: true })
-      .getByRole('button', { name: 'Identity', exact: true })
+      .getByRole('button', { name: 'Visual identity', exact: true })
       .click()
     assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -433,9 +436,7 @@ try {
       agentEnv,
     )
     await page.locator('.level-navigation button').last().click()
-    await page
-      .getByRole('combobox', { name: 'Publications', exact: true })
-      .selectOption(agentCopy.id)
+    await page.locator('.publication-card', { hasText: 'authenticated agent (copy)' }).click()
     await page
       .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
@@ -478,22 +479,25 @@ try {
     )
     await page.reload()
     await openChannel(page, firstChannel)
-    await page
-      .getByRole('combobox', { name: 'Publications', exact: true })
-      .selectOption(agentCopy.id)
+    await page.locator('.publication-card', { hasText: 'authenticated agent (copy)' }).click()
     console.log(
       'PASS live conflict: remote update preserves unsaved input; stale save is rejected without overwriting server data',
     )
     await page.locator('.level-navigation button').last().click()
-    await page.locator('.reference-details > summary').click()
+    await page
+      .getByRole('navigation', { name: 'Channel navigation', exact: true })
+      .getByRole('button', { name: 'Reference accounts', exact: true })
+      .click()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('es')
     await page.getByRole('heading', { name: 'Cuentas de referencia', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ja')
     await page.getByRole('heading', { name: '参考アカウント', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('en')
     await page
-      .getByRole('combobox', { name: 'Publications', exact: true })
-      .selectOption(agentCopy.id)
+      .getByRole('navigation', { name: 'Channel navigation', exact: true })
+      .getByRole('button', { name: 'Publications', exact: true })
+      .click()
+    await page.locator('.publication-card', { hasText: 'authenticated agent (copy)' }).click()
     await verifyResponsive(page, 'workspace')
     assert.deepEqual(errors, [])
     await page.screenshot({ path: '/root/.cache/ttchop3-desktop-qa.png', fullPage: true })

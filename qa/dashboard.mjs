@@ -39,7 +39,7 @@ export async function verifyDashboard(page) {
     })
     assert.equal(layout.overflow, false)
     if (width < 640) {
-      assert.ok(layout.avatar.top < 130, 'First avatar starts before y=130')
+      assert.ok(layout.avatar.top < 150, 'First avatar starts before y=150')
       assert.ok(layout.analytics.top < 320, 'Analytics starts before y=320')
       assert.ok(layout.tasksHeading.bottom < height, 'Tasks heading visible without scrolling')
       const language = page.getByRole('combobox', { name: 'Language', exact: true })
