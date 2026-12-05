@@ -249,3 +249,165 @@
     height: 80px;
   }
 }
+
+/* Channel library first; detail/upload UI remains exclusively in Identity. */
+.channel-layout > .page-heading {
+  order: 0;
+  min-height: 0;
+  margin-bottom: 12px;
+}
+.channel-layout > .channel-context {
+  display: contents;
+}
+.channel-layout .publication-tools {
+  order: 1;
+}
+.channel-layout .publication-grid,
+.channel-layout .channel-empty {
+  order: 2;
+}
+.channel-layout .channel-context > section:not(.publication-tools):not(.reference-section) {
+  order: 6;
+}
+.channel-layout .reference-section {
+  order: 5;
+}
+.channel-layout > .stats-strip {
+  order: 4;
+}
+.channel-layout > .channel-overview {
+  order: 3;
+}
+.channel-layout .workspace-badge,
+.channel-layout .page-heading .eyebrow,
+.channel-layout .page-heading > div > p:last-child {
+  display: none;
+}
+.channel-layout .page-heading h1 {
+  font-size: 24px;
+  margin: 0;
+}
+.channel-layout .channel-empty {
+  order: 2;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.channel-layout .channel-empty > svg {
+  display: none;
+}
+.channel-layout .channel-empty h2 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.channel-layout .channel-empty p {
+  margin: 0;
+}
+.channel-layout .channel-overview {
+  padding: 12px;
+  gap: 16px;
+}
+.channel-layout .channel-overview .channel-logo {
+  width: 48px;
+  height: 48px;
+  margin: 0 8px 8px 0;
+}
+.channel-layout .channel-overview .channel-initial {
+  font-size: 24px;
+}
+.channel-layout .channel-overview > div {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.channel-layout .channel-overview h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.channel-layout .stats-strip > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+}
+.channel-layout .stats-strip strong {
+  font-size: 16px;
+}
+.channel-layout .stats-strip span {
+  font-size: 10px;
+}
+.channel-layout .publication-grid {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.channel-layout .publication-card {
+  display: flex;
+  align-items: center;
+}
+.channel-layout .publication-cover {
+  width: 60px;
+  height: 72px;
+  aspect-ratio: auto;
+  flex-shrink: 0;
+}
+.channel-layout .publication-cover > svg {
+  width: 28px;
+}
+.channel-layout .cover-badge {
+  top: 4px;
+  left: 2px;
+  padding: 2px;
+  font-size: 7px;
+}
+.channel-layout .open-project {
+  display: none;
+}
+.channel-layout .publication-info {
+  padding: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.channel-layout .publication-info h3 {
+  font-size: 14px;
+  margin: 4px 0 8px;
+}
+.channel-layout .publication-info small {
+  font-size: 9px;
+}
+.channel-layout .progress-track {
+  margin-bottom: 4px;
+}
+@media (max-width: 639px) {
+  .shell > main.channel-layout {
+    padding: 6px 16px;
+  }
+  .channel-layout > .page-heading {
+    margin-bottom: 6px;
+  }
+  .channel-layout .page-heading h1 {
+    font-size: 20px;
+  }
+  .channel-layout .publication-tools {
+    padding: 8px;
+    gap: 6px;
+    margin-bottom: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .channel-layout .publication-tools button {
+    white-space: normal;
+  }
+  .channel-layout .publication-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .channel-layout .reference-section {
+    padding: 8px 12px;
+    margin-bottom: 12px;
+  }
+  .channel-layout .stats-strip {
+    margin-bottom: 12px;
+  }
+  .channel-layout .stats-strip svg {
+    display: none;
+  }
+}

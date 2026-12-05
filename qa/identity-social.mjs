@@ -142,11 +142,17 @@ export async function verifyIdentity(page) {
     authEntries,
   )
   await page.waitForFunction(
+    () => document.querySelector('#overview .channel-logo img')?.naturalWidth > 0,
+  )
+  assert.equal(await page.locator('#overview .identity-preview').count(), 0)
+  await open()
+  await page.waitForFunction(
     () =>
-      [...document.querySelectorAll('#overview .identity-preview')].filter(
+      [...document.querySelectorAll('.identity-form .identity-preview')].filter(
         (e) => e.naturalWidth > 0,
       ).length === 4,
   )
+  await save()
   const measurements = []
   for (const [platform, badge] of [
     ['youtube', 'YouTube'],

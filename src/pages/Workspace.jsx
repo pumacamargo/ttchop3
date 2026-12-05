@@ -24,7 +24,7 @@ import {
   ArrowUpRight,
   CirclePlay,
 } from 'lucide-react'
-import { ChannelIdentityForm, identityMessages } from '../components/ChannelIdentityForm.jsx'
+import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { Brand } from '../components/Brand.jsx'
@@ -485,7 +485,7 @@ export default function Workspace({ user, lang, onLogout }) {
           </button>
         </div>
       </aside>
-      <main className={!channel ? 'dashboard-layout' : undefined}>
+      <main className={!channel ? 'dashboard-layout' : !project ? 'channel-layout' : undefined}>
         <div className="page-heading">
           <div>
             <p className="eyebrow">
@@ -575,31 +575,6 @@ export default function Workspace({ user, lang, onLogout }) {
                 <div>
                   <h2>{t.identity}</h2>
 
-                  {Object.entries(currentChannel?.identity?.assets || {}).map(([slot, asset]) => (
-                    <div className="identity-filename" key={slot}>
-                      <small>
-                        {
-                          identityMessages[lang].slots[
-                            ['logo', 'colors', 'style', 'typography'].indexOf(slot)
-                          ]
-                        }
-                        : {asset.name}
-                      </small>
-                      {asset.status === 'ready' ? (
-                        <img
-                          className="identity-preview"
-                          src={asset.downloadUrl}
-                          alt={asset.name}
-                        />
-                      ) : (
-                        <p>
-                          {asset.status === 'error'
-                            ? identityMessages[lang].error
-                            : identityMessages[lang].missing}
-                        </p>
-                      )}
-                    </div>
-                  ))}
                   <button onClick={() => navigate('identity')}>{t.edit}</button>
                 </div>
               </section>
@@ -768,7 +743,7 @@ export default function Workspace({ user, lang, onLogout }) {
                   </div>
                 </section>
               )}
-              {!project && (
+              {!project && publications.length > 0 && (
                 <div className="publication-grid">
                   {publications.map((item) => (
                     <button
@@ -843,13 +818,13 @@ export default function Workspace({ user, lang, onLogout }) {
                     })
                   }}
                 />
-              ) : (
-                <div className="card empty-inline">
+              ) : !publications.length ? (
+                <div className="card empty-inline channel-empty">
                   <FolderOpen size={32} />
-                  <h2>{t.selectPublication}</h2>
+                  <h2>{t.empty}</h2>
                   <p>{ui.startHelp}</p>
                 </div>
-              )}
+              ) : null}
               {project && (
                 <details className="card glass-card">
                   <summary>
