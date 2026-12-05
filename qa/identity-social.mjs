@@ -177,7 +177,10 @@ export async function verifyIdentity(page) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(300) // Wait for the responsive drawer transition before evidence.
       await page.locator('.identity-form').evaluate((e) => e.scrollIntoView({ block: 'start' }))
-      assert.equal(await page.locator('.identity-form input:not([type=file])').count(), 1)
+      assert.equal(
+        await page.locator('.identity-form input:not([type=file]):not([type=number])').count(),
+        1,
+      )
       assert.equal(await page.locator('.identity-form input[type=file]').count(), 4)
       const metrics = await page.locator('.identity-form').evaluate((form) => ({
         overflow: document.documentElement.scrollWidth > innerWidth,

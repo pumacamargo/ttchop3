@@ -3,6 +3,7 @@ import { workspaceMessages } from '../lib/workspace-i18n.js'
 import { identitySlots, validateImage } from '../lib/identity.js'
 import { identityStorageEnabled } from '../lib/identity-storage.js'
 import './identity.css'
+import { ReferenceClosenessField } from './ReferenceClosenessField.jsx'
 
 export const identityMessages = {
   en: {
@@ -141,6 +142,7 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
     text = identityMessages[lang]
   const [assets, setAssets] = useState(channel.identity?.assets || {})
   const [files, setFiles] = useState({})
+  const [closeness, setCloseness] = useState(channel.referenceClosenessPercent ?? null)
   function submit(e) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -148,6 +150,7 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
       {
         name: form.get('name').trim(),
         platform: form.get('platform'),
+        referenceClosenessPercent: closeness,
         identity: {
           assets,
         },
@@ -182,6 +185,12 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
             <option value="instagram">Instagram</option>
           </select>
         </label>
+        <ReferenceClosenessField
+          value={closeness}
+          onChange={setCloseness}
+          lang={lang}
+          scope="channel"
+        />
       </fieldset>
       <div className="identity-upload-grid">
         {identitySlots.map((slot, index) => (

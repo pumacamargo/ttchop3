@@ -119,4 +119,8 @@ export async function removeChannel(uid, id) {
 }
 // Agent-callable recording actions use the caller's Auth session and owner rules.
 // This is an SDK boundary, not a public HTTP endpoint or a module executor.
-export const actions = createActions(save)
+export const actions = createActions(save, async (uid, channel) => {
+  const snapshot = await getDocFromServer(doc(db, 'users', uid, 'channels', channel))
+  if (!snapshot.exists()) throw new Error('Missing channel')
+  return snapshot.data()
+})

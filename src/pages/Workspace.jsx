@@ -25,6 +25,7 @@ import {
   CirclePlay,
 } from 'lucide-react'
 import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
+import { ReferenceClosenessField } from '../components/ReferenceClosenessField.jsx'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
@@ -1034,6 +1035,14 @@ function ModuleEditor({ project, module, lang, busy, onSave }) {
           }{' '}
           {carouselNarrativeRoles.join(' / ')}
         </p>
+      )}
+      {module === 3 && (
+        <ReferenceClosenessField
+          value={data.referenceClosenessPercent}
+          onChange={(value) => setData({ ...data, referenceClosenessPercent: value })}
+          lang={lang}
+          scope="content"
+        />
       )}
       {editorFields.map((field) => {
         const [key, , , , type, example] = field

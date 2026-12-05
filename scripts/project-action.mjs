@@ -99,7 +99,10 @@ export async function executeAction(input, env = process.env) {
       throw new Error('Read-back verification failed')
     return target
   }
-  const actions = createActions(persist)
+  const actions = createActions(persist, async () => {
+    const record = await request(`${root}/users/${uid}/channels/${channel}`)
+    return decode({ mapValue: { fields: record.fields } })
+  })
   let id
   if (input.action === 'createPublication') {
     if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 200)

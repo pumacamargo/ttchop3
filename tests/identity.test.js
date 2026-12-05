@@ -19,12 +19,18 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
   }
   for (const platform of ['tiktok', 'youtube', 'instagram']) {
     const result = channelRecord({ ...old, platform })
-    assert.deepEqual(result, { name: old.name, platform, identity: { assets } })
+    assert.deepEqual(result, {
+      name: old.name,
+      platform,
+      referenceClosenessPercent: null,
+      identity: { assets },
+    })
     assert.equal(result.identity.assets, assets)
   }
   assert.equal(old.identity.typography, 'Inter')
   assert.deepEqual(channelRecord({ name: 'New' }), {
     name: 'New',
+    referenceClosenessPercent: null,
     platform: 'tiktok',
     identity: { assets: {} },
   })

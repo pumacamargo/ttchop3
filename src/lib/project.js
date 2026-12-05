@@ -1,4 +1,5 @@
 import { isMediaFile } from './media.js'
+import { referenceCloseness } from './reference-closeness.js'
 export const schemaVersion = 1
 export function newPublication(name, now = new Date().toISOString()) {
   return {
@@ -130,6 +131,8 @@ export function moduleAction(project, n, data, status = 'pending') {
   )
     throw new Error('Invalid module action')
   if ([3, 8, 13, 15].includes(n) && status === 'skipped') throw new Error('Required module')
+  if (n === 3 && 'referenceClosenessPercent' in data)
+    referenceCloseness(data.referenceClosenessPercent)
   const next = structuredClone(project)
   next.modules[String(n)] = { data: structuredClone(data), status }
   if (status === 'complete' && missingInputs(next, n).length) throw new Error('Missing input')

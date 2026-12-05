@@ -6,6 +6,7 @@ import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
 import { verifyMedia } from './media.mjs'
 import { verifyCarousel } from './carousel.mjs'
+import { verifyReferenceCloseness } from './reference-closeness.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
 import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
 
@@ -123,6 +124,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     channelCreated = true
+    await verifyReferenceCloseness(page, waitSaved)
     await verifyIdentity(page)
     const firstUser = await page.evaluate(
       () =>

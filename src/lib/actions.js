@@ -1,13 +1,19 @@
 import { newPublication, duplicatePublication, moduleAction } from './project.js'
 import { defaults } from './fields.js'
+import { referenceCloseness } from './reference-closeness.js'
 
 // Dependency-injected persistence: usable by the web UI or an authenticated agent.
 // This records work; it never runs the production/generation pipeline.
-export function createActions(save) {
+export function createActions(save, loadChannel = async () => ({})) {
   return {
     async createPublication(uid, channel, name) {
       const project = newPublication(name)
-      project.modules['3'].data = { ...defaults, name }
+      const startingPoint = await loadChannel(uid, channel)
+      project.modules['3'].data = {
+        ...defaults,
+        name,
+        referenceClosenessPercent: referenceCloseness(startingPoint.referenceClosenessPercent),
+      }
       return save(uid, channel, 'publications', null, project)
     },
     async duplicatePublication(uid, channel, source, suffix) {
