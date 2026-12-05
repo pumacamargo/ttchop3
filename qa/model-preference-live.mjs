@@ -177,19 +177,20 @@ try {
   const contentImage = page.getByLabel('Preferred image model', { exact: true })
   assert.equal(await contentImage.inputValue(), 'nano-banana-2', 'Module 12 inherits channel image')
   await capture('module12-inherited')
+  // Override the image model at content level; the channel is untouched.
+  await contentImage.selectOption('seedream-v4')
+  await page.locator('.module-editor').getByRole('button', { name: 'Save', exact: true }).click()
+  await waitSaved()
+
   await openModule(13, 'Create media')
   const contentVideo = page.getByLabel('Preferred video model', { exact: true })
   assert.equal(await contentVideo.inputValue(), longVideoId, 'Module 13 inherits channel video')
   await capture('module13-inherited')
+  // Override the video model at content level (free-form value).
+  await contentVideo.fill('content-video-model-v2')
+  await page.locator('.module-editor').getByRole('button', { name: 'Save', exact: true }).click()
+  await waitSaved()
 
-  // Override both at content level: the content value wins, the channel is untouched.
-  await contentImage.selectOption('seedream-v4')
-  await page.locator('.module-editor').getByRole('button', { name: 'Save', exact: true }).click()
-  await waitSaved()
-  await openModule(13, 'Create media')
-  await page.getByLabel('Preferred video model', { exact: true }).fill('content-video-model-v2')
-  await page.locator('.module-editor').getByRole('button', { name: 'Save', exact: true }).click()
-  await waitSaved()
   await page.reload()
   await page.getByRole('navigation', { name: 'Modules', exact: true }).waitFor()
   await openModule(12, 'Images')
