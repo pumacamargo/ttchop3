@@ -1,5 +1,6 @@
 import { referenceCloseness } from './reference-closeness.js'
 import { imageTextMode, identitySlots } from './image-generation.js'
+import { imageModel, videoModel } from './model-preference.js'
 export { identitySlots } from './image-generation.js'
 export const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 export const maxImageBytes = 5 * 1024 * 1024
@@ -13,6 +14,8 @@ export function channelRecord(data) {
     ...channel,
     imageTextMode: imageTextMode(channel.imageTextMode),
     referenceClosenessPercent: referenceCloseness(channel.referenceClosenessPercent),
+    imageModel: imageModel(channel.imageModel),
+    videoModel: videoModel(channel.videoModel),
     platform: channel.platform || 'tiktok',
     identity: { assets: channel.identity?.assets || {} },
   }

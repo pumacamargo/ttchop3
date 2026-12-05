@@ -27,6 +27,7 @@ import {
 import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
 import { ReferenceClosenessField } from '../components/ReferenceClosenessField.jsx'
 import { ImageGenerationInputs } from '../components/ImageGenerationInputs.jsx'
+import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
@@ -1060,7 +1061,15 @@ function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
           channel={channel}
           data={data}
           lang={lang}
-          onChange={(value) => setData({ ...data, imageTextMode: value })}
+          onChange={(key, value) => setData({ ...data, [key]: value })}
+        />
+      )}
+      {module === 13 && (
+        <VideoModelField
+          value={data.videoModel}
+          onChange={(value) => setData({ ...data, videoModel: value })}
+          lang={lang}
+          scope="content"
         />
       )}
       {editorFields.map((field) => {

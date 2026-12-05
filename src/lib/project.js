@@ -1,5 +1,6 @@
 import { isMediaFile } from './media.js'
 import { imageTextMode } from './image-generation.js'
+import { imageModel, videoModel } from './model-preference.js'
 import { referenceCloseness } from './reference-closeness.js'
 export const schemaVersion = 1
 export function newPublication(name, now = new Date().toISOString()) {
@@ -136,6 +137,8 @@ export function moduleAction(project, n, data, status = 'pending') {
     referenceCloseness(data.referenceClosenessPercent)
   const next = structuredClone(project)
   if (n === 12 && 'imageTextMode' in data) imageTextMode(data.imageTextMode)
+  if (n === 12 && 'imageModel' in data) imageModel(data.imageModel)
+  if (n === 13 && 'videoModel' in data) videoModel(data.videoModel)
   next.modules[String(n)] = { data: structuredClone(data), status }
   if (status === 'complete' && missingInputs(next, n).length) throw new Error('Missing input')
   if (status !== 'pending' && !hasOutput(n, data, next))

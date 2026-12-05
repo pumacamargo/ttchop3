@@ -1,0 +1,25 @@
+.model-preference-field {
+  min-width: 0;
+}
+.model-preference-field select,
+.model-preference-field input {
+  width: 100%;
+  min-width: 0;
+}
+.model-preference-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.model-pending-badge {
+  font-size: 11px;
+}
+.model-price-list {
+  margin: 8px 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.model-price-list li {
+  margin: 2px 0;
+}

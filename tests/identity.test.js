@@ -24,6 +24,8 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
       platform,
       imageTextMode: null,
       referenceClosenessPercent: null,
+      imageModel: null,
+      videoModel: null,
       identity: { assets },
     })
     assert.equal(result.identity.assets, assets)
@@ -33,6 +35,8 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
     name: 'New',
     imageTextMode: null,
     referenceClosenessPercent: null,
+    imageModel: null,
+    videoModel: null,
     platform: 'tiktok',
     identity: { assets: {} },
   })

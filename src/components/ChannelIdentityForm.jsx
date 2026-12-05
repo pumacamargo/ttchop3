@@ -5,6 +5,7 @@ import { identityStorageEnabled } from '../lib/identity-storage.js'
 import './identity.css'
 import { ReferenceClosenessField } from './ReferenceClosenessField.jsx'
 import { ImageTextModeField } from './ImageGenerationInputs.jsx'
+import { ImageModelField, VideoModelField } from './ModelPreferenceFields.jsx'
 
 export const identityMessages = {
   en: {
@@ -153,6 +154,8 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
         platform: form.get('platform'),
         referenceClosenessPercent: closeness,
         imageTextMode: form.get('imageTextMode') || null,
+        imageModel: form.get('imageModel') || null,
+        videoModel: form.get('videoModel') || null,
         identity: {
           assets,
         },
@@ -199,6 +202,8 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
           scope="channel"
           disabled={busy}
         />
+        <ImageModelField value={channel.imageModel} lang={lang} scope="channel" disabled={busy} />
+        <VideoModelField value={channel.videoModel} lang={lang} scope="channel" disabled={busy} />
       </fieldset>
       <div className="identity-upload-grid">
         {identitySlots.map((slot, index) => (

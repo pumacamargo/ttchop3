@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { imageGenerationInput, imageGenerationMessages } from '../lib/image-generation.js'
+import { ImageModelField } from './ModelPreferenceFields.jsx'
 import './image-generation.css'
 
 export function ImageTextModeField({ value, onChange, lang, scope, disabled }) {
@@ -61,7 +62,13 @@ export function ImageGenerationInputs({ channel, data, onChange, lang }) {
     <section className="image-generation-inputs">
       <ImageTextModeField
         value={input.imageTextMode}
-        onChange={onChange}
+        onChange={(value) => onChange('imageTextMode', value)}
+        lang={lang}
+        scope="content"
+      />
+      <ImageModelField
+        value={data.imageModel}
+        onChange={(value) => onChange('imageModel', value)}
         lang={lang}
         scope="content"
       />

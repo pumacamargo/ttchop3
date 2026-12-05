@@ -2,6 +2,7 @@ import { newPublication, duplicatePublication, moduleAction } from './project.js
 import { defaults } from './fields.js'
 import { referenceCloseness } from './reference-closeness.js'
 import { imageTextMode } from './image-generation.js'
+import { imageModel, videoModel } from './model-preference.js'
 
 // Dependency-injected persistence: usable by the web UI or an authenticated agent.
 // This records work; it never runs the production/generation pipeline.
@@ -11,6 +12,8 @@ export function createActions(save, loadChannel = async () => ({})) {
       const project = newPublication(name)
       const startingPoint = await loadChannel(uid, channel)
       project.modules['12'].data.imageTextMode = imageTextMode(startingPoint.imageTextMode)
+      project.modules['12'].data.imageModel = imageModel(startingPoint.imageModel)
+      project.modules['13'].data.videoModel = videoModel(startingPoint.videoModel)
       project.modules['3'].data = {
         ...defaults,
         name,
