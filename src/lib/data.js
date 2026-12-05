@@ -6,6 +6,7 @@ import {
   setDoc,
   deleteDoc,
   getDocs,
+  getDocFromServer,
   onSnapshot,
   writeBatch,
   runTransaction,
@@ -34,9 +35,20 @@ function parts(uid, channel, kind, id) {
 export function watch(uid, channel, kind, success, error) {
   return onSnapshot(
     collection(db, ...parts(uid, channel, kind)),
-    (snap) => success(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+    { includeMetadataChanges: true },
+    (snap) =>
+      success(
+        snap.docs.map((d) => ({ ...d.data(), id: d.id })),
+        snap.metadata,
+      ),
     error,
   )
+}
+export async function routeTargetExists(uid, channel, selected = '') {
+  const target = selected
+    ? doc(db, ...parts(uid, channel, 'publications', selected))
+    : doc(db, ...parts(uid, null, null, channel))
+  return (await getDocFromServer(target)).exists()
 }
 export function watchHistory(uid, channel, id, success, error) {
   return onSnapshot(

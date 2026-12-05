@@ -33,6 +33,7 @@ import { messages } from '../lib/i18n.js'
 import { useEffect, useState } from 'react'
 import {
   watch,
+  routeTargetExists,
   watchHistory,
   ensureUser,
   newChannelId,
@@ -46,6 +47,7 @@ import { missingInputs } from '../lib/project.js'
 import { moduleNames, requiredModules } from '../lib/modules.js'
 import { workspaceMessages, inputLabels } from '../lib/workspace-i18n.js'
 import { navigationMessages } from '../lib/navigation-i18n.js'
+import { parseRoute, routePath, routeMessages } from '../lib/routing.js'
 import '../navigation.css'
 
 const platforms = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' }
@@ -105,7 +107,38 @@ const icons = [
 export default function Workspace({ user, lang, onLogout }) {
   const ui = uiMessages[lang]
   const n = navigationMessages[lang]
-  const [section, setSection] = useState('overview')
+  const [route, setRoute] = useState(() => parseRoute(window.location.pathname))
+  const { section, channel = '', selected = '' } = route
+  const [routeError, setRouteError] = useState('')
+  const [channelsReady, setChannelsReady] = useState(false)
+  const [publicationsReady, setPublicationsReady] = useState('')
+  function go(next, { replace = false, reason = '' } = {}) {
+    const path = routePath(next)
+    if (window.location.pathname !== path)
+      window.history[replace ? 'replaceState' : 'pushState'](null, '', path)
+    setRoute(parseRoute(path))
+    setRouteError(reason)
+    setChannelEdit(null)
+    setReferenceEdit(null)
+    setMenuOpen(false)
+  }
+  function setChannel(id) {
+    go({ channel: id })
+  }
+  function setSelected(id) {
+    go({ channel, selected: id })
+  }
+  useEffect(() => {
+    const restore = () => {
+      setRoute(parseRoute(window.location.pathname))
+      setRouteError('')
+      setChannelEdit(null)
+      setReferenceEdit(null)
+      setMenuOpen(false)
+    }
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => {
     if (!menuOpen) return
@@ -156,12 +189,10 @@ export default function Workspace({ user, lang, onLogout }) {
     }
   }, [menuOpen])
   const t = workspaceMessages[lang]
-  const [channels, setChannels] = useState([]),
-    [channel, setChannel] = useState('')
+  const [channels, setChannels] = useState([])
   const [references, setReferences] = useState([]),
     [publications, setPublications] = useState([])
-  const [selected, setSelected] = useState(''),
-    [module, setModule] = useState(3)
+  const [module, setModule] = useState(3)
   const [channelEdit, setChannelEdit] = useState(null),
     [referenceEdit, setReferenceEdit] = useState(null)
   const [busy, setBusy] = useState(false),
@@ -183,23 +214,51 @@ export default function Workspace({ user, lang, onLogout }) {
   }, [user.uid, channel, selected])
   const currentChannel = channels.find((c) => c.id === channel)
   function navigate(target) {
-    if (target === 'dashboard') {
-      setChannel('')
-      setSelected('')
-      setChannelEdit(null)
-    } else if (target === 'channel') {
-      setSelected('')
-      setChannelEdit(null)
-    } else if (target === 'identity') {
-      setChannelEdit(currentChannel)
-    } else {
-      const element = document.getElementById(target)
-      if (target === 'references') element?.querySelector('details')?.setAttribute('open', '')
-      element?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-    setSection(target)
-    setMenuOpen(false)
+    if (target === 'dashboard') go({})
+    else if (target === 'channel') go({ channel })
+    else go({ channel, selected, section: target })
   }
+  // Wait for authoritative lists, never mistake an empty cache or the previous
+  // channel's data for a deleted ID. Invalid routes replace history, not push it.
+  useEffect(() => {
+    if (busy) return
+    if (route.invalid) {
+      go({}, { replace: true, reason: 'invalid' })
+      return
+    }
+    const missingChannel = channelsReady && channel && !currentChannel
+    const missingPublication =
+      currentChannel && selected && publicationsReady === channel && !project
+    if (!missingChannel && !missingPublication) return
+    // A successful creation may precede the collection listener. Confirm a
+    // missing document with the server, and cancel checks on route changes.
+    let cancelled = false
+    routeTargetExists(user.uid, channel, missingChannel ? '' : selected)
+      .then((exists) => {
+        if (!cancelled && !exists) go({}, { replace: true, reason: 'missing' })
+      })
+      .catch((e) => {
+        if (!cancelled) fail(e)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [route, channelsReady, currentChannel, publicationsReady, project, busy])
+  useEffect(() => {
+    if (!profileReady || (channel && !currentChannel) || (selected && !project)) return
+    // Preserve the existing section-based layout and compact overview. Restore
+    // the same section on reload/popstate after the async data has arrived.
+    const timer = setTimeout(() => {
+      const target =
+        section === 'identity'
+          ? document.querySelector('.identity-form')
+          : document.getElementById(section)
+      if (section === 'references') target?.querySelector('details')?.setAttribute('open', '')
+      if (section === 'overview' || section === 'dashboard' || selected) window.scrollTo(0, 0)
+      else target?.scrollIntoView({ block: 'start' })
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [route, profileReady, channelsReady, publicationsReady, !!currentChannel, !!project])
   function fail(e) {
     setError(
       e.message === 'conflict'
@@ -216,16 +275,38 @@ export default function Workspace({ user, lang, onLogout }) {
       .then(() => setProfileReady(true))
       .catch(fail)
   }, [user.uid])
-  useEffect(() => watch(user.uid, null, null, setChannels, fail), [user.uid])
+  useEffect(
+    () =>
+      watch(
+        user.uid,
+        null,
+        null,
+        (items, metadata) => {
+          setChannels(items)
+          if (!metadata.fromCache) setChannelsReady(true)
+        },
+        fail,
+      ),
+    [user.uid],
+  )
   useEffect(() => {
     setReferences([])
     setPublications([])
-    setSelected('')
+    setPublicationsReady('')
     setReferenceEdit(null)
     setChannelEdit(null)
     if (!channel) return
     const a = watch(user.uid, channel, 'references', setReferences, fail)
-    const b = watch(user.uid, channel, 'publications', setPublications, fail)
+    const b = watch(
+      user.uid,
+      channel,
+      'publications',
+      (items, metadata) => {
+        setPublications(items)
+        if (!metadata.fromCache) setPublicationsReady(channel)
+      },
+      fail,
+    )
     return () => {
       a()
       b()
@@ -248,7 +329,7 @@ export default function Workspace({ user, lang, onLogout }) {
   }
   async function saveChannel(value, files) {
     await run(async () => {
-      const id = channelEdit?.id || newChannelId(user.uid)
+      const id = identityEdit?.id || newChannelId(user.uid)
       const assets = { ...value.identity.assets }
       for (const [slot, file] of Object.entries(files)) {
         if (file)
@@ -267,8 +348,7 @@ export default function Workspace({ user, lang, onLogout }) {
         value.identity.assets = await uploadIdentityFiles(assets, files, uploadIdentityImage)
         await save(user.uid, null, null, id, value)
       }
-      setChannel(id)
-      setChannelEdit(null)
+      go({ channel: id })
     })
   }
   async function saveReference(e) {
@@ -293,7 +373,15 @@ export default function Workspace({ user, lang, onLogout }) {
       form.reset()
     })
   }
-  if (!profileReady)
+  const routeLoading =
+    !channelsReady ||
+    (channel && (!currentChannel || publicationsReady !== channel)) ||
+    (selected && !project) ||
+    route.invalid
+  const identityEdit = channelEdit || (section === 'identity' && !selected ? currentChannel : null)
+  const soon =
+    !selected && (['tasks', 'settings'].includes(section) || (channel && section === 'products'))
+  if (!profileReady || routeLoading)
     return (
       <main>
         {error ? (
@@ -354,7 +442,7 @@ export default function Workspace({ user, lang, onLogout }) {
           </button>
           {currentChannel && !project && (
             <div className="row">
-              <button disabled={busy} onClick={() => setChannelEdit(currentChannel)}>
+              <button disabled={busy} onClick={() => navigate('identity')}>
                 {t.edit}
               </button>
               <button
@@ -516,12 +604,21 @@ export default function Workspace({ user, lang, onLogout }) {
             </div>
           </div>
         )}
+        {routeError && <p role="alert">{routeMessages[lang][routeError]}</p>}
+        {soon && (
+          <section id={section} className="card glass-card">
+            <h2>
+              {n[section]} <span className="badge">{n.soon}</span>
+            </h2>
+            <p role="status">{routeMessages[lang].soon}</p>
+          </section>
+        )}
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        {channelEdit && (
+        {identityEdit && (
           <ChannelIdentityForm
-            key={channelEdit.id || 'new'}
-            channel={channelEdit}
+            key={identityEdit.id || 'new'}
+            channel={identityEdit}
             lang={lang}
             busy={busy}
             onSave={saveChannel}
@@ -539,7 +636,6 @@ export default function Workspace({ user, lang, onLogout }) {
                     className="channel-card"
                     onClick={() => {
                       setChannel(item.id)
-                      setSection('overview')
                     }}
                   >
                     <ChannelLogo channel={item} />
