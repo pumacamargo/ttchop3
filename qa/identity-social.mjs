@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { currentChannelId, openChannel } from './session.mjs'
 const directory = process.env.QA_IDENTITY_DIR || '/root/.cache/ttchop3-identity-social'
 const uploaded = []
 async function request(page, method = 'GET', fields) {
@@ -9,7 +10,7 @@ async function request(page, method = 'GET', fields) {
         .filter((k) => k.startsWith('firebase:authUser:'))
         .map((k) => JSON.parse(localStorage.getItem(k)))
         .find((v) => v?.stsTokenManager)
-      const channel = document.querySelector('.channel-panel select').value
+      const channel = location.pathname.split('/').filter(Boolean)[1]
       const result = await fetch(
         `https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents/users/${user.uid}/channels/${channel}`,
         {
@@ -72,14 +73,17 @@ export async function verifyIdentity(page) {
   await mkdir(directory, { recursive: true })
   const open = async () => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.locator('aside').getByRole('button', { name: 'Edit', exact: true }).click()
+    await page
+      .getByRole('navigation', { name: 'Channel navigation', exact: true })
+      .getByRole('button', { name: 'Identity', exact: true })
+      .click()
     await page.locator('.identity-form').waitFor()
   }
   const save = async () => {
     await page.locator('.identity-form').getByRole('button', { name: 'Save', exact: true }).click()
     await page.locator('.identity-form').waitFor({ state: 'detached' })
   }
-  const channelId = await page.locator('.channel-panel select').inputValue()
+  const channelId = currentChannelId(page)
   const legacy = await request(page)
   legacy.identity = {
     mapValue: {
@@ -134,7 +138,7 @@ export async function verifyIdentity(page) {
     Object.entries(localStorage).filter(([key]) => key.startsWith('firebase:authUser:')),
   )
   await page.reload()
-  await page.getByRole('combobox', { name: 'Channel', exact: true }).selectOption(channelId)
+  await openChannel(page, channelId)
   // Firebase migrates persistence into IndexedDB on reload; retain this disposable
   // session in memory/localStorage for the REST read-back helpers used by live.mjs.
   await page.evaluate(
@@ -177,10 +181,7 @@ export async function verifyIdentity(page) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(300) // Wait for the responsive drawer transition before evidence.
       await page.locator('.identity-form').evaluate((e) => e.scrollIntoView({ block: 'start' }))
-      assert.equal(
-        await page.locator('.identity-form input[name=name]').count(),
-        1,
-      )
+      assert.equal(await page.locator('.identity-form input[name=name]').count(), 1)
       assert.equal(await page.locator('.identity-form input[type=file]').count(), 4)
       const metrics = await page.locator('.identity-form').evaluate((form) => ({
         overflow: document.documentElement.scrollWidth > innerWidth,

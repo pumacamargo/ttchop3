@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 import { verifyDashboard } from './dashboard.mjs'
+import { currentChannelId } from './session.mjs'
 
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-hierarchy'
 export async function verifyHierarchy(page) {
   await mkdir(directory, { recursive: true })
   const results = []
-  const channel = await page.getByRole('combobox', { name: 'Channel', exact: true }).inputValue()
+  const channel = currentChannelId(page)
   await page.locator('.level-navigation button').first().click()
   for (const level of ['dashboard', 'channel', 'content']) {
     if (level === 'channel') await page.locator('.channel-card').first().click()
@@ -124,10 +125,6 @@ export async function verifyHierarchy(page) {
         .getByRole('navigation', { name: 'Dashboard navigation' })
         .getByRole('button', { name: 'Analytics', exact: true })
         .click()
-      await page
-        .getByRole('navigation', { name: 'Dashboard navigation' })
-        .getByRole('button', { name: 'Channels', exact: true })
-        .click()
       await page.locator('.channel-card').first().click()
       await page
         .getByRole('navigation', { name: 'Channel navigation' })
@@ -144,8 +141,5 @@ export async function verifyHierarchy(page) {
     }
   }
   await writeFile(`${directory}/hierarchy.json`, JSON.stringify(results, null, 2))
-  assert.equal(
-    await page.getByRole('combobox', { name: 'Channel', exact: true }).inputValue(),
-    channel,
-  )
+  assert.equal(currentChannelId(page), channel)
 }

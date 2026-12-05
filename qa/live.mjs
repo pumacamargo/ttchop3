@@ -1,4 +1,4 @@
-import { qaSession } from './session.mjs'
+import { qaSession, currentChannelId, deleteAllChannels, openChannel } from './session.mjs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -118,7 +118,10 @@ try {
   if (process.env.QA_PHASE === '1') {
     assert.deepEqual(errors, [])
   } else {
-    await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
+    await page
+      .locator('#channels')
+      .getByRole('button', { name: 'New channel', exact: true })
+      .click()
     await page.getByLabel('Name', { exact: true }).fill('QA disposable channel')
     assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
     await page.getByLabel('Platform', { exact: true }).selectOption('instagram')
@@ -135,9 +138,7 @@ try {
           .map((key) => JSON.parse(localStorage.getItem(key)))
           .find((value) => value?.uid)?.uid,
     )
-    const firstChannel = await page
-      .getByRole('combobox', { name: 'Channel', exact: true })
-      .inputValue()
+    const firstChannel = currentChannelId(page)
     const otherContext = await browser.newContext()
     const otherPage = await otherContext.newPage()
     try {
@@ -151,14 +152,8 @@ try {
         .locator('form')
         .getByRole('button', { name: 'Create account', exact: true })
         .click()
-      await otherPage.getByRole('combobox', { name: 'Channel', exact: true }).waitFor()
-      assert.equal(
-        await otherPage
-          .getByRole('combobox', { name: 'Channel', exact: true })
-          .locator('option')
-          .count(),
-        1,
-      )
+      await otherPage.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
+      assert.equal(await otherPage.locator('.channel-card').count(), 0)
       const statuses = await otherPage.evaluate(
         async ({ uid, cid }) => {
           const user = Object.keys(localStorage)
@@ -212,7 +207,10 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page.getByText('edited-reference', { exact: false }).first().waitFor()
-    await page.locator('aside').getByRole('button', { name: 'Edit', exact: true }).click()
+    await page
+      .getByRole('navigation', { name: 'Channel navigation', exact: true })
+      .getByRole('button', { name: 'Identity', exact: true })
+      .click()
     assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
@@ -479,7 +477,7 @@ try {
       'Agent-supplied script',
     )
     await page.reload()
-    await page.getByRole('combobox', { name: 'Channel', exact: true }).selectOption(firstChannel)
+    await openChannel(page, firstChannel)
     await page
       .getByRole('combobox', { name: 'Publications', exact: true })
       .selectOption(agentCopy.id)
@@ -522,17 +520,7 @@ try {
       await cleanupIdentity(page)
       await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
-      if (await page.locator('.content-context').count())
-        await page.locator('.level-navigation button').last().click()
-      await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
-      await waitSaved()
-      assert.equal(
-        await page
-          .getByRole('combobox', { name: 'Channel', exact: true })
-          .locator('option')
-          .count(),
-        1,
-      )
+      await deleteAllChannels(page)
       console.log('PASS cleanup: deleted disposable channel, references and publications')
     }
     assert.equal(await deleteAccount(), true, 'Disposable Auth user must be deleted')

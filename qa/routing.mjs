@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { currentChannelId, deleteAllChannels } from './session.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -113,7 +114,7 @@ async function verifyPlace(targetPage, path) {
     const labels = {
       overview: 'Overview',
       dashboard: 'Dashboard',
-      channels: 'Channels',
+      channels: 'Dashboard',
       publications: 'Publications',
       references: 'Reference accounts',
       identity: 'Identity',
@@ -174,12 +175,12 @@ try {
   await page.locator('form').getByRole('button', { name: 'Create account', exact: true }).click()
   await verifyPlace(page, '/channels')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
+  await page.locator('#channels').getByRole('button', { name: 'New channel', exact: true }).click()
   await page.getByLabel('Name', { exact: true }).fill('QA routing channel')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await waitSaved()
   channelCreated = true
-  cid = await page.getByRole('combobox', { name: 'Channel', exact: true }).inputValue()
+  cid = currentChannelId(page)
   assert.ok(cid)
   await page
     .getByRole('textbox', { name: 'New publication', exact: true })
@@ -317,8 +318,7 @@ try {
   await page.goto(`${base}${channel}`)
   await verifyPlace(page, channel)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
-  await waitSaved()
+  await deleteAllChannels(page)
   channelCreated = false
   await page.goto(`${base}${channel}`)
   await page.getByRole('alert').filter({ hasText: 'no longer exists' }).waitFor()
@@ -338,8 +338,7 @@ try {
       await page.goto(`${base}/channel/${cid}`)
       await page.locator('.shell').waitFor()
       page.on('dialog', (d) => d.accept())
-      await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
-      await waitSaved()
+      await deleteAllChannels(page)
     }
     await page.goto(base)
     await page.locator('.shell').waitFor()

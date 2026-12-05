@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { qaSession } from './session.mjs'
+import { qaSession, currentChannelId } from './session.mjs'
 import { executeAction, decode } from '../scripts/project-action.mjs'
 import { referenceClosenessMessages } from '../src/lib/reference-closeness.js'
 
@@ -13,7 +13,7 @@ export async function verifyReferenceCloseness(page, waitSaved) {
     Object.entries(localStorage).filter(([key]) => key.startsWith('firebase:authUser:')),
   )
   assert.match(session.email, /^ttchop3-qa-.*@example.com$/)
-  const cid = await page.locator('.channel-panel select').inputValue()
+  const cid = currentChannelId(page)
   const channelURL = new URL(`/channel/${cid}`, page.url()).href
   const root = `https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents/users/${session.uid}/channels/${cid}`
   async function read(suffix = '') {

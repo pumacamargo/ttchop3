@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { imageModels, modelPreferenceMessages } from '../src/lib/model-preference.js'
+import { currentChannelId, deleteAllChannels } from './session.mjs'
 
 // Disposable account only. Passwords/tokens stay in process memory, never logs/files.
 // Verifies: channel image/video model preference, honest empty state, inheritance into
@@ -35,7 +36,10 @@ async function waitSaved() {
 
 async function openIdentity() {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.locator('aside').getByRole('button', { name: 'Edit', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Channel navigation', exact: true })
+    .getByRole('button', { name: 'Identity', exact: true })
+    .click()
   await page.locator('.identity-form').waitFor()
 }
 
@@ -126,7 +130,7 @@ try {
   await page.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
 
   // Honest empty channel: both parameters must read "Not set", never an invented default.
-  await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
+  await page.locator('#channels').getByRole('button', { name: 'New channel', exact: true }).click()
   await page.getByLabel('Name', { exact: true }).fill('QA model preference channel')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await waitSaved()
@@ -156,7 +160,7 @@ try {
     assert.ok(priceText.includes(`${model.credits} ${modelPreferenceMessages.en.creditsUnit}`))
   assert.ok(priceText.includes(modelPreferenceMessages.en.priceNotice))
   await saveIdentity()
-  const channelId = await page.locator('.channel-panel select').inputValue()
+  const channelId = currentChannelId(page)
   const { uid, token } = await readChannelToken()
   let channel = await requestChannel(uid, token, channelId)
   assert.equal(channel.imageModel.stringValue, 'nano-banana-2')
@@ -264,10 +268,7 @@ try {
     if (channelCreated) {
       await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
-      if (await page.locator('.content-context').count())
-        await page.locator('.level-navigation button').last().click()
-      await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
-      await waitSaved()
+      await deleteAllChannels(page)
       console.log('PASS cleanup: disposable channel and publications deleted')
     }
     const deleted = await page.evaluate(async () => {

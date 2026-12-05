@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { qaSession } from './session.mjs'
+import { qaSession, currentChannelId } from './session.mjs'
 import { executeAction, decode } from '../scripts/project-action.mjs'
 import { scriptClosenessMessages } from '../src/lib/script-closeness.js'
 
@@ -10,7 +10,7 @@ export async function verifyScriptMeasurement(page) {
     Object.entries(localStorage).filter(([key]) => key.startsWith('firebase:authUser:')),
   )
   assert.match(session.email, /^ttchop3-qa-.*@example.com$/)
-  const cid = await page.locator('.channel-panel select').inputValue()
+  const cid = currentChannelId(page)
   const env = { TTCHOP3_UID: session.uid, TTCHOP3_ID_TOKEN: session.stsTokenManager.accessToken }
   const back = page.url()
   const created = await executeAction(
@@ -187,7 +187,7 @@ export async function verifyScriptMeasurement(page) {
     directory,
   )
   await page.goto(back)
-  await page.locator('.channel-panel select').waitFor()
+  await page.getByRole('navigation', { name: 'Channel navigation', exact: true }).waitFor()
   await page.evaluate(
     (entries) => entries.forEach(([key, value]) => localStorage.setItem(key, value)),
     authEntries,

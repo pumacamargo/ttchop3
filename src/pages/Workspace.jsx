@@ -46,7 +46,6 @@ import {
   newChannelId,
   save,
   remove,
-  removeChannel,
   actions,
 } from '../lib/data.js'
 import { fieldsForModule, carouselNarrativeRoles } from '../lib/fields.js'
@@ -427,47 +426,6 @@ export default function Workspace({ user, lang, onLogout }) {
             <X size={20} />
           </button>
         </div>
-        <div className="channel-panel">
-          <div className="eyebrow">
-            <Layers size={15} />
-            {t.channels}
-          </div>
-          <select
-            aria-label={t.channel}
-            value={channel}
-            onChange={(e) => setChannel(e.target.value)}
-          >
-            <option value="">{t.selectChannel}</option>
-            {channels.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <button disabled={busy} onClick={() => setChannelEdit({})}>
-            <Plus size={16} />
-            {t.newChannel}
-          </button>
-          {currentChannel && !project && (
-            <div className="row">
-              <button disabled={busy} onClick={() => navigate('identity')}>
-                {t.edit}
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (confirm(t.confirm))
-                    run(async () => {
-                      await removeChannel(user.uid, channel)
-                      setChannel('')
-                    })
-                }}
-              >
-                {t.remove}
-              </button>
-            </div>
-          )}
-        </div>
         <div className="level-navigation">
           <button onClick={() => navigate('dashboard')}>{n.dashboard}</button>
           {project && <button onClick={() => navigate('channel')}>← {currentChannel?.name}</button>}
@@ -503,7 +461,6 @@ export default function Workspace({ user, lang, onLogout }) {
                   ]
                 : [
                     ['dashboard', n.dashboard],
-                    ['channels', n.channels],
                     ['tasks', n.tasks, true],
                     ['analytics', n.analytics],
                     ['settings', n.settings, true],
@@ -511,8 +468,14 @@ export default function Workspace({ user, lang, onLogout }) {
             ).map(([target, label, soon]) => (
               <button
                 key={target}
-                className={`side-panel-item ${!project && (section === target || (target === 'dashboard' && section === 'overview')) ? 'active' : ''}`}
-                aria-current={!project && section === target ? 'page' : undefined}
+                className={`side-panel-item ${!project && (section === target || (target === 'dashboard' && (section === 'overview' || section === 'channels'))) ? 'active' : ''}`}
+                aria-current={
+                  !project &&
+                  (section === target ||
+                    (target === 'dashboard' && (section === 'overview' || section === 'channels')))
+                    ? 'page'
+                    : undefined
+                }
                 disabled={soon}
                 onClick={() => navigate(target)}
               >

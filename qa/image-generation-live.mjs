@@ -2,6 +2,7 @@ import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
+import { currentChannelId, deleteAllChannels } from './session.mjs'
 
 // Disposable account only. Passwords/tokens stay in process memory, never logs/files.
 // Verifies: channel reference images shown in module 12, the text-ownership parameter
@@ -26,13 +27,12 @@ async function waitSaved() {
   if (alert.length) throw new Error(`Save failed: ${alert.join('; ')}`)
 }
 
-function channelFields() {
-  return page.locator('.channel-panel select')
-}
-
 async function openIdentity() {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.locator('aside').getByRole('button', { name: 'Edit', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Channel navigation', exact: true })
+    .getByRole('button', { name: 'Identity', exact: true })
+    .click()
   await page.locator('.identity-form').waitFor()
 }
 
@@ -98,18 +98,15 @@ try {
   await mkdir(directory, { recursive: true })
   await page.goto(base)
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Email', exact: true }).fill(
-    `ttchop3-qa-${randomUUID()}@example.com`,
-  )
-  await page.getByLabel('Password', { exact: true }).fill(`Qa-${randomUUID()}!`)
   await page
-    .locator('form')
-    .getByRole('button', { name: 'Create account', exact: true })
-    .click()
+    .getByRole('textbox', { name: 'Email', exact: true })
+    .fill(`ttchop3-qa-${randomUUID()}@example.com`)
+  await page.getByLabel('Password', { exact: true }).fill(`Qa-${randomUUID()}!`)
+  await page.locator('form').getByRole('button', { name: 'Create account', exact: true }).click()
   await page.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
 
   // Honest empty channel: the parameter must read "Not set", never a made-up decision.
-  await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
+  await page.locator('#channels').getByRole('button', { name: 'New channel', exact: true }).click()
   await page.getByLabel('Name', { exact: true }).fill('QA image generation channel')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await waitSaved()
@@ -137,14 +134,12 @@ try {
         .length === 4,
   )
   // Set the channel decision: AI creates the complete image (Totocha-style).
-  await page
-    .getByLabel('Who adds the slide text?', { exact: true })
-    .selectOption('complete')
+  await page.getByLabel('Who adds the slide text?', { exact: true }).selectOption('complete')
   await saveIdentity()
   await page.waitForFunction(
     () => document.querySelector('#overview .channel-logo img')?.naturalWidth > 0,
   )
-  const channelId = await channelFields().inputValue()
+  const channelId = currentChannelId(page)
   const { uid, token } = await readChannelToken()
   let channel = await requestChannel(uid, token, channelId)
   assert.equal(channel.imageTextMode.stringValue, 'complete')
@@ -158,7 +153,10 @@ try {
   // Give module 3 a supplied script so module 12 is not blocked.
   await openModule(3, 'Organize media')
   await page.getByLabel('Supplied script', { exact: true }).fill('Disposable QA script')
-  await page.locator('.module-editor').getByRole('combobox', { name: 'Module status', exact: true }).selectOption('complete')
+  await page
+    .locator('.module-editor')
+    .getByRole('combobox', { name: 'Module status', exact: true })
+    .selectOption('complete')
   await page.locator('.module-editor').getByRole('button', { name: 'Save', exact: true }).click()
   await waitSaved()
 
@@ -167,15 +165,14 @@ try {
   await page.locator('.image-generation-inputs').waitFor()
   await page.waitForFunction(
     () =>
-      [...document.querySelectorAll('.generation-reference img')].filter(
-        (e) => e.naturalWidth > 0,
-      ).length === 4,
+      [...document.querySelectorAll('.generation-reference img')].filter((e) => e.naturalWidth > 0)
+        .length === 4,
   )
   assert.equal(await page.locator('.generation-reference').count(), 4)
   assert.equal(await page.locator('.generation-reference input[readonly]').count(), 4)
-  const urls = await page.locator('.generation-reference input[readonly]').evaluateAll((n) =>
-    n.map((e) => e.value),
-  )
+  const urls = await page
+    .locator('.generation-reference input[readonly]')
+    .evaluateAll((n) => n.map((e) => e.value))
   assert.ok(
     urls.every((u) => u.startsWith('https://firebasestorage.googleapis.com/')),
     'Each reference exposes its real Storage URL',
@@ -190,7 +187,9 @@ try {
     fullPage: true,
   })
   await page.setViewportSize({ width: 375, height: 667 })
-  await page.locator('.image-generation-inputs').evaluate((e) => e.scrollIntoView({ block: 'start' }))
+  await page
+    .locator('.image-generation-inputs')
+    .evaluate((e) => e.scrollIntoView({ block: 'start' }))
   await page.waitForTimeout(300)
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -205,7 +204,7 @@ try {
   await page.locator('.module-editor').getByRole('button', { name: 'Save', exact: true }).click()
   await waitSaved()
   await page.reload()
-  await page.getByRole('combobox', { name: 'Channel', exact: true }).waitFor()
+  await page.locator('.shell').waitFor()
   await page
     .getByRole('navigation', { name: 'Modules', exact: true })
     .getByRole('button')
@@ -219,7 +218,11 @@ try {
   )
   // The channel decision is untouched by the content override.
   channel = await requestChannel(uid, token, channelId)
-  assert.equal(channel.imageTextMode.stringValue, 'complete', 'Content edit must not change the channel')
+  assert.equal(
+    channel.imageTextMode.stringValue,
+    'complete',
+    'Content edit must not change the channel',
+  )
   let publication = await requestPublication(uid, token, channelId, publicationId)
   assert.equal(
     publication.modules.mapValue.fields['12'].mapValue.fields.data.mapValue.fields.imageTextMode
@@ -269,10 +272,7 @@ try {
     if (channelCreated) {
       await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
-      if (await page.locator('.content-context').count())
-        await page.locator('.level-navigation button').last().click()
-      await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
-      await waitSaved()
+      await deleteAllChannels(page)
       console.log('PASS cleanup: disposable channel and publications deleted')
     }
     const deleted = await page.evaluate(async () => {

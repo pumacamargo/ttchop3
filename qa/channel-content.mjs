@@ -5,6 +5,7 @@ import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
 import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
+import { deleteAllChannels } from './session.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -85,7 +86,7 @@ try {
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.locator('form').getByRole('button', { name: 'Create account', exact: true }).click()
-  await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
+  await page.locator('#channels').getByRole('button', { name: 'New channel', exact: true }).click()
   await page.getByLabel('Name', { exact: true }).fill('QA disposable channel')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await waitSaved()
@@ -181,17 +182,7 @@ try {
       await cleanupIdentity(page)
       await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
-      if (await page.locator('.content-context').count())
-        await page.locator('.level-navigation button').last().click()
-      await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
-      await waitSaved()
-      assert.equal(
-        await page
-          .getByRole('combobox', { name: 'Channel', exact: true })
-          .locator('option')
-          .count(),
-        1,
-      )
+      await deleteAllChannels(page)
       console.log('PASS cleanup: deleted disposable channel, references and publications')
     }
     assert.equal(await deleteAccount(), true, 'Disposable Auth user must be deleted')
