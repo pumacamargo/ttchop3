@@ -61,6 +61,53 @@ export const fields = {
   ],
   4: [
     [
+      'carousel',
+      'Carousel breakdown',
+      'Desmenuzado de carrusel',
+      'カルーセル分析',
+      'json',
+      {
+        format: {
+          contentSlideCount: 0,
+          width: 0,
+          height: 0,
+          backgroundRepetition: '',
+          commonTextStyle: {
+            typography: '',
+            size: '',
+            lineSpacing: '',
+            color: '',
+            box: '',
+            shadow: '',
+            alignment: '',
+            blockPosition: '',
+          },
+          extras: '',
+          ignoredSlides: '',
+        },
+        slides: [
+          {
+            number: 1,
+            narrativeRole: '',
+            background: { description: '', repetition: '' },
+            text: { original: '', translation: '' },
+            style: {
+              typography: '',
+              size: '',
+              lineSpacing: '',
+              color: '',
+              box: '',
+              shadow: '',
+              alignment: '',
+              blockPosition: '',
+            },
+            details: '',
+          },
+        ],
+        narrativeArc: { sequence: '', hook: '', closing: '' },
+      },
+    ],
+    [
       'shots',
       'Shots',
       'Tomas',
@@ -172,6 +219,25 @@ export const fields = {
   ],
   16: [],
 }
+// Other/legacy media retain the existing video form until a separate format is defined.
+export function fieldsForModule(module, mediaType) {
+  if (module !== 4) return fields[module]
+  return fields[4].filter(([key]) =>
+    mediaType === 'carousel' ? ['carousel', 'limits'].includes(key) : key !== 'carousel',
+  )
+}
+export const carouselNarrativeRoles = [
+  'hook',
+  'definicion',
+  'mecanismo',
+  'tesis',
+  'juicio',
+  'consecuencia',
+  'consejo',
+  'mandato',
+  'reencuadre',
+  'cierre-CTA',
+]
 export const defaults = {
   name: '',
   type: 'video',

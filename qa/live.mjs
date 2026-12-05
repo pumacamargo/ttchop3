@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
 import { verifyMedia } from './media.mjs'
+import { verifyCarousel } from './carousel.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
 import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
 
@@ -308,6 +309,7 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
+    await verifyCarousel(page, waitSaved)
     await page
       .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')

@@ -61,7 +61,14 @@ function hasOutput(n, data, project) {
     return listHas('candidates', 'url') && data.candidates.some((item) => validUrl(item?.url))
   if (n === 2)
     return present(data.path) || (Array.isArray(data.files) && data.files.some(isMediaFile))
-  if (n === 4) return listHas('shots', 'description')
+  if (n === 4) {
+    if (project.modules['3']?.data.type === 'carousel')
+      return (
+        Array.isArray(data.carousel?.slides) &&
+        data.carousel.slides.some((slide) => present(slide?.text?.original))
+      )
+    return listHas('shots', 'description')
+  }
   if (n === 5) return listHas('recordings', 'path')
   if (n === 7) return listHas('mapping', 'path')
   if (n === 8) return listHas('versions', 'script')
@@ -86,15 +93,17 @@ export function missingInputs(project, n) {
   const reference =
     hasOutput(2, d(2), project) || present(d(3).reference) || hasOutput(1, d(1), project)
   const script = hasOutput(8, d(8), project) || present(d(3).script)
+  // Recording/mapping still require actual video shots, not carousel slides.
+  const shots = Array.isArray(d(4).shots) && d(4).shots.some((shot) => present(shot?.description))
   const requirements = {
     1: [],
     2: [[present(d(2).url) || hasOutput(1, d(1), project), 'url']],
     3: [[reference || script, 'referenceOrScript']],
     4: [[reference, 'reference']],
-    5: [[hasOutput(4, d(4), project), 'shots']],
+    5: [[shots, 'shots']],
     6: [[present(d(6).url) || present(d(6).productId), 'product']],
     7: [
-      [hasOutput(4, d(4), project), 'shots'],
+      [shots, 'shots'],
       [hasOutput(5, d(5), project), 'recordings'],
     ],
     8: [[present(d(8).theme), 'theme']],

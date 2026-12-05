@@ -44,7 +44,7 @@ import {
   removeChannel,
   actions,
 } from '../lib/data.js'
-import { fields } from '../lib/fields.js'
+import { fieldsForModule, carouselNarrativeRoles } from '../lib/fields.js'
 import { missingInputs } from '../lib/project.js'
 import { moduleNames, requiredModules } from '../lib/modules.js'
 import { workspaceMessages, inputLabels } from '../lib/workspace-i18n.js'
@@ -968,6 +968,7 @@ export default function Workspace({ user, lang, onLogout }) {
 function ModuleEditor({ project, module, lang, busy, onSave }) {
   const t = workspaceMessages[lang],
     index = { en: 1, es: 2, ja: 3 }[lang]
+  const editorFields = fieldsForModule(module, project.modules[3]?.data.type)
   const [data, setData] = useState(project.modules[module].data)
   const [baseRevision] = useState(project.updatedAt)
   const [status, setStatus] = useState(project.modules[module].status)
@@ -983,7 +984,7 @@ function ModuleEditor({ project, module, lang, busy, onSave }) {
     try {
       for (const [k, v] of Object.entries(raw)) {
         const value = JSON.parse(v)
-        const field = fields[module].find((f) => f[0] === k)
+        const field = editorFields.find((f) => f[0] === k)
         if (
           Array.isArray(field[5])
             ? !Array.isArray(value)
@@ -1022,7 +1023,19 @@ function ModuleEditor({ project, module, lang, busy, onSave }) {
           {t.blocked}: {missing.map((k) => inputLabels[lang][k]).join(', ')}
         </p>
       )}
-      {fields[module].map((field) => {
+      {module === 4 && project.modules[3]?.data.type === 'carousel' && (
+        <p className="muted">
+          {
+            {
+              en: 'Editable slide-by-slide analysis. Record measured pixels (not target dimensions), background repetition, original text and review translation. Narrative roles:',
+              es: 'Análisis editable por slide. Registra píxeles medidos (no la resolución objetivo), repetición del fondo, texto original y traducción de revisión. Roles narrativos:',
+              ja: 'スライドごとに編集できます。実測ピクセル（目標解像度ではない）、背景の繰り返し、原文と確認用翻訳を記録。役割:',
+            }[lang]
+          }{' '}
+          {carouselNarrativeRoles.join(' / ')}
+        </p>
+      )}
+      {editorFields.map((field) => {
         const [key, , , , type, example] = field
         return (
           <label key={key}>
