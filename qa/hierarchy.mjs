@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 
+import { verifyDashboard } from './dashboard.mjs'
+
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-hierarchy'
 export async function verifyHierarchy(page) {
   await mkdir(directory, { recursive: true })
@@ -19,6 +21,7 @@ export async function verifyHierarchy(page) {
       [1440, 900],
       [1280, 578],
       [390, 844],
+      [360, 640],
       [360, 800],
       [667, 375],
     ]) {
@@ -43,11 +46,16 @@ export async function verifyHierarchy(page) {
             .filter((e) => {
               const r = e.getBoundingClientRect()
               return r.left < -1 || r.right > innerWidth + 1
-            }).length,
+            })
+            .map((e) => ({
+              text: e.textContent?.slice(0, 40),
+              left: e.getBoundingClientRect().left,
+              right: e.getBoundingClientRect().right,
+            })),
         }
       })
       assert.equal(layout.overflow, false, `${level}/${width}: horizontal overflow`)
-      assert.equal(layout.clippedControls, 0, `${level}/${width}: clipped controls`)
+      assert.deepEqual(layout.clippedControls, [], `${level}/${width}: clipped controls`)
       assert.ok(layout.navHeight > 90, 'Usable scrollable menu')
       assert.ok(layout.navBottom <= layout.accountTop + 1, 'Menu never overlaps account')
       assert.ok(layout.accountBottom <= height + 1, 'Account inside viewport')
@@ -90,6 +98,8 @@ export async function verifyHierarchy(page) {
         if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
         await modules.getByRole('button').nth(2).click()
         await page.getByLabel('Supplied script', { exact: true }).waitFor()
+        // Finish drawer close before the next viewport and open action.
+        await page.waitForTimeout(250)
       } else if (width < 640) {
         await page.keyboard.press('Escape')
       }
@@ -104,6 +114,7 @@ export async function verifyHierarchy(page) {
     }
     await page.setViewportSize({ width: 1440, height: 900 })
     if (level === 'dashboard') {
+      await verifyDashboard(page)
       assert.match(await page.locator('#analytics').innerText(), /not defined yet/)
       assert.equal(await page.locator('.channel-name').count(), 1)
       assert.equal(await page.locator('.platform-badge').innerText(), 'TikTok')

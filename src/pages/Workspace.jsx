@@ -467,7 +467,7 @@ export default function Workspace({ user, lang, onLogout }) {
           </button>
         </div>
       </aside>
-      <main>
+      <main className={!channel ? 'dashboard-layout' : undefined}>
         <div className="page-heading">
           <div>
             <p className="eyebrow">
