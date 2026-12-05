@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
-import { captureGallery } from './visual.mjs'
-import { verifySidebar } from './sidebar.mjs'
+import { verifyHierarchy } from './hierarchy.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -19,14 +18,14 @@ let channelCreated = false
 async function waitSaved() {
   await page.waitForFunction(
     () =>
-      ![...document.querySelectorAll('button')].some((b) => b.disabled) &&
+      ![...document.querySelectorAll('button:not(nav button)')].some((b) => b.disabled) &&
       (document.querySelector('[role="status"]')?.textContent === 'Saved' ||
         document.querySelector('main > [role="alert"]')),
   )
   const alert = await page.locator('main > [role="alert"]').allTextContents()
   if (alert.length) throw new Error(`Save failed: ${alert.join('; ')}`)
   await page.waitForFunction(
-    () => ![...document.querySelectorAll('button')].some((b) => b.disabled),
+    () => ![...document.querySelectorAll('button:not(nav button)')].some((b) => b.disabled),
   )
 }
 async function deleteAccount(targetPage = page) {
@@ -83,7 +82,7 @@ try {
   await page.goto(`${base}/workspace/private`)
   await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor()
   assert.equal(
-    await page.getByRole('navigation').count(),
+    await page.getByRole('navigation', { name: 'Modules', exact: true }).count(),
     0,
     'Anonymous routes must not expose modules',
   )
@@ -97,8 +96,8 @@ try {
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.locator('form').getByRole('button', { name: 'Create account', exact: true }).click()
-  await page.getByRole('navigation', { name: 'Modules' }).waitFor()
-  assert.equal(await page.getByRole('navigation').getByRole('button').count(), 16)
+  await page.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
+  assert.equal(await page.getByRole('navigation', { name: 'Modules' }).count(), 0)
   await page.reload()
   await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
@@ -106,9 +105,9 @@ try {
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
-  await page.getByRole('navigation', { name: 'Modules' }).waitFor()
+  await page.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
   console.log(
-    'PASS live auth: protected deep route, 3 languages, registration, 16 modules, reload persistence, sign-out and sign-in',
+    'PASS live auth: protected deep route, 3 languages, registration, dashboard without modules, reload persistence, sign-out and sign-in',
   )
   if (process.env.QA_PHASE === '1') {
     assert.deepEqual(errors, [])
@@ -216,6 +215,7 @@ try {
       'photo-1523275335684-37898b6baf30',
     ]
     for (let i = 1; i <= 3; i++) {
+      if (i > 1) await page.locator('.level-navigation button').last().click()
       await page
         .getByRole('textbox', { name: 'New publication', exact: true })
         .fill(`QA publication ${i}`)
@@ -235,7 +235,7 @@ try {
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await waitSaved()
       await page
-        .getByRole('navigation')
+        .getByRole('navigation', { name: 'Modules', exact: true })
         .getByRole('button')
         .filter({ hasText: '8. Create script' })
         .click()
@@ -255,10 +255,9 @@ try {
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await waitSaved()
     }
-    await captureGallery(page)
-    await verifySidebar(page)
+    await verifyHierarchy(page)
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '1. Find media' })
       .click()
@@ -283,7 +282,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '2. Download media' })
       .click()
@@ -292,7 +291,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '4. Break down media' })
       .click()
@@ -309,7 +308,11 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page.getByRole('navigation').getByRole('button').filter({ hasText: '5. Record' }).click()
+    await page
+      .getByRole('navigation', { name: 'Modules', exact: true })
+      .getByRole('button')
+      .filter({ hasText: '5. Record' })
+      .click()
     await page
       .getByLabel('Recordings', { exact: true })
       .fill(JSON.stringify([{ shot: 1, path: 'NAS/qa/shot.mp4', variant: 'A' }]))
@@ -319,7 +322,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '6. Define product' })
       .click()
@@ -331,7 +334,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '7. Map recordings' })
       .click()
@@ -352,7 +355,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '13. Create media' })
       .click()
@@ -366,7 +369,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '15. Publication status' })
       .click()
@@ -388,15 +391,9 @@ try {
       await page.getByRole('combobox', { name: 'Module status', exact: true }).inputValue(),
       'pending',
     )
-    assert.equal(
-      await page
-        .getByRole('combobox', { name: 'Publications', exact: true })
-        .locator('option')
-        .count(),
-      5,
-    )
+    assert.match(await page.locator('main h1').innerText(), /copy/i)
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '7. Map recordings' })
       .click()
@@ -430,11 +427,12 @@ try {
       { action: 'duplicatePublication', channelId: firstChannel, publicationId: agentProject.id },
       agentEnv,
     )
+    await page.locator('.level-navigation button').last().click()
     await page
       .getByRole('combobox', { name: 'Publications', exact: true })
       .selectOption(agentCopy.id)
     await page
-      .getByRole('navigation')
+      .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
       .filter({ hasText: '3. Organize media' })
       .click()
@@ -481,12 +479,16 @@ try {
     console.log(
       'PASS live conflict: remote update preserves unsaved input; stale save is rejected without overwriting server data',
     )
+    await page.locator('.level-navigation button').last().click()
     await page.locator('.reference-details > summary').click()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('es')
     await page.getByRole('heading', { name: 'Cuentas de referencia', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('ja')
     await page.getByRole('heading', { name: '参考アカウント', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('en')
+    await page
+      .getByRole('combobox', { name: 'Publications', exact: true })
+      .selectOption(agentCopy.id)
     await verifyResponsive(page, 'workspace')
     assert.deepEqual(errors, [])
     await page.screenshot({ path: '/root/.cache/ttchop3-desktop-qa.png', fullPage: true })
@@ -511,6 +513,8 @@ try {
     if (channelCreated) {
       await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
+      if (await page.locator('.content-context').count())
+        await page.locator('.level-navigation button').last().click()
       await page.locator('aside').getByRole('button', { name: 'Delete', exact: true }).click()
       await waitSaved()
       assert.equal(
