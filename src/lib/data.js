@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore'
 import { firebaseApp } from './firebase.js'
 import { createActions } from './actions.js'
+import { channelRecord } from './identity.js'
 const db = getFirestore(firebaseApp)
 export async function ensureUser(user) {
   const target = doc(db, 'users', user.uid)
@@ -58,7 +59,7 @@ export async function save(uid, channel, kind, id, data, expectedUpdatedAt) {
   // Publication actions own the revision timestamp; return values and listeners
   // must agree so a successful local save cannot look like a conflicting edit.
   const value = {
-    ...clean,
+    ...(!channel && !kind ? channelRecord(clean) : clean),
     updatedAt: kind === 'publications' ? clean.updatedAt : new Date().toISOString(),
   }
   if (kind === 'publications') {

@@ -21,6 +21,7 @@ export async function verifyHierarchy(page) {
       [1440, 900],
       [1280, 578],
       [390, 844],
+      [375, 667],
       [360, 640],
       [360, 800],
       [667, 375],
@@ -132,9 +133,9 @@ export async function verifyHierarchy(page) {
         .getByRole('navigation', { name: 'Channel navigation' })
         .getByRole('button', { name: 'Identity', exact: true })
         .click()
-      await page.getByLabel('Logo URL / NAS path', { exact: true }).fill('/logo-mark.png')
+      assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
       await page.getByRole('button', { name: 'Save', exact: true }).click()
-      await page.getByLabel('Logo URL / NAS path', { exact: true }).waitFor({ state: 'detached' })
+      await page.locator('.identity-form').waitFor({ state: 'detached' })
       await page.locator('.level-navigation button').first().click()
       await page.waitForFunction(
         () => document.querySelector('.channel-logo img')?.naturalWidth > 0,

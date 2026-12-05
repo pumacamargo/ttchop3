@@ -13,7 +13,7 @@ export const identityMessages = {
       'Typography reference image',
     ],
     unavailable:
-      'Storage is not configured. You can preview images and save their references, but files are NOT uploaded. Text fields still work.',
+      'Storage is not configured. You can preview images and save their references, but files are NOT uploaded.',
     help: 'PNG, JPEG or WebP · up to 5 MB per image.',
     local: 'Local preview only. If not uploaded, select the file again after leaving this form.',
     missing: 'File not stored. Select it again once storage is configured.',
@@ -34,7 +34,7 @@ export const identityMessages = {
       'Imagen de referencia de tipografías',
     ],
     unavailable:
-      'Falta configurar el almacenamiento. Puedes previsualizar imágenes y guardar sus referencias, pero los archivos NO se suben. Los campos de texto siguen funcionando.',
+      'Falta configurar el almacenamiento. Puedes previsualizar imágenes y guardar sus referencias, pero los archivos NO se suben.',
     help: 'PNG, JPEG o WebP · hasta 5 MB por imagen.',
     local:
       'Solo vista previa local. Si no se sube, tendrás que seleccionar el archivo de nuevo al salir de este formulario.',
@@ -51,7 +51,7 @@ export const identityMessages = {
   ja: {
     slots: ['ロゴ画像', '色の参考画像', 'スタイルの参考画像', 'フォントの参考画像'],
     unavailable:
-      'ストレージの設定が必要です。プレビューと参照情報の保存はできますが、ファイルはアップロードされません。テキスト欄は引き続き使えます。',
+      'ストレージの設定が必要です。プレビューと参照情報の保存はできますが、ファイルはアップロードされません。',
     help: 'PNG・JPEG・WebP、画像ごとに5 MBまで。',
     local: 'ローカルプレビューのみ。未アップロードの場合、画面を離れた後に再選択が必要です。',
     missing: 'ファイルは保存されていません。ストレージ設定後に再選択してください。',
@@ -147,16 +147,8 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
     onSave(
       {
         name: form.get('name').trim(),
-        platform: channel.platform || 'tiktok',
+        platform: form.get('platform'),
         identity: {
-          ...channel.identity,
-          logo: form.get('logo'),
-          colors: form
-            .get('colors')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          typography: form.get('fonts'),
           assets,
         },
       },
@@ -178,18 +170,17 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
           {t.name}
           <input name="name" defaultValue={channel.name || ''} required maxLength={200} />
         </label>
-        <p>TikTok</p>
         <label>
-          {t.logo}
-          <input name="logo" defaultValue={channel.identity?.logo || ''} />
-        </label>
-        <label>
-          {t.colors}
-          <input name="colors" defaultValue={channel.identity?.colors?.join(', ') || ''} />
-        </label>
-        <label>
-          {t.fonts}
-          <input name="fonts" defaultValue={channel.identity?.typography || ''} />
+          {t.platform}
+          <select
+            aria-label={t.platform}
+            name="platform"
+            defaultValue={channel.platform || 'tiktok'}
+          >
+            <option value="tiktok">TikTok</option>
+            <option value="youtube">YouTube</option>
+            <option value="instagram">Instagram</option>
+          </select>
         </label>
       </fieldset>
       <div className="identity-upload-grid">

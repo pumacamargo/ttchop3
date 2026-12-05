@@ -574,8 +574,7 @@ export default function Workspace({ user, lang, onLogout }) {
                 <ChannelLogo channel={currentChannel} />
                 <div>
                   <h2>{t.identity}</h2>
-                  <p>{currentChannel?.identity?.colors?.join(' · ') || '—'}</p>
-                  <p>{currentChannel?.identity?.typography || '—'}</p>
+
                   {Object.entries(currentChannel?.identity?.assets || {}).map(([slot, asset]) => (
                     <div className="identity-filename" key={slot}>
                       <small>

@@ -53,14 +53,15 @@ exclusivas `ttchop3-qa-<uuid>@example.com`.
 
 ```text
 users/{uid}
-  channels/{channelId}                    name, platform, identity {logo, colors, typography}
+  channels/{channelId}                    name, platform, identity {assets {logo, colors, style, typography}}
     references/{referenceId}              url, platform, tags[]
     publications/{publicationId}          schemaVersion=1, datos generales y modules['1'..'16']
       revisions/{revisionId}              snapshot, actorUid, savedAt
 ```
 
 La plataforma se hereda de la ruta del canal, sin duplicarla en cada publicación. Solo
-TikTok se ofrece para canales nuevos; las referencias sí permiten otras plataformas.
+TikTok es el valor por defecto para canales nuevos; el formulario de alta e identidad
+permite elegir TikTok, YouTube o Instagram. Las referencias también permiten esas plataformas.
 Los datos de módulos son mapas extensibles; las listas complejas se editan como JSON con
 plantillas. Los parámetros detallados de 1–8 siguen el plan; 9–16 tienen únicamente los
 metadatos mínimos de entrada/salida que ya están definidos, sin inventar sus parámetros.
@@ -106,13 +107,13 @@ Valida también plataformas, nombres y estructura/estados de los 16 módulos; la
 reconocidas se deniegan. Las reglas no sustituyen la validación semántica de los módulos,
 que comparten la UI y las acciones. No hay roles ni acceso compartido.
 
-Storage sigue sin bucket aprobado: no se eligió región ni se activó facturación.
-La identidad del canal tiene cuatro selectores (logo, colores, estilo, tipografías),
-vistas previas, quitar/cambiar, validación y estados, además de los textos existentes.
-Sin Storage solo se guardan referencias y estado en Firestore; los archivos NO se suben.
-La portada sigue por URL/ruta. Ver `docs/identity-upload.md` para esquema y configuración
-pendiente (`VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_STORAGE_ENABLED=true` y permisos
-por propietario del bucket). Esta entrega no desplegó reglas de Storage ni Firestore.
+Storage ya está habilitado. La identidad visual se define con cuatro imágenes (logo,
+colores, estilo, tipografías), sin campos de texto visual. Las referencias subidas se
+conservan al cambiar nombre o plataforma. El panel muestra las imágenes guardadas.
+Los valores antiguos de colores/tipografías se ignoran al leer; al siguiente guardado
+del canal se reemplaza la identidad por `assets`, eliminando los textos obsoletos sin
+modificar archivos. El logo antiguo conserva su fallback hasta ese guardado.
+La portada sigue por URL/ruta. Esta entrega no cambia infraestructura ni reglas.
 
 Solo desplegar con autorización, anunciando componentes y fijando el proyecto:
 

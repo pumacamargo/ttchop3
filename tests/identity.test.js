@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   imageReference,
+  channelRecord,
   validateImage,
   uploadIdentityFiles,
   maxImageBytes,
@@ -9,6 +10,26 @@ import {
 import { readFirebaseConfig } from '../src/lib/firebase-config.js'
 
 const file = { name: 'brand.png', type: 'image/png', size: 100 }
+test('channel saves retire legacy text and preserve uploads without mutation', () => {
+  const assets = { logo: { status: 'ready', downloadUrl: 'https://example.invalid/logo.png' } }
+  const old = {
+    name: 'Existing',
+    logo: 'NAS/old',
+    identity: { logo: 'old', colors: '#old', typography: 'Inter', assets },
+  }
+  for (const platform of ['tiktok', 'youtube', 'instagram']) {
+    const result = channelRecord({ ...old, platform })
+    assert.deepEqual(result, { name: old.name, platform, identity: { assets } })
+    assert.equal(result.identity.assets, assets)
+  }
+  assert.equal(old.identity.typography, 'Inter')
+  assert.deepEqual(channelRecord({ name: 'New' }), {
+    name: 'New',
+    platform: 'tiktok',
+    identity: { assets: {} },
+  })
+  assert.throws(() => channelRecord({ ...old, platform: 'other' }), /Invalid platform/)
+})
 test('identity images validate explicit raster types, empty files and 5 MB limit', () => {
   for (const type of ['image/png', 'image/jpeg', 'image/webp'])
     assert.equal(validateImage({ ...file, type }), null)

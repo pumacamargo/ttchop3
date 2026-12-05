@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
-import { verifyIdentity } from './identity.mjs'
+import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -115,9 +115,8 @@ try {
   } else {
     await page.locator('aside').getByRole('button', { name: 'New channel', exact: true }).click()
     await page.getByLabel('Name', { exact: true }).fill('QA disposable channel')
-    await page.getByLabel('Logo URL / NAS path', { exact: true }).fill('NAS/qa/logo.png')
-    await page.getByLabel('Colors (comma separated)', { exact: true }).fill('#123456, #ffffff')
-    await page.getByLabel('Type styles / fonts', { exact: true }).fill('Noto Sans')
+    assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
+    await page.getByLabel('Platform', { exact: true }).selectOption('instagram')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     channelCreated = true
@@ -204,11 +203,7 @@ try {
     await waitSaved()
     await page.getByText('edited-reference', { exact: false }).first().waitFor()
     await page.locator('aside').getByRole('button', { name: 'Edit', exact: true }).click()
-    assert.equal(
-      await page.getByLabel('Type styles / fonts', { exact: true }).inputValue(),
-      'Noto Sans',
-    )
-    await page.getByLabel('Type styles / fonts', { exact: true }).fill('Noto Sans JP')
+    assert.equal(await page.getByLabel('Platform', { exact: true }).inputValue(), 'tiktok')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     const coverPhotos = [
@@ -513,6 +508,7 @@ try {
 } finally {
   try {
     if (channelCreated) {
+      await cleanupIdentity(page)
       await page.setViewportSize({ width: 1440, height: 900 })
       page.on('dialog', (d) => d.accept())
       if (await page.locator('.content-context').count())

@@ -2,6 +2,18 @@ export const identitySlots = ['logo', 'colors', 'style', 'typography']
 export const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 export const maxImageBytes = 5 * 1024 * 1024
 
+// Retire legacy text on the next save, preserving uploaded references and files.
+export function channelRecord(data) {
+  const { logo: legacyLogo, ...channel } = data
+  if (!['tiktok', 'youtube', 'instagram'].includes(channel.platform || 'tiktok'))
+    throw new Error('Invalid platform')
+  return {
+    ...channel,
+    platform: channel.platform || 'tiktok',
+    identity: { assets: channel.identity?.assets || {} },
+  }
+}
+
 export function validateImage(file) {
   if (!imageTypes.includes(file.type)) return 'type'
   if (!file.size || file.size > maxImageBytes) return 'size'
