@@ -100,7 +100,7 @@ async function verifyPlace(targetPage, path) {
         .getByRole('navigation', { name: 'Modules', exact: true, includeHidden: true })
         .getByRole('button', { includeHidden: true })
         .count(),
-      16,
+      17,
     )
     assert.equal(await targetPage.locator('main h1').innerText(), 'QA routing publication')
   } else {

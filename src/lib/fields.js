@@ -213,18 +213,26 @@ export const fields = {
   ],
   14: [['path', 'Publishable media path', 'Ruta de versión publicable', '投稿用メディアパス']],
   15: [
+    ['title', 'Post title', 'Título del post', '投稿タイトル'],
+    ['description', 'Post description', 'Descripción del post', '投稿の説明', 'text'],
+  ],
+  16: [
     ['url', 'Published URL', 'URL publicada', '公開URL'],
     ['postId', 'Post ID', 'ID del post', '投稿ID'],
     ['date', 'Publication date', 'Fecha de publicación', '公開日'],
   ],
-  16: [],
+  17: [],
 }
 // Other/legacy media retain the existing video form until a separate format is defined.
+// Module 15 follows the content type: video posts keep only the title (with hashtags);
+// carousels also get the long description with hashtags.
 export function fieldsForModule(module, mediaType) {
-  if (module !== 4) return fields[module]
-  return fields[4].filter(([key]) =>
-    mediaType === 'carousel' ? ['carousel', 'limits'].includes(key) : key !== 'carousel',
-  )
+  if (module === 4)
+    return fields[4].filter(([key]) =>
+      mediaType === 'carousel' ? ['carousel', 'limits'].includes(key) : key !== 'carousel',
+    )
+  if (module === 15 && mediaType === 'video') return fields[15].filter(([key]) => key === 'title')
+  return fields[module]
 }
 export const carouselNarrativeRoles = [
   'hook',

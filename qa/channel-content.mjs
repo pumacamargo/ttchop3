@@ -108,7 +108,7 @@ try {
           .getByRole('navigation', { name: 'Modules', exact: true })
           .getByRole('button')
           .count(),
-        16,
+        17,
       )
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.locator('.level-navigation button').last().click()
@@ -168,7 +168,7 @@ try {
   await page.locator('.module-editor').waitFor()
   assert.deepEqual(errors, [])
   console.log(
-    'PASS content: create from channel, saved publication read back in list, open pipeline (16 modules), uploaded logo persists',
+    'PASS content: create from channel, saved publication read back in list, open pipeline (17 modules), uploaded logo persists',
   )
 } catch (error) {
   console.error('QA browser errors:', JSON.stringify(errors))

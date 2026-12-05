@@ -26,7 +26,23 @@ test('module 4 selects carousel only for carousel; other/legacy keep original vi
     fieldsForModule(4, 'carousel').map(([key]) => key),
     ['carousel', 'limits'],
   )
-  for (const n of [1, 2, 3, 5, 6, 7, 8, 16]) assert.equal(fieldsForModule(n, 'carousel'), fields[n])
+  for (const n of [1, 2, 3, 5, 6, 7, 8, 15, 16, 17])
+    assert.equal(fieldsForModule(n, 'carousel'), fields[n])
+})
+
+test('module 15 follows the content type: video keeps title only, carousel adds description', () => {
+  assert.deepEqual(
+    fieldsForModule(15, 'video').map(([key]) => key),
+    ['title'],
+  )
+  assert.deepEqual(
+    fieldsForModule(15, 'carousel').map(([key]) => key),
+    ['title', 'description'],
+  )
+  assert.deepEqual(
+    fieldsForModule(15, 'other').map(([key]) => key),
+    ['title', 'description'],
+  )
 })
 
 test('carousel template covers measured format, per-slide analysis and narrative arc', () => {

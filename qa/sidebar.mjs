@@ -53,9 +53,9 @@ export async function verifySidebar(page) {
     await page.screenshot({ path })
     results.push({ width, height, ...measure, screenshot: path })
     await writeFile(`${directory}/sidebar.json`, JSON.stringify(results, null, 2))
-    assert.equal(await nav.getByRole('button').count(), 16)
-    assert.equal(await nav.locator('button > svg').count(), 16)
-    assert.equal(await nav.locator('.side-panel-badge').count(), 8)
+    assert.equal(await nav.getByRole('button').count(), 17)
+    assert.equal(await nav.locator('button > svg').count(), 17)
+    assert.equal(await nav.locator('.side-panel-badge').count(), 9)
     assert.equal(await nav.locator('[aria-current="page"]').count(), 1)
     assert.ok((await nav.locator('.missing-input').count()) > 0)
     assert.equal(measure.overflow, false)
@@ -69,7 +69,7 @@ export async function verifySidebar(page) {
     assert.ok(await nav.evaluate((element) => element.scrollTop > 0), 'Independent wheel scrolling')
     const last = nav.getByRole('button').last()
     await last.click()
-    await page.locator('.module-editor h2').filter({ hasText: '16.' }).waitFor()
+    await page.locator('.module-editor h2').filter({ hasText: '17.' }).waitFor()
     if (width < 640) {
       assert.equal(
         await page
@@ -93,7 +93,7 @@ export async function verifySidebar(page) {
       )
     }
     console.log(
-      `PASS sidebar ${width}x${height}: four modules, wheel scroll, account, active state, icons, badges, missing inputs and module 16`,
+      `PASS sidebar ${width}x${height}: four modules, wheel scroll, account, active state, icons, badges, missing inputs and module 17`,
     )
   }
   await page.setViewportSize({ width: 1440, height: 900 })

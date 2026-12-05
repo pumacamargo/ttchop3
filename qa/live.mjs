@@ -380,7 +380,7 @@ try {
     await page
       .getByRole('navigation', { name: 'Modules', exact: true })
       .getByRole('button')
-      .filter({ hasText: '15. Publication status' })
+      .filter({ hasText: '16. Publication status' })
       .click()
     await page
       .getByLabel('Published URL', { exact: true })
@@ -507,7 +507,7 @@ try {
     )
     await page.screenshot({ path: '/root/.cache/ttchop3-mobile-qa.png', fullPage: true })
     console.log(
-      'PASS live data: visual identity, 3 cross-platform references, 3 disposable projects, modules 1–8/13/15, missing-input and JSON validation, skip with supplied output, duplication reset + preserved work, translations',
+      'PASS live data: visual identity, 3 cross-platform references, 3 disposable projects, modules 1–8/13/16, missing-input and JSON validation, skip with supplied output, duplication reset + preserved work, translations',
     )
   }
 } catch (error) {

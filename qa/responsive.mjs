@@ -60,7 +60,7 @@ export async function verifyResponsive(page, state) {
       }
       const nav = page.getByRole('navigation', { name: 'Modules' })
       await nav.getByRole('button').last().click()
-      await page.locator('.module-editor h2').filter({ hasText: '16.' }).waitFor()
+      await page.locator('.module-editor h2').filter({ hasText: '17.' }).waitFor()
       if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
       await nav.getByRole('button').nth(2).click()
       await page.getByLabel('Supplied script', { exact: true }).waitFor()

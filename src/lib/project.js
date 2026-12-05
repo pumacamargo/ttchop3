@@ -19,7 +19,7 @@ export function newPublication(name, now = new Date().toISOString()) {
     notes: '',
     coverUrl: '',
     modules: Object.fromEntries(
-      Array.from({ length: 16 }, (_, i) => [String(i + 1), { status: 'pending', data: {} }]),
+      Array.from({ length: 17 }, (_, i) => [String(i + 1), { status: 'pending', data: {} }]),
     ),
   }
 }
@@ -38,7 +38,7 @@ export function duplicatePublication(source, suffix = 'copy', now = new Date().t
     metrics: [],
     costs: [],
   })
-  for (const n of ['15', '16']) copy.modules[n] = { status: 'pending', data: {} }
+  for (const n of ['16', '17']) copy.modules[n] = { status: 'pending', data: {} }
   if (copy.modules['3'].data.name) copy.modules['3'].data.name = copy.name
   return copy
 }
@@ -75,8 +75,9 @@ function hasOutput(n, data, project) {
   if (n === 5) return listHas('recordings', 'path')
   if (n === 7) return listHas('mapping', 'path')
   if (n === 8) return listHas('versions', 'script')
-  if (n === 15) return validUrl(data.url)
-  if (n === 16) return present(project.metrics)
+  if (n === 15) return present(data.title)
+  if (n === 16) return validUrl(data.url)
+  if (n === 17) return present(project.metrics)
   const keys = {
     2: 'path',
     3: 'name',
@@ -119,8 +120,14 @@ export function missingInputs(project, n) {
     12: [[script, 'script']],
     13: [[present(d(13).inputs), 'inputs']],
     14: [[present(d(13).path), 'finalMedia']],
-    15: [[present(d(15).url), 'publishedUrl']],
-    16: [[present(project.metrics), 'metrics']],
+    15: [
+      [present(d(15).title), 'title'],
+      ...(project.modules['3']?.data.type === 'video'
+        ? []
+        : [[present(d(15).description), 'description']]),
+    ],
+    16: [[present(d(16).url), 'publishedUrl']],
+    17: [[present(project.metrics), 'metrics']],
   }
   return (requirements[n] || []).filter(([ok]) => !ok).map(([, key]) => key)
 }
@@ -128,14 +135,20 @@ export function moduleAction(project, n, data, status = 'pending') {
   if (
     !Number.isInteger(n) ||
     n < 1 ||
-    n > 16 ||
+    n > 17 ||
     !['pending', 'complete', 'skipped'].includes(status)
   )
     throw new Error('Invalid module action')
-  if ([3, 8, 13, 15].includes(n) && status === 'skipped') throw new Error('Required module')
+  if ([3, 8, 13, 16].includes(n) && status === 'skipped') throw new Error('Required module')
   if (n === 3 && 'referenceClosenessPercent' in data)
     referenceCloseness(data.referenceClosenessPercent)
   const next = structuredClone(project)
+  // Legacy documents may predate the newest module; add empty placeholders for any
+  // missing key so an edit upgrades the record instead of failing validation.
+  for (let i = 1; i <= 17; i += 1) {
+    const key = String(i)
+    if (!next.modules[key]) next.modules[key] = { status: 'pending', data: {} }
+  }
   if (n === 12 && 'imageTextMode' in data) imageTextMode(data.imageTextMode)
   if (n === 12 && 'imageModel' in data) imageModel(data.imageModel)
   if (n === 13 && 'videoModel' in data) videoModel(data.videoModel)
@@ -146,7 +159,7 @@ export function moduleAction(project, n, data, status = 'pending') {
   if (n === 8 && data.approvedVersion && !data.versions?.some((v) => v.id === data.approvedVersion))
     throw new Error('Unknown approved version')
   if (n === 3 && data.name?.trim()) next.name = data.name.trim()
-  if (n === 15) {
+  if (n === 16) {
     next.published = status === 'complete'
     if (!next.published && next.status === 'published') next.status = 'idea'
     next.postUrl = next.published ? data.url || '' : ''

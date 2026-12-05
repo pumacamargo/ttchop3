@@ -66,7 +66,7 @@ export async function verifyHierarchy(page) {
         assert.equal(await page.getByText('Production pipeline', { exact: true }).count(), 0)
         assert.equal(await page.locator('.module-editor').count(), 0)
       } else {
-        assert.equal(await modules.getByRole('button').count(), 16)
+        assert.equal(await modules.getByRole('button').count(), 17)
         assert.equal(await modules.getByText('Required', { exact: false }).count(), 4)
         assert.ok((await modules.locator('.missing-input').count()) > 0)
         if (width >= 1280) {
@@ -95,7 +95,7 @@ export async function verifyHierarchy(page) {
         await page.waitForTimeout(250)
         assert.ok(await nav.evaluate((e) => e.scrollTop > 0), 'Menu wheel scroll works')
         await modules.getByRole('button').last().click()
-        await page.locator('.module-editor h2').filter({ hasText: '16.' }).waitFor()
+        await page.locator('.module-editor h2').filter({ hasText: '17.' }).waitFor()
         if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
         await modules.getByRole('button').nth(2).click()
         await page.getByLabel('Supplied script', { exact: true }).waitFor()

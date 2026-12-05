@@ -21,8 +21,8 @@ export async function captureGallery(page) {
     '--accent': '#a855f7',
     '--text-primary': '#e5e2e1',
   })
-  assert.equal(await page.locator('nav button > svg').count(), 16)
-  assert.equal(await page.locator('nav .side-panel-badge').count(), 8)
+  assert.equal(await page.locator('nav button > svg').count(), 17)
+  assert.equal(await page.locator('nav .side-panel-badge').count(), 9)
   assert.equal(await page.locator('nav [aria-current="page"]').count(), 1)
   assert.equal(
     await page

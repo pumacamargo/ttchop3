@@ -14,6 +14,7 @@ export const moduleNames = {
     'Images',
     'Create media',
     'Create post',
+    'Title and description',
     'Publication status and URL',
     'Audit results',
   ],
@@ -32,6 +33,7 @@ export const moduleNames = {
     'Imágenes',
     'Crear media',
     'Crear post',
+    'Título y descripción',
     'Estado y URL de publicación',
     'Auditar resultados',
   ],
@@ -50,8 +52,9 @@ export const moduleNames = {
     '画像',
     'メディア作成',
     '投稿作成',
+    'タイトルと説明',
     '公開状態とURL',
     '成果の監査',
   ],
 }
-export const requiredModules = [3, 8, 13, 15]
+export const requiredModules = [3, 8, 13, 16]

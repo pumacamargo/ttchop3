@@ -9,13 +9,13 @@ service cloud.firestore {
      && (!required || modules[key].status != 'skipped');
   }
   function validModules(m) {
-   return m.keys().hasOnly(['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16'])
+   return m.keys().hasOnly(['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17'])
     && validModule(m,'1',false) && validModule(m,'2',false) && validModule(m,'3',true)
     && validModule(m,'4',false) && validModule(m,'5',false) && validModule(m,'6',false)
     && validModule(m,'7',false) && validModule(m,'8',true) && validModule(m,'9',false)
     && validModule(m,'10',false) && validModule(m,'11',false) && validModule(m,'12',false)
-    && validModule(m,'13',true) && validModule(m,'14',false) && validModule(m,'15',true)
-    && validModule(m,'16',false);
+    && validModule(m,'13',true) && validModule(m,'14',false) && validModule(m,'15',false)
+    && validModule(m,'16',true) && validModule(m,'17',false);
   }
   match /users/{uid} {
    allow read, write: if owner(uid);

@@ -6,7 +6,7 @@ Sitio: https://ttchop3.web.app
 ## Estado
 
 - Fase 1 terminada: registro y login por correo/contraseña, persistencia local de sesión,
-  protección de todas las rutas SPA, correo visible, logout y panel de 16 módulos.
+  protección de todas las rutas SPA, correo visible, logout y panel de 17 módulos.
 - Fase 2 implementada en su núcleo: usuarios, canales con identidad visual, referencias
   con tags, publicaciones y sus módulos, creación/edición/baja/duplicado, historial de
   guardados y reglas por propietario. No se declara cerrada la fase completa: falta la
@@ -55,7 +55,7 @@ exclusivas `ttchop3-qa-<uuid>@example.com`.
 users/{uid}
   channels/{channelId}                    name, platform, imageTextMode, identity {assets {logo, colors, style, typography}}
     references/{referenceId}              url, platform, tags[]
-    publications/{publicationId}          schemaVersion=1, datos generales y modules['1'..'16']
+    publications/{publicationId}          schemaVersion=1, datos generales y modules['1'..'17']
       revisions/{revisionId}              snapshot, actorUid, savedAt
 ```
 
@@ -63,14 +63,19 @@ La plataforma se hereda de la ruta del canal, sin duplicarla en cada publicació
 TikTok es el valor por defecto para canales nuevos; el formulario de alta e identidad
 permite elegir TikTok, YouTube o Instagram. Las referencias también permiten esas plataformas.
 Los datos de módulos son mapas extensibles; las listas complejas se editan como JSON con
-plantillas. Los parámetros detallados de 1–8 siguen el plan; 9–16 tienen únicamente los
+plantillas. Los parámetros detallados de 1–8 siguen el plan; 9–17 tienen únicamente los
 metadatos mínimos de entrada/salida que ya están definidos, sin inventar sus parámetros.
 
 Todos los módulos se pueden abrir para aportar inputs y guardar borradores. Completar
-exige input y producto; omitir un opcional exige su producto aportado. 3, 8, 13 y 15 no
+exige input y producto; omitir un opcional exige su producto aportado. 3, 8, 13 y 16 no
 se pueden omitir. El panel muestra los faltantes. Un proyecto vacío puede crearse con
-nombre y defaults sin completar el módulo 3. El módulo 16 espera datos de la futura
+nombre y defaults sin completar el módulo 3. El módulo 17 espera datos de la futura
 extensión; no se añadió captura manual de métricas.
+
+El módulo 15 (`Title and description`) guarda `title` y `description` del post. La forma
+sigue al tipo del contenido (`modules['3'].data.type`): un video pide solo el título con
+hashtags; un carrusel añade la descripción larga con hashtags. Se llena a mano con el
+formulario o por el agente vía `updateModule`, igual que los demás módulos.
 
 Cada guardado de publicación y su snapshot se escriben atómicamente. La edición comprueba
 la revisión anterior para rechazar conflictos; un cambio remoto no descarta silenciosamente
@@ -98,12 +103,12 @@ Los ID tokens son temporales; obtenerlos/refrescarlos corresponde al cliente aut
 
 Duplicar copia parámetros, producto, scripts/versiones, desmenuzado, mapas y rutas, no
 archivos. Cambia nombre y fechas del proyecto; borra métricas, costos y datos/estado de
-publicación de módulos 15/16. No arrastra el historial del proyecto de origen.
+publicación de módulos 16/17. No arrastra el historial del proyecto de origen.
 
 ## Seguridad y despliegue
 
 Firestore permite únicamente al usuario autenticado leer y escribir su árbol `users/{uid}`.
-Valida también plataformas, nombres y estructura/estados de los 16 módulos; las rutas no
+Valida también plataformas, nombres y estructura/estados de los 17 módulos; las rutas no
 reconocidas se deniegan. Las reglas no sustituyen la validación semántica de los módulos,
 que comparten la UI y las acciones. No hay roles ni acceso compartido.
 
