@@ -1,0 +1,54 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  imageReference,
+  validateImage,
+  uploadIdentityFiles,
+  maxImageBytes,
+} from '../src/lib/identity.js'
+import { readFirebaseConfig } from '../src/lib/firebase-config.js'
+
+const file = { name: 'brand.png', type: 'image/png', size: 100 }
+test('identity images validate explicit raster types, empty files and 5 MB limit', () => {
+  for (const type of ['image/png', 'image/jpeg', 'image/webp'])
+    assert.equal(validateImage({ ...file, type }), null)
+  for (const type of ['image/svg+xml', 'text/html', 'video/mp4', ''])
+    assert.equal(validateImage({ ...file, type }), 'type')
+  for (const size of [0, maxImageBytes + 1]) assert.equal(validateImage({ ...file, size }), 'size')
+  assert.equal(validateImage({ ...file, size: maxImageBytes }), null)
+})
+test('reference records honest unavailable status, owner path and no file bytes', () => {
+  const asset = imageReference(file, 'owner', 'channel', 'logo', 'uuid', false)
+  assert.equal(asset.storagePath, 'users/owner/channels/channel/identity/logo/uuid.png')
+  assert.equal(asset.status, 'storage-unavailable')
+  assert.equal(asset.downloadUrl, '')
+  assert.doesNotMatch(JSON.stringify(asset), /blob:|data:/)
+  assert.throws(() => imageReference(file, 'owner', 'channel', 'unknown', 'uuid', true))
+  assert.equal(imageReference(file, 'owner', 'channel', 'style', 'uuid', true).status, 'pending')
+})
+test('upload results preserve existing references and record partial failures honestly', async () => {
+  const assets = {
+    logo: { status: 'pending' },
+    colors: { status: 'ready', downloadUrl: 'existing' },
+    style: { status: 'pending' },
+  }
+  const result = await uploadIdentityFiles(assets, { logo: file, style: file }, async (asset) => {
+    if (asset === assets.style) throw Object.assign(new Error(), { code: 'storage/unauthorized' })
+    return { downloadUrl: 'https://example.invalid/uploaded' }
+  })
+  assert.equal(result.logo.status, 'ready')
+  assert.equal(result.colors.downloadUrl, 'existing')
+  assert.equal(result.style.status, 'error')
+  assert.equal(result.style.errorCode, 'storage/unauthorized')
+  assert.equal(assets.logo.status, 'pending')
+})
+test('missing bucket does not block Auth/Firestore configuration', () => {
+  const config = readFirebaseConfig({
+    VITE_FIREBASE_API_KEY: 'test',
+    VITE_FIREBASE_AUTH_DOMAIN: 'test.invalid',
+    VITE_FIREBASE_PROJECT_ID: 'ttchop3',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: 'test',
+    VITE_FIREBASE_APP_ID: 'test',
+  })
+  assert.equal(config.storageBucket, '')
+})

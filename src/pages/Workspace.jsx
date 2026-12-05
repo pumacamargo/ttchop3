@@ -24,6 +24,9 @@ import {
   ArrowUpRight,
   CirclePlay,
 } from 'lucide-react'
+import { ChannelIdentityForm, identityMessages } from '../components/ChannelIdentityForm.jsx'
+import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
+import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
 import { messages } from '../lib/i18n.js'
@@ -32,6 +35,7 @@ import {
   watch,
   watchHistory,
   ensureUser,
+  newChannelId,
   save,
   remove,
   removeChannel,
@@ -50,9 +54,15 @@ function ChannelLogo({ channel }) {
   return (
     <span className="channel-logo">
       <span className="channel-initial">{channel.name.slice(0, 1).toUpperCase()}</span>
-      {(channel.identity?.logo || channel.logo) && (
+      {(channel.identity?.assets?.logo?.status === 'ready'
+        ? channel.identity.assets.logo.downloadUrl
+        : channel.identity?.logo || channel.logo) && (
         <img
-          src={channel.identity?.logo || channel.logo}
+          src={
+            channel.identity?.assets?.logo?.status === 'ready'
+              ? channel.identity.assets.logo.downloadUrl
+              : channel.identity?.logo || channel.logo
+          }
           alt=""
           onLoad={(e) => {
             e.currentTarget.hidden = false
@@ -236,19 +246,27 @@ export default function Workspace({ user, lang, onLogout }) {
       setBusy(false)
     }
   }
-  async function saveChannel(e) {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
+  async function saveChannel(value, files) {
     await run(async () => {
-      const id = await save(user.uid, null, null, channelEdit?.id, {
-        name: f.get('name').trim(),
-        platform: channelEdit?.platform || 'tiktok',
-        identity: {
-          logo: f.get('logo'),
-          colors: split(f.get('colors')),
-          typography: f.get('fonts'),
-        },
-      })
+      const id = channelEdit?.id || newChannelId(user.uid)
+      const assets = { ...value.identity.assets }
+      for (const [slot, file] of Object.entries(files)) {
+        if (file)
+          assets[slot] = imageReference(
+            file,
+            user.uid,
+            id,
+            slot,
+            crypto.randomUUID(),
+            identityStorageEnabled,
+          )
+      }
+      value.identity.assets = assets
+      await save(user.uid, null, null, id, value)
+      if (identityStorageEnabled) {
+        value.identity.assets = await uploadIdentityFiles(assets, files, uploadIdentityImage)
+        await save(user.uid, null, null, id, value)
+      }
       setChannel(id)
       setChannelEdit(null)
     })
@@ -501,29 +519,13 @@ export default function Workspace({ user, lang, onLogout }) {
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {channelEdit && (
-          <form className="card glass-card" onSubmit={saveChannel} key={channelEdit.id || 'new'}>
-            <h2>
-              {t.channel} · {t.identity}
-            </h2>
-            <label>
-              {t.name}
-              <input name="name" defaultValue={channelEdit.name || ''} required maxLength={200} />
-            </label>
-            <p>TikTok</p>
-            <label>
-              {t.logo}
-              <input name="logo" defaultValue={channelEdit.identity?.logo || ''} />
-            </label>
-            <label>
-              {t.colors}
-              <input name="colors" defaultValue={channelEdit.identity?.colors?.join(', ') || ''} />
-            </label>
-            <label>
-              {t.fonts}
-              <input name="fonts" defaultValue={channelEdit.identity?.typography || ''} />
-            </label>
-            <button disabled={busy}>{t.save}</button>
-          </form>
+          <ChannelIdentityForm
+            key={channelEdit.id || 'new'}
+            channel={channelEdit}
+            lang={lang}
+            busy={busy}
+            onSave={saveChannel}
+          />
         )}
         {!channel ? (
           <>
@@ -574,6 +576,31 @@ export default function Workspace({ user, lang, onLogout }) {
                   <h2>{t.identity}</h2>
                   <p>{currentChannel?.identity?.colors?.join(' · ') || '—'}</p>
                   <p>{currentChannel?.identity?.typography || '—'}</p>
+                  {Object.entries(currentChannel?.identity?.assets || {}).map(([slot, asset]) => (
+                    <div className="identity-filename" key={slot}>
+                      <small>
+                        {
+                          identityMessages[lang].slots[
+                            ['logo', 'colors', 'style', 'typography'].indexOf(slot)
+                          ]
+                        }
+                        : {asset.name}
+                      </small>
+                      {asset.status === 'ready' ? (
+                        <img
+                          className="identity-preview"
+                          src={asset.downloadUrl}
+                          alt={asset.name}
+                        />
+                      ) : (
+                        <p>
+                          {asset.status === 'error'
+                            ? identityMessages[lang].error
+                            : identityMessages[lang].missing}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                   <button onClick={() => navigate('identity')}>{t.edit}</button>
                 </div>
               </section>

@@ -11,9 +11,13 @@ test('Firebase deployment is scoped to ttchop3 with SPA hosting', () => {
   assert.equal(config.firestore.rules, 'firestore.rules')
   assert.equal(config.storage.rules, 'storage.rules')
 })
-test('Storage stays closed until a bucket is explicitly approved', () => {
+test('Storage rules restrict future uploads to authenticated owner paths', () => {
   const source = read('storage.rules').replace(/\/\/[^\n]*/g, '')
-  assert.deepEqual(source.match(/allow\s+[^;]+;/g), ['allow read, write: if false;'])
+  assert.match(source, /match \/users\/\{uid\}\/\{allPaths=\*\*\}/)
+  assert.match(source, /request.auth != null && request.auth.uid == uid/)
+  assert.match(source, /request.resource.size < 200 \* 1024 \* 1024/)
+  assert.match(source, /allow read, write: if false;/)
+  assert.doesNotMatch(source, /allow[^;]+if true/)
 })
 test('Firestore uses authenticated path ownership, not a global open wildcard', () => {
   const source = read('firestore.rules')

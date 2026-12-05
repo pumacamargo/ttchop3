@@ -106,15 +106,19 @@ Valida también plataformas, nombres y estructura/estados de los 16 módulos; la
 reconocidas se deniegan. Las reglas no sustituyen la validación semántica de los módulos,
 que comparten la UI y las acciones. No hay roles ni acceso compartido.
 
-Storage continúa cerrado y sin configuración de bucket aprobada. Portada y logo se pueden
-referenciar por URL/ruta, pero todavía no se pueden subir archivos. No se eligió región,
-no se activó facturación ni se desplegó Storage.
+Storage sigue sin bucket aprobado: no se eligió región ni se activó facturación.
+La identidad del canal tiene cuatro selectores (logo, colores, estilo, tipografías),
+vistas previas, quitar/cambiar, validación y estados, además de los textos existentes.
+Sin Storage solo se guardan referencias y estado en Firestore; los archivos NO se suben.
+La portada sigue por URL/ruta. Ver `docs/identity-upload.md` para esquema y configuración
+pendiente (`VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_STORAGE_ENABLED=true` y permisos
+por propietario del bucket). Esta entrega no desplegó reglas de Storage ni Firestore.
 
 Solo desplegar con autorización, anunciando componentes y fijando el proyecto:
 
 ```sh
 npm run build
-firebase deploy --project ttchop3 --only hosting,firestore:rules --non-interactive
+firebase deploy --project ttchop3 --only hosting --non-interactive
 ```
 
 ## Verificación y pendientes

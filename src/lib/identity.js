@@ -1,0 +1,40 @@
+export const identitySlots = ['logo', 'colors', 'style', 'typography']
+export const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
+export const maxImageBytes = 5 * 1024 * 1024
+
+export function validateImage(file) {
+  if (!imageTypes.includes(file.type)) return 'type'
+  if (!file.size || file.size > maxImageBytes) return 'size'
+  return null
+}
+
+// No blob/data URLs or file bytes ever enter Firestore. Paths are scoped to the owner.
+export function imageReference(file, uid, channelId, slot, id, enabled) {
+  if (!identitySlots.includes(slot) || validateImage(file)) throw new Error('Invalid image')
+  const extension = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[file.type]
+  return {
+    name: file.name.slice(0, 200),
+    contentType: file.type,
+    size: file.size,
+    storagePath: `users/${uid}/channels/${channelId}/identity/${slot}/${id}.${extension}`,
+    status: enabled ? 'pending' : 'storage-unavailable',
+    downloadUrl: '',
+  }
+}
+
+export async function uploadIdentityFiles(assets, files, upload) {
+  const next = { ...assets }
+  for (const [slot, file] of Object.entries(files)) {
+    if (!file || !next[slot]) continue
+    try {
+      next[slot] = { ...next[slot], ...(await upload(next[slot], file)), status: 'ready' }
+    } catch (error) {
+      next[slot] = {
+        ...next[slot],
+        status: 'error',
+        errorCode: error.code || 'storage/unknown',
+      }
+    }
+  }
+  return next
+}

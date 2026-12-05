@@ -8,12 +8,14 @@ const fields = {
 }
 
 export function readFirebaseConfig(env) {
-  const missing = Object.values(fields).filter((key) => !env[key]?.trim())
+  const missing = Object.values(fields).filter(
+    (key) => key !== fields.storageBucket && !env[key]?.trim(),
+  )
   if (missing.length) {
     throw new Error(`Missing Firebase configuration: ${missing.join(', ')}`)
   }
   const config = Object.fromEntries(
-    Object.entries(fields).map(([field, key]) => [field, env[key].trim()]),
+    Object.entries(fields).map(([field, key]) => [field, env[key]?.trim() || '']),
   )
   if (config.projectId !== 'ttchop3') {
     throw new Error('This app must use the ttchop3 Firebase project.')

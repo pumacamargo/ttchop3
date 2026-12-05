@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
+import { verifyIdentity } from './identity.mjs'
 
 // Disposable accounts only. Passwords/tokens stay in process memory, never logs/files.
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
@@ -120,6 +121,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     channelCreated = true
+    await verifyIdentity(page)
     const firstUser = await page.evaluate(
       () =>
         Object.keys(localStorage)

@@ -49,6 +49,9 @@ export function watchHistory(uid, channel, id, success, error) {
     error,
   )
 }
+export function newChannelId(uid) {
+  return doc(collection(db, 'users', uid, 'channels')).id
+}
 export async function save(uid, channel, kind, id, data, expectedUpdatedAt) {
   const path = parts(uid, channel, kind)
   const { id: ignored, ...clean } = data
