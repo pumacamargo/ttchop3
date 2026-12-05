@@ -9,6 +9,7 @@ export async function verifyDashboard(page) {
   await page.locator('main > [role="status"]').waitFor({ state: 'hidden' })
   const results = []
   for (const [width, height] of [
+    [375, 667],
     [390, 844],
     [360, 640],
     [1440, 900],
@@ -30,12 +31,46 @@ export async function verifyDashboard(page) {
         channels: rect('#channels'),
         analytics: rect('#analytics'),
         analyticsHeading: rect('#analytics h2'),
+        tasks: rect('#analytics + section'),
+        tasksHeading: rect('#analytics + section h2'),
+        toolbar: rect('.mobile-toolbar'),
         overflow: document.documentElement.scrollWidth > innerWidth,
       }
     })
     assert.equal(layout.overflow, false)
     if (width < 640) {
-      assert.ok(layout.avatar.top < 180, 'First avatar starts before y=180')
+      assert.ok(layout.avatar.top < 130, 'First avatar starts before y=130')
+      assert.ok(layout.analytics.top < 320, 'Analytics starts before y=320')
+      assert.ok(layout.tasksHeading.bottom < height, 'Tasks heading visible without scrolling')
+      const language = page.getByRole('combobox', { name: 'Language', exact: true })
+      for (const locale of ['es', 'ja', 'en']) {
+        await language.selectOption(locale)
+        assert.equal(
+          await page.evaluate(() => {
+            const brand = document.querySelector('.mobile-toolbar .brand').getBoundingClientRect()
+            const selector = document.querySelector('.app-header select').getBoundingClientRect()
+            const menu = document.querySelector('.mobile-toolbar button').getBoundingClientRect()
+            const badge = document
+              .querySelector('.channel-card .platform-badge')
+              .getBoundingClientRect()
+            const card = document.querySelector('.channel-card').getBoundingClientRect()
+            return (
+              menu.right <= brand.left &&
+              brand.right < selector.left &&
+              selector.right <= innerWidth &&
+              menu.height >= 44 &&
+              selector.height >= 44 &&
+              badge.left >= card.left &&
+              badge.right <= card.right &&
+              badge.bottom <= card.bottom &&
+              document.documentElement.scrollWidth <= innerWidth
+            )
+          }),
+          true,
+          `${locale}: toolbar controls and platform badge fit without overlap`,
+        )
+      }
+      assert.equal(await page.locator('.channel-initial').first().innerText(), 'Q')
       assert.equal(layout.avatar.width, 60)
       assert.equal(layout.avatar.height, 60)
       assert.ok(layout.channels.bottom < height, 'Complete channels section above fold')

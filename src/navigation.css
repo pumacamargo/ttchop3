@@ -142,30 +142,59 @@
     font-size: 11px;
   }
 }
-/* Mobile first: keep channel selection and the start of analytics above the fold.
- * Dashboard-only overrides leave channel/content views and desktop unchanged. */
+/* Mobile first: compact shared toolbar; dashboard spacing stays local to that view.
+ * Keep 44px touch targets and leave desktop/tablet geometry unchanged. */
 @media (max-width: 639px) {
+  .mobile-toolbar {
+    height: 52px;
+    padding: 4px 12px;
+    gap: 8px;
+  }
+  .mobile-toolbar button {
+    min-width: 44px;
+  }
+  .mobile-toolbar .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .mobile-toolbar .brand > img {
+    width: 28px;
+    height: 28px;
+  }
+  .app-header {
+    top: 4px;
+    right: 12px;
+  }
+  .app-header select {
+    min-width: 80px;
+    max-width: 90px;
+    padding: 4px 8px;
+  }
   .shell > main.dashboard-layout {
-    padding: 12px 16px;
+    padding: 6px 16px;
   }
   .dashboard-layout .page-heading {
-    margin-bottom: 12px;
+    margin-bottom: 6px;
   }
   .dashboard-layout .page-heading .eyebrow,
   .dashboard-layout .page-heading > div > p:last-child {
     display: none;
   }
   .dashboard-layout .page-heading h1 {
-    font-size: 24px;
+    font-size: 20px;
     margin: 0;
   }
+  .dashboard-layout > .card {
+    padding: 10px;
+    margin-bottom: 10px;
+  }
   .dashboard-layout #channels {
-    padding: 12px;
-    margin-bottom: 12px;
+    padding: 8px;
+    margin-bottom: 10px;
   }
   .dashboard-layout #channels > h2 {
     font-size: 16px;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
   .dashboard-layout #channels > h2 + p {
     display: none;
@@ -177,12 +206,12 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     margin: 0 0 8px;
-    padding: 4px 2px 8px;
+    padding: 2px 2px 6px;
   }
   .dashboard-layout .channel-card {
     flex: 0 0 96px;
     justify-content: flex-start;
-    padding: 8px 8px 6px;
+    padding: 4px 8px 6px;
     gap: 0;
     scroll-snap-align: start;
   }
@@ -201,6 +230,15 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
+  }
+  .dashboard-layout .analytics-placeholder {
+    min-height: 160px;
+  }
+  .dashboard-layout .analytics-placeholder > svg {
+    margin-bottom: 8px;
+  }
+  .dashboard-layout > .card:not(#channels) > h2 {
+    margin-bottom: 8px;
   }
   .channel-overview {
     gap: 18px;
