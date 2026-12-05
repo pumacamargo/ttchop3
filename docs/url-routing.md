@@ -50,7 +50,7 @@ Contra preview del build y, después del deploy, contra https://ttchop3.web.app:
 - `npm run test:rules`: suite de aislamiento pasa en `demo-ttchop3` con emulador.
 - `npm run build`, `npm run format:check`, `git diff --check`: correctos.
 - `npm run test:live`: regresión completa aprobada en preview y Hosting. Incluye
-  tres niveles, menús, pipeline de 16 módulos, validaciones, duplicados, conflictos,
+  tres niveles, menús, pipeline de 17 módulos, validaciones, duplicados, conflictos,
   acciones externas, aislamiento, idiomas, cuatro imágenes realmente subidas y
   persistidas al recargar, tres badges de plataforma y fallback por inicial.
 - `node qa/routing.mjs`: 13 direcciones con captura antes/después de refresh en

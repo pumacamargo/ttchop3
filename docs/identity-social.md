@@ -24,7 +24,7 @@
   idénticas después de cambiar plataforma, lectura REST exacta de Firestore, tres badges,
   tres idiomas, compatibilidad con textos viejos y validación de archivos.
 - Tres niveles y menús: dashboard/canal/contenido; pipeline solo dentro del contenido,
-  acceso a los 16 módulos, inicial Q, menús con scroll, logout visible y sin solapamiento.
+  acceso a los 17 módulos, inicial Q, menús con scroll, logout visible y sin solapamiento.
 - Viewports principales: 375x667, 390x844, 1440x900 y 1280x578. Sin overflow horizontal.
   En 375px nombre/selector miden 301x44px; uploads 271x44px. En 390px,
   nombre/selector 316x44px; uploads 286x44px. Medidas del navegador, no estimadas.

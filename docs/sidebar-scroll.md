@@ -22,8 +22,8 @@ cuentas y publicaciones QA desechables, no una réplica del sidebar. Comprueba:
 - 1280×500, 1280×578, 1280×700, 1280×900, 1280×1080, 1920×1080 y 640×578.
 - Cuatro módulos completos como mínimo en escritorio; a 1280×578, 4 completos,
   con navegación de 276 px y contenido de 1347 px.
-- Scroll real por rueda, acceso al módulo 16 y regreso al 3, estado activo,
-  16 iconos, 8 badges, Missing Inputs y cuenta dentro de la ventana sin solaparse.
+- Scroll real por rueda, acceso al módulo 17 y regreso al 3, estado activo,
+  17 iconos, 8 badges, Missing Inputs y cuenta dentro de la ventana sin solaparse.
 - Drawer móvil 390×844, selección/cierre y Escape. La suite responsive existente
   también prueba móvil vertical y apaisado, tablets y escritorio.
 

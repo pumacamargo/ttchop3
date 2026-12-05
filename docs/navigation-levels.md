@@ -8,7 +8,7 @@ La entrada es el dashboard, no el pipeline. Se conserva `ttchop2-style.css` sin 
 - Canal: identidad, referencias, publicaciones y creación de contenido. Productos y tasks
   son reservas informativas, no implementaciones nuevas.
 - Contenido: resumen, duplicar/eliminar, editor e historial existentes; únicamente aquí
-  aparecen los 16 módulos con Optional/Required, estado y Missing Inputs.
+  aparecen los 17 módulos con Optional/Required, estado y Missing Inputs.
 - Cada nivel tiene su menú. Las entradas sin pantalla están deshabilitadas con SOON
   (traducido a español y japonés). Las entradas disponibles navegan a secciones existentes.
 - Regreso explícito al dashboard y desde contenido al canal. Se mantiene el drawer móvil,
@@ -24,9 +24,9 @@ La entrada es el dashboard, no el pipeline. Se conserva `ttchop2-style.css` sin 
   de cuentas y metadatos QA desechables.
 - `qa/hierarchy.mjs` sustituye la integración anterior de `qa/sidebar.mjs` y `qa/visual.mjs`
   en la suite live: prueba los tres niveles a 1440×900, 1280×578, 390×844, 360×800 y 667×375.
-  Exige ausencia del pipeline fuera del contenido, 16 módulos dentro, badges de futuros
+  Exige ausencia del pipeline fuera del contenido, 17 módulos dentro, badges de futuros
   menús, controles sin corte horizontal, cuenta dentro de la ventana y scroll independiente
-  con rueda hasta el módulo 16. También prueba logo cargado y fallback por imagen inaccesible.
+  con rueda hasta el módulo 17. También prueba logo cargado y fallback por imagen inaccesible.
 - Continúan las ocho dimensiones de `qa/responsive.mjs` para auth y edición de contenido.
 - Deploy autorizado exclusivamente con
   `firebase deploy --project ttchop3 --only hosting --non-interactive`.

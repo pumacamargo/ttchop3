@@ -15,8 +15,8 @@ No se modificó webapp2 ni sus recursos Firebase. No se leyó ni imprimió `.env
 - Sidebar persistente desde 640 px, scroll independiente y cuenta/logout al fondo.
 - Drawer móvil de 280 px, backdrop, cierre con Escape y restauración/retención del
   foco. El contenido de fondo queda `inert` mientras está abierto.
-- Los 16 módulos tienen iconos de línea Lucide. El activo conserva barra cian y
-  superficie violeta con degradado. Módulos 9–16 llevan badge de solo metadatos;
+- Los 17 módulos tienen iconos de línea Lucide. El activo conserva barra cian y
+  superficie violeta con degradado. Módulos 9–17 llevan badge de solo metadatos;
   eso no significa generación habilitada.
 - Biblioteca de tarjetas con portada grande, título, fecha, estado, progreso y
   selección accesible mediante `aria-pressed`. Fallback si la imagen falla.
@@ -41,10 +41,10 @@ Sobre el build local servido en `http://127.0.0.1:4173` en vps-projects:
   acciones externas y conflictos de edición.
 - Login y workspace en 360×800, 390×844, 667×375, 844×390, 768×1024, 1024×768,
   1440×900 y 1920×1080. Sin overflow horizontal; controles visibles y >=44 px;
-  acceso al módulo 16 y regreso al 3 con edición de texto.
+  acceso al módulo 17 y regreso al 3 con edición de texto.
 - Galería en 1440×1000, 390×844 y 844×390 con tres publicaciones QA realmente
   persistidas y portadas cargadas. Se comprueban tokens originales en estilos
-  computados, 16 iconos, 8 badges, selección activa, logo cargado y cierre/foco
+  computados, 17 iconos, 8 badges, selección activa, logo cargado y cierre/foco
   del drawer. Capturas revisadas visualmente, incluyendo comparación móvil.
 - Se verificó la eliminación de cuentas y metadatos desechables al terminar.
   No se llamaron servicios de generación ni se gastaron créditos.

@@ -35,7 +35,7 @@ En cada directorio: `empty-{ancho}x{alto}.png`, `populated-{ancho}x{alto}.png`,
 
 Repetir: `QA_CONTENT_COMPACT=1 QA_CONTENT_DIR=/root/.cache/ttchop3-content-after node qa/channel-content.mjs`.
 La prueba crea desde 375×667, comprueba guardado/lectura de la tarjeta y entrada
-al pipeline de 16 módulos. Verifica imágenes subidas tras reload, badges de tres
+al pipeline de 17 módulos. Verifica imágenes subidas tras reload, badges de tres
 plataformas, idiomas y ausencia de overflow en los cinco tamaños.
 
 Validado: `npm test` (28 pasan, 1 requiere emulador y se omite), build,
