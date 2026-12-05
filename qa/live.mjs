@@ -7,6 +7,7 @@ import { verifyResponsive } from './responsive.mjs'
 import { verifyMedia } from './media.mjs'
 import { verifyCarousel } from './carousel.mjs'
 import { verifyReferenceCloseness } from './reference-closeness.mjs'
+import { verifyScriptMeasurement } from './script-measurement.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
 import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
 
@@ -125,6 +126,7 @@ try {
     await waitSaved()
     channelCreated = true
     await verifyReferenceCloseness(page, waitSaved)
+    await verifyScriptMeasurement(page)
     await verifyIdentity(page)
     const firstUser = await page.evaluate(
       () =>
@@ -184,6 +186,9 @@ try {
       console.log(
         'PASS live isolation: second user cannot read, update or delete first user channel; anonymous read denied',
       )
+    } catch (error) {
+      console.error('Isolation QA failed before cleanup:', error.message)
+      throw error
     } finally {
       assert.equal(await deleteAccount(otherPage), true)
       await otherContext.close()
@@ -506,6 +511,7 @@ try {
     )
   }
 } catch (error) {
+  console.error('QA original failure:', error.message)
   console.error('QA browser errors:', JSON.stringify(errors))
   console.error('QA visible headings:', await page.locator('main h2').allTextContents())
   await page.screenshot({ path: '/root/.cache/ttchop3-failed-qa.png', fullPage: true })

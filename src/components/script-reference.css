@@ -1,0 +1,50 @@
+.script-comparison {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+.script-comparison-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.script-reference,
+.script-preview {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--bg-input);
+}
+.script-reference summary {
+  min-height: 44px;
+}
+.script-comparison pre {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.script-measurement {
+  margin-bottom: 12px;
+}
+.script-measurement small {
+  display: block;
+  margin-top: 6px;
+}
+.script-measurement .measurement-below {
+  color: #ffd2dc;
+  background: #301c26;
+  border: 1px solid #b75a70;
+  border-radius: 10px;
+  padding: 12px;
+}
+@media (min-width: 1001px) {
+  .script-comparison-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

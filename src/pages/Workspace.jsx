@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
 import { ReferenceClosenessField } from '../components/ReferenceClosenessField.jsx'
+import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
@@ -904,6 +905,7 @@ export default function Workspace({ user, lang, onLogout }) {
                 <ModuleEditor
                   key={`${project.id}-${module}-${editorVersion}`}
                   {...{ project, module, lang, busy }}
+                  channel={currentChannel}
                   onSave={async (data, status, meta, revision) => {
                     await run(async () => {
                       const next = await actions.updateModule(
@@ -966,7 +968,7 @@ export default function Workspace({ user, lang, onLogout }) {
     </div>
   )
 }
-function ModuleEditor({ project, module, lang, busy, onSave }) {
+function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
   const t = workspaceMessages[lang],
     index = { en: 1, es: 2, ja: 3 }[lang]
   const editorFields = fieldsForModule(module, project.modules[3]?.data.type)
@@ -1042,6 +1044,14 @@ function ModuleEditor({ project, module, lang, busy, onSave }) {
           onChange={(value) => setData({ ...data, referenceClosenessPercent: value })}
           lang={lang}
           scope="content"
+        />
+      )}
+      {module === 8 && (
+        <ScriptReferenceComparison
+          project={project}
+          channel={channel}
+          versions={raw.versions ?? data.versions}
+          lang={lang}
         />
       )}
       {editorFields.map((field) => {
