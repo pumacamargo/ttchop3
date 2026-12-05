@@ -130,13 +130,7 @@ test('legacy documents with only 16 modules keep working under the new numbering
   assert.deepEqual(missingInputs(p, 17), ['metrics'])
   assert.doesNotThrow(() => moduleAction(p, 17, {}, 'pending'))
   assert.doesNotThrow(() => moduleAction(p, 15, { title: 'T', description: 'D' }, 'complete'))
-  const upgraded = moduleAction(
-    p,
-    3,
-    { name: 'Legacy', script: 'Provided' },
-    'complete',
-  )
+  const upgraded = moduleAction(p, 3, { name: 'Legacy', script: 'Provided' }, 'complete')
   assert.equal(Object.keys(upgraded.modules).length, 17)
   assert.deepEqual(upgraded.modules['17'], { status: 'pending', data: {} })
 })
-
