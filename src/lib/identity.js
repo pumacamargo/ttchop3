@@ -1,5 +1,6 @@
 import { referenceCloseness } from './reference-closeness.js'
-export const identitySlots = ['logo', 'colors', 'style', 'typography']
+import { imageTextMode, identitySlots } from './image-generation.js'
+export { identitySlots } from './image-generation.js'
 export const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 export const maxImageBytes = 5 * 1024 * 1024
 
@@ -10,6 +11,7 @@ export function channelRecord(data) {
     throw new Error('Invalid platform')
   return {
     ...channel,
+    imageTextMode: imageTextMode(channel.imageTextMode),
     referenceClosenessPercent: referenceCloseness(channel.referenceClosenessPercent),
     platform: channel.platform || 'tiktok',
     identity: { assets: channel.identity?.assets || {} },

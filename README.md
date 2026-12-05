@@ -53,7 +53,7 @@ exclusivas `ttchop3-qa-<uuid>@example.com`.
 
 ```text
 users/{uid}
-  channels/{channelId}                    name, platform, identity {assets {logo, colors, style, typography}}
+  channels/{channelId}                    name, platform, imageTextMode, identity {assets {logo, colors, style, typography}}
     references/{referenceId}              url, platform, tags[]
     publications/{publicationId}          schemaVersion=1, datos generales y modules['1'..'16']
       revisions/{revisionId}              snapshot, actorUid, savedAt
@@ -114,6 +114,11 @@ Los valores antiguos de colores/tipografías se ignoran al leer; al siguiente gu
 del canal se reemplaza la identidad por `assets`, eliminando los textos obsoletos sin
 modificar archivos. El logo antiguo conserva su fallback hasta ese guardado.
 La portada sigue por URL/ruta. Esta entrega no cambia infraestructura ni reglas.
+
+El canal guarda además `imageTextMode` (quién pone el texto del slide: la IA en la imagen
+completa, o solo el fondo y el texto se agrega en el post), ajustable por contenido con la
+misma regla de herencia que `referenceClosenessPercent`. Las imágenes de la identidad del
+canal se muestran en el módulo 12 como la entrada de cada generación. Ver `docs/image-generation.md`.
 
 Solo desplegar con autorización, anunciando componentes y fijando el proyecto:
 

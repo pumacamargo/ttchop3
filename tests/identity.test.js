@@ -22,6 +22,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
     assert.deepEqual(result, {
       name: old.name,
       platform,
+      imageTextMode: null,
       referenceClosenessPercent: null,
       identity: { assets },
     })
@@ -30,6 +31,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
   assert.equal(old.identity.typography, 'Inter')
   assert.deepEqual(channelRecord({ name: 'New' }), {
     name: 'New',
+    imageTextMode: null,
     referenceClosenessPercent: null,
     platform: 'tiktok',
     identity: { assets: {} },

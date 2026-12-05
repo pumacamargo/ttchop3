@@ -4,6 +4,7 @@ import { identitySlots, validateImage } from '../lib/identity.js'
 import { identityStorageEnabled } from '../lib/identity-storage.js'
 import './identity.css'
 import { ReferenceClosenessField } from './ReferenceClosenessField.jsx'
+import { ImageTextModeField } from './ImageGenerationInputs.jsx'
 
 export const identityMessages = {
   en: {
@@ -151,6 +152,7 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
         name: form.get('name').trim(),
         platform: form.get('platform'),
         referenceClosenessPercent: closeness,
+        imageTextMode: form.get('imageTextMode') || null,
         identity: {
           assets,
         },
@@ -190,6 +192,12 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
           onChange={setCloseness}
           lang={lang}
           scope="channel"
+        />
+        <ImageTextModeField
+          value={channel.imageTextMode}
+          lang={lang}
+          scope="channel"
+          disabled={busy}
         />
       </fieldset>
       <div className="identity-upload-grid">
