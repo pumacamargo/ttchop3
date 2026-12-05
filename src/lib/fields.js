@@ -25,6 +25,14 @@ export const fields = {
     ],
   ],
   2: [
+    [
+      'files',
+      'Media files',
+      'Archivos de media',
+      'メディアファイル',
+      'json',
+      [{ url: '', name: '', kind: 'image', width: 0, height: 0, bytes: 0 }],
+    ],
     ['url', 'Source URL', 'URL origen', '元URL'],
     ['path', 'NAS path / file URL', 'Ruta NAS / URL del archivo', 'NASパス・ファイルURL'],
     ['format', 'Format', 'Formato', '形式'],

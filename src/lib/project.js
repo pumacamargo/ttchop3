@@ -1,3 +1,4 @@
+import { isMediaFile } from './media.js'
 export const schemaVersion = 1
 export function newPublication(name, now = new Date().toISOString()) {
   return {
@@ -58,6 +59,8 @@ function hasOutput(n, data, project) {
     Array.isArray(data[key]) && data[key].some((item) => present(item?.[field]))
   if (n === 1)
     return listHas('candidates', 'url') && data.candidates.some((item) => validUrl(item?.url))
+  if (n === 2)
+    return present(data.path) || (Array.isArray(data.files) && data.files.some(isMediaFile))
   if (n === 4) return listHas('shots', 'description')
   if (n === 5) return listHas('recordings', 'path')
   if (n === 7) return listHas('mapping', 'path')
@@ -80,7 +83,8 @@ function hasOutput(n, data, project) {
 export function missingInputs(project, n) {
   const d = (i) => project.modules[String(i)]?.data || {}
   if (project.modules[String(n)]?.status === 'skipped' && hasOutput(n, d(n), project)) return []
-  const reference = present(d(2).path) || present(d(3).reference) || hasOutput(1, d(1), project)
+  const reference =
+    hasOutput(2, d(2), project) || present(d(3).reference) || hasOutput(1, d(1), project)
   const script = hasOutput(8, d(8), project) || present(d(3).script)
   const requirements = {
     1: [],

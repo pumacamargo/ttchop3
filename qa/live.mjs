@@ -1,8 +1,10 @@
+import { qaSession } from './session.mjs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { executeAction } from '../scripts/project-action.mjs'
 import { verifyResponsive } from './responsive.mjs'
+import { verifyMedia } from './media.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
 import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
 
@@ -283,6 +285,7 @@ try {
       .getByRole('button')
       .filter({ hasText: '2. Download media' })
       .click()
+    await verifyMedia(page, waitSaved)
     await page.getByLabel('NAS path / file URL', { exact: true }).fill('NAS/qa/reference.mp4')
     await page.getByRole('combobox', { name: 'Module status', exact: true }).selectOption('skipped')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -398,13 +401,11 @@ try {
       await page.getByLabel('Shot → file map', { exact: true }).inputValue(),
       /NAS\/qa\/shot.mp4/,
     )
-    const agentEnv = await page.evaluate(() => {
-      const user = Object.keys(localStorage)
-        .filter((key) => key.startsWith('firebase:authUser:'))
-        .map((key) => JSON.parse(localStorage.getItem(key)))
-        .find((value) => value?.stsTokenManager)
-      return { TTCHOP3_UID: user.uid, TTCHOP3_ID_TOKEN: user.stsTokenManager.accessToken }
-    })
+    const qaUser = await qaSession(page)
+    const agentEnv = {
+      TTCHOP3_UID: qaUser.uid,
+      TTCHOP3_ID_TOKEN: qaUser.stsTokenManager.accessToken,
+    }
     const agentProject = await executeAction(
       { action: 'createPublication', channelId: firstChannel, name: 'QA authenticated agent' },
       agentEnv,

@@ -27,6 +27,8 @@ import {
 import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
+import { MediaGallery } from '../components/MediaGallery.jsx'
+import { publicationMedia } from '../lib/media.js'
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
 import { messages } from '../lib/i18n.js'
@@ -573,7 +575,9 @@ export default function Workspace({ user, lang, onLogout }) {
           </button>
         </div>
       </aside>
-      <main className={!channel ? 'dashboard-layout' : !project ? 'channel-layout' : undefined}>
+      <main
+        className={!channel ? 'dashboard-layout' : !project ? 'channel-layout' : 'content-layout'}
+      >
         <div className="page-heading">
           <div>
             <p className="eyebrow">
@@ -585,6 +589,9 @@ export default function Workspace({ user, lang, onLogout }) {
           </div>
           <span className="badge workspace-badge">{ui.metadata}</span>
         </div>
+        {project && (
+          <MediaGallery key={project.id} files={publicationMedia(project.modules)} lang={lang} />
+        )}
         {currentChannel && !project && (
           <div className="stats-strip">
             <div>
