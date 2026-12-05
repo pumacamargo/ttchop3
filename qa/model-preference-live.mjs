@@ -165,7 +165,7 @@ try {
   await capture('channel-set')
 
   // New content inherits both channel models (module 12 image, module 13 video).
-  await page.locator('.level-navigation button').last().click()
+  await page.goto(`${base}/channel/${channelId}`)
   await page
     .getByRole('textbox', { name: 'New publication', exact: true })
     .fill('QA inherited models')
