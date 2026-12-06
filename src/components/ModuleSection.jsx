@@ -8,7 +8,7 @@ import './module-view.css'
 // existing module editor form, unchanged.
 export function ModuleSection({ n, project, lang, children }) {
   const t = moduleViewMessages[lang]
-  const summary = moduleSummary(n, project)
+  const summary = moduleSummary(n, project, lang)
   const media = summary.media || []
   const audio = summary.audio || []
   const links = summary.links || []

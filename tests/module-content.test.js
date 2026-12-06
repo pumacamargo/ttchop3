@@ -147,3 +147,94 @@ test('module 4 frames take their own kind or their extension, never a forced vid
     esperado,
   )
 })
+
+// A real carousel publication stores the breakdown in data.carousel, not in shots.
+// Regression: the old single branch read only shots/transcription and painted the
+// "no data yet" notice while the breakdown sat hidden in Advanced.
+const carouselFixture = () => ({
+  format: {
+    contentSlideCount: 2,
+    width: 1080,
+    height: 1350,
+    backgroundRepetition: 'QA: mismo fondo oscuro en ambos slides',
+    ignoredSlides: 'QA: el slide 9 solo repetía el CTA',
+  },
+  slides: [
+    {
+      number: 1,
+      narrativeRole: 'hook',
+      background: { description: 'QA fondo', repetition: 'se repite' },
+      text: { original: 'Original uno\nsegunda línea', translation: 'First line' },
+      details: '',
+    },
+    {
+      number: 2,
+      narrativeRole: 'cierre-CTA',
+      background: { description: '', repetition: '' },
+      text: { original: 'Cierre original', translation: 'Closing line' },
+      details: '',
+    },
+  ],
+  narrativeArc: { sequence: 'QA: gancho → cierre', hook: 'Slide 1', closing: 'Slide 2' },
+})
+
+test('module 4 shows the carousel breakdown instead of an empty view', () => {
+  const project = withData(4, { carousel: carouselFixture() })
+  project.modules['3'] = { status: 'complete', data: { type: 'carousel' } }
+  const summary = moduleSummary(4, project)
+  // The bug: these were both empty, so ModuleSection painted "no data yet".
+  assert.ok(summary.rows.length > 0, 'carousel rows must not be empty')
+  assert.ok(summary.text.length > 0, 'carousel slide lines must not be empty')
+  assert.equal(summary.media, undefined)
+  assert.deepEqual(
+    summary.rows.find(([key]) => key === 'contentSlides'),
+    ['contentSlides', 2],
+  )
+  assert.deepEqual(
+    summary.rows.find(([key]) => key === 'slideSize'),
+    ['slideSize', '1080×1350'],
+  )
+  assert.deepEqual(
+    summary.rows.find(([key]) => key === 'arcSequence'),
+    ['arcSequence', 'QA: gancho → cierre'],
+  )
+  // One line per slide, with the multiline original preserved and its translation.
+  assert.equal(summary.text.length, 2)
+  assert.ok(summary.text[0].startsWith('1 · hook'))
+  assert.ok(summary.text[0].includes('Original uno\nsegunda línea'))
+  assert.ok(summary.text[0].includes('First line'))
+  assert.ok(summary.text[1].includes('cierre-CTA'))
+  assert.ok(summary.text[1].includes('Closing line'))
+})
+
+test('module 4 reads data.carousel even when module 3 has no declared type', () => {
+  const project = withData(4, { carousel: carouselFixture() })
+  const summary = moduleSummary(4, project)
+  assert.equal(summary.text.length, 2)
+  assert.ok(summary.rows.length > 0)
+})
+
+test('module 4 keeps the video shape when the module is a video', () => {
+  const project = withData(4, {
+    shots: [{ number: 1, frames: ['https://storage.example.com/f1.mp4'] }],
+    transcription: 'Hola mundo',
+    // A leftover carousel breakdown from switching types must not hijack the view.
+    carousel: carouselFixture(),
+  })
+  project.modules['3'] = { status: 'complete', data: { type: 'video' } }
+  const summary = moduleSummary(4, project)
+  assert.deepEqual(
+    summary.media.map((m) => m.url),
+    ['https://storage.example.com/f1.mp4'],
+  )
+  assert.deepEqual(summary.text, ['Hola mundo'])
+  assert.equal(summary.rows, undefined)
+})
+
+test('carousel slide labels are localized in the three languages', () => {
+  const project = withData(4, { carousel: carouselFixture() })
+  project.modules['3'] = { status: 'complete', data: { type: 'carousel' } }
+  assert.ok(moduleSummary(4, project, 'en').text[0].includes('Original:'))
+  assert.ok(moduleSummary(4, project, 'es').text[0].includes('Original:'))
+  assert.ok(moduleSummary(4, project, 'ja').text[0].includes('原文:'))
+})

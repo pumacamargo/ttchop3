@@ -84,8 +84,48 @@ const linesText = (data) =>
         .filter(Boolean)
         .join(' ')
     : ''
+// Carrusel: un slide guarda su número/rol, el texto original y su traducción de
+// revisión. El número puede venir como número o cadena; el texto original puede ser
+// multilínea y se conserva tal cual (la vista lo pinta con `white-space: pre-wrap`).
+const numberText = (value) =>
+  typeof value === 'number' && Number.isFinite(value) ? String(value) : text(value)
+// `ignoredSlides` no tiene un tipo fijo en el contrato: cadena, número, lista u objeto.
+// Se aplana a un texto legible sin inventar nada cuando viene vacío.
+const ignoredText = (value) => {
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (Array.isArray(value))
+    return value
+      .map((item) => ignoredText(item))
+      .filter(Boolean)
+      .join(', ')
+  if (value && typeof value === 'object') {
+    const parts = [value.slide ?? value.number, text(value.reason) || text(value.why)]
+    return parts
+      .map((part) => numberText(part))
+      .filter(Boolean)
+      .join(' · ')
+  }
+  return ''
+}
+// Un renglón por slide, con el original y su traducción etiquetados en el idioma activo.
+const carouselSlideLine = (slide, t) => {
+  if (!slide || typeof slide !== 'object') return ''
+  const head = [numberText(slide.number ?? slide.index), text(slide.narrativeRole)]
+    .filter(Boolean)
+    .join(' · ')
+  const original = text(slide?.text?.original)
+  const translation = text(slide?.text?.translation)
+  return [
+    head,
+    original && `${t.original}: ${original}`,
+    translation && `${t.translation}: ${translation}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
 // A descriptor the default view renders generically. Any empty part is skipped.
-export function moduleSummary(n, project) {
+export function moduleSummary(n, project, lang = 'en') {
   const data = project?.modules?.[String(n)]?.data || {}
   const media = (list) => list.filter(Boolean)
   const rows = (pairs) => pairs.filter(([, value]) => text(value) || typeof value === 'number')
@@ -108,6 +148,40 @@ export function moduleSummary(n, project) {
       ]),
     }
   if (n === 4) {
+    const carousel = data.carousel
+    const mediaType = text(project?.modules?.['3']?.data?.type)
+    // Carrusel cuando el módulo 3 lo declara, o cuando existe el análisis y el tipo
+    // no es video/otro (publicaciones antiguas sin tipo). La forma video manda cuando
+    // el tipo es video/otro, aunque quede un análisis carrusel oculto de un cambio previo.
+    const isCarousel =
+      mediaType === 'carousel' ||
+      (!['video', 'other'].includes(mediaType) && carousel && typeof carousel === 'object')
+    if (isCarousel && carousel && typeof carousel === 'object') {
+      const t = moduleViewMessages[lang] || moduleViewMessages.en
+      const format = carousel.format && typeof carousel.format === 'object' ? carousel.format : {}
+      const arc =
+        carousel.narrativeArc && typeof carousel.narrativeArc === 'object'
+          ? carousel.narrativeArc
+          : {}
+      const slides = Array.isArray(carousel.slides) ? carousel.slides : []
+      return {
+        rows: rows([
+          [
+            'contentSlides',
+            typeof format.contentSlideCount === 'number'
+              ? format.contentSlideCount
+              : text(format.contentSlideCount),
+          ],
+          ['slideSize', format.width && format.height ? `${format.width}×${format.height}` : ''],
+          ['backgroundRepeat', text(format.backgroundRepetition)],
+          ['ignoredSlides', ignoredText(format.ignoredSlides)],
+          ['arcSequence', text(arc.sequence)],
+          ['arcHook', text(arc.hook)],
+          ['arcClosing', text(arc.closing)],
+        ]),
+        text: slides.map((slide) => carouselSlideLine(slide, t)).filter(Boolean),
+      }
+    }
     const shots = Array.isArray(data.shots) ? data.shots : []
     return {
       media: media(
@@ -175,6 +249,15 @@ export const moduleViewMessages = {
     published: 'Published',
     unpublished: 'Unpublished',
     completion: 'Modules complete',
+    contentSlides: 'Content slides',
+    slideSize: 'Size',
+    backgroundRepeat: 'Background repeat',
+    ignoredSlides: 'Ignored slides',
+    arcSequence: 'Narrative sequence',
+    arcHook: 'Hook',
+    arcClosing: 'Closing',
+    original: 'Original',
+    translation: 'Translation',
   },
   es: {
     advanced: 'Avanzado',
@@ -188,6 +271,15 @@ export const moduleViewMessages = {
     published: 'Publicado',
     unpublished: 'Sin publicar',
     completion: 'Módulos completos',
+    contentSlides: 'Slides de contenido',
+    slideSize: 'Tamaño',
+    backgroundRepeat: 'Repetición del fondo',
+    ignoredSlides: 'Slides ignorados',
+    arcSequence: 'Secuencia narrativa',
+    arcHook: 'Gancho',
+    arcClosing: 'Cierre',
+    original: 'Original',
+    translation: 'Traducción',
   },
   ja: {
     advanced: '詳細',
@@ -201,5 +293,14 @@ export const moduleViewMessages = {
     published: '公開済み',
     unpublished: '未公開',
     completion: '完了モジュール',
+    contentSlides: 'コンテンツスライド',
+    slideSize: 'サイズ',
+    backgroundRepeat: '背景の繰り返し',
+    ignoredSlides: '除外スライド',
+    arcSequence: '構成',
+    arcHook: 'フック',
+    arcClosing: '締め',
+    original: '原文',
+    translation: '翻訳',
   },
 }
