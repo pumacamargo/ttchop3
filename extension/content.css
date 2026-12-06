@@ -135,20 +135,22 @@
   cursor: pointer;
 }
 
-#ttchop3-picker .ttchop3-cancel {
+/* The shared actions rule sets `all: initial`, so these two need the extra
+   .ttchop3-picker-actions step to beat it and actually paint the buttons. */
+#ttchop3-picker .ttchop3-picker-actions .ttchop3-cancel {
   border: 1px solid #334155;
   background: transparent;
   color: #b6a8cc;
 }
 
-#ttchop3-picker .ttchop3-ok {
+#ttchop3-picker .ttchop3-picker-actions .ttchop3-ok {
   border: none;
   background: #6d3bd7;
   color: #fff;
   font-weight: 600;
 }
 
-#ttchop3-picker .ttchop3-ok:disabled {
+#ttchop3-picker .ttchop3-picker-actions .ttchop3-ok:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
