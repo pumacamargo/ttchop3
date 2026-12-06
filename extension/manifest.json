@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "TTChop3 — Importar producto de TikTok Shop",
+  "version": "1.0.0",
+  "description": "Guarda un producto de TikTok Shop en el canal de ttchop3 que elijas, con su lista de productos top e ideas de videos.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://*.tiktok.com/*",
+    "https://identitytoolkit.googleapis.com/*",
+    "https://securetoken.googleapis.com/*",
+    "https://firestore.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TTChop3"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.tiktok.com/*"],
+      "exclude_matches": ["https://www.tiktok.com/tiktokstudio/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

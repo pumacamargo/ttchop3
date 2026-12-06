@@ -34,6 +34,29 @@ service cloud.firestore {
        && request.resource.data.tags is list
        && request.resource.data.platform in ['tiktok','instagram','youtube'];
     }
+    // Products saved from the TikTok Shop extension or added in the app. The
+    // document is small and fully validated here: every write must carry the
+    // complete field set, so an import can never store a half product.
+    match /products/{pid} {
+     allow read, delete: if owner(uid);
+     allow create, update: if owner(uid) && channelExists(uid,cid)
+       && request.resource.data.url is string
+       && request.resource.data.url.matches('https?://.+')
+       && request.resource.data.url.size() <= 1000
+       && request.resource.data.productId is string
+       && request.resource.data.productId.size() <= 200
+       && request.resource.data.name is string && request.resource.data.name.size() > 0
+       && request.resource.data.name.size() <= 300
+       && request.resource.data.price is string && request.resource.data.price.size() <= 100
+       && request.resource.data.image is string && request.resource.data.image.size() <= 2000
+       && request.resource.data.savedAt is string && request.resource.data.savedAt.size() > 0
+       && request.resource.data.savedAt.size() <= 40
+       && request.resource.data.savedBy is string && request.resource.data.savedBy.size() > 0
+       && request.resource.data.savedBy.size() <= 300
+       && request.resource.data.top is bool
+       && request.resource.data.topOrder is int
+       && request.resource.data.ideas is list && request.resource.data.ideas.size() <= 500;
+    }
     match /publications/{pid} {
      match /revisions/{revision} {
       allow read, delete: if owner(uid);

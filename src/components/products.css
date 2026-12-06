@@ -1,0 +1,231 @@
+/* Channel `Products`: top focus list plus the product cards with their video
+ * ideas. Mobile first: one column, wrapping rows, full-width fields, no
+ * horizontal overflow at 375px and 44px touch targets. */
+.product-section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.product-heading {
+  margin: 20px 0 4px;
+}
+.product-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.product-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.product-form input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.top-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  counter-reset: none;
+}
+.top-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.top-position {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--primary-glow);
+  font-size: 11px;
+  font-weight: 700;
+}
+.top-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+.top-actions button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+.product-rotate {
+  margin: 4px 0 0;
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+}
+.product-card {
+  min-width: 0;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.product-card.is-top {
+  border-color: var(--accent);
+}
+.product-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.product-image {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card-hover);
+}
+.product-info {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.product-info h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.product-price {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.product-info small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.product-actions button,
+.product-actions .product-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.ideas {
+  min-width: 0;
+  margin: 12px 0 0;
+}
+.ideas-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.ideas-toggle .badge {
+  margin: 0;
+}
+.ideas-panel {
+  min-width: 0;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ideas-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.idea-entry {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.idea-text {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.idea-at {
+  display: block;
+  font-size: 11px;
+  opacity: 0.7;
+}
+.idea-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.idea-actions button {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.idea-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.idea-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.idea-form textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 900px) {
+  .product-form {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: end;
+  }
+  .product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+}

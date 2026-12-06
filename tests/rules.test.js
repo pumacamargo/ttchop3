@@ -95,6 +95,41 @@ test(
         }),
       )
       await assertFails(setDoc(doc(a, 'unrecognized/document'), { name: 'x' }))
+      // Products: the whole document is validated, and only its owner reaches it.
+      const product = {
+        url: 'https://www.tiktok.com/shop/pdp/1729000000000000001',
+        productId: '1729000000000000001',
+        name: 'Hamaca de viaje',
+        price: '¥2,980',
+        image: 'https://example.com/hamaca.jpg',
+        savedAt: '2026-12-06T00:00:00.000Z',
+        savedBy: 'alice@example.com',
+        top: true,
+        topOrder: 0,
+        ideas: [{ text: 'Tres tomas', at: '2026-12-06T00:00:00.000Z' }],
+      }
+      await assertSucceeds(setDoc(doc(a, `${base}/products/prod-1`), product))
+      await assertSucceeds(getDoc(doc(a, `${base}/products/prod-1`)))
+      for (const broken of [
+        { ...product, top: 'yes' },
+        { ...product, topOrder: '1' },
+        { ...product, ideas: 'none' },
+        { ...product, savedBy: '' },
+        { ...product, savedAt: '' },
+        { ...product, name: '' },
+        { ...product, url: 'javascript:alert(1)' },
+      ])
+        await assertFails(setDoc(doc(a, `${base}/products/bad`), broken))
+      const withoutTop = { ...product }
+      delete withoutTop.top
+      await assertFails(setDoc(doc(a, `${base}/products/bad`), withoutTop))
+      await assertFails(setDoc(doc(a, 'users/alice/channels/missing/products/prod-1'), product))
+      for (const db of [b, anon]) {
+        await assertFails(getDoc(doc(db, `${base}/products/prod-1`)))
+        await assertFails(setDoc(doc(db, `${base}/products/prod-1`), product))
+        await assertFails(deleteDoc(doc(db, `${base}/products/prod-1`)))
+      }
+      await assertSucceeds(deleteDoc(doc(a, `${base}/products/prod-1`)))
       await assertSucceeds(deleteDoc(doc(a, `${base}/references/ref`)))
       await assertSucceeds(deleteDoc(doc(a, `${base}/publications/pub`)))
       await assertSucceeds(deleteDoc(doc(a, base)))

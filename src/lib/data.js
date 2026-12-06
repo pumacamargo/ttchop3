@@ -70,9 +70,13 @@ export async function save(uid, channel, kind, id, data, expectedUpdatedAt) {
   const { id: ignored, ...clean } = data
   // Publication actions own the revision timestamp; return values and listeners
   // must agree so a successful local save cannot look like a conflicting edit.
+  // Products own `savedAt` and keep exactly the field set the extension writes
+  // and firestore.rules validates, so no `updatedAt` is stamped on them.
   const value = {
     ...(!channel && !kind ? channelRecord(clean) : clean),
-    updatedAt: kind === 'publications' ? clean.updatedAt : new Date().toISOString(),
+    ...(kind === 'products'
+      ? {}
+      : { updatedAt: kind === 'publications' ? clean.updatedAt : new Date().toISOString() }),
   }
   if (kind === 'publications') {
     const target = id ? doc(db, ...path, id) : doc(collection(db, ...path))

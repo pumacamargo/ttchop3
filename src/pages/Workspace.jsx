@@ -31,6 +31,17 @@ import { ImageGenerationInputs } from '../components/ImageGenerationInputs.jsx'
 import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
 import { ReferenceFilter } from '../components/ReferenceFilter.jsx'
+import { ProductsSection } from '../components/ProductsSection.jsx'
+import {
+  addIdea,
+  mergeProduct,
+  moveTop,
+  productRecord,
+  removeIdea,
+  rotateTop,
+  setTop,
+  updateIdea,
+} from '../lib/products.js'
 import {
   addBlacklistEntry,
   removeBlacklistEntry,
@@ -206,7 +217,8 @@ export default function Workspace({ user, lang, onLogout }) {
   const t = workspaceMessages[lang]
   const [channels, setChannels] = useState([])
   const [references, setReferences] = useState([]),
-    [publications, setPublications] = useState([])
+    [publications, setPublications] = useState([]),
+    [products, setProducts] = useState([])
   // Visual-only toggles for the publication page. Persisted per publication in
   // localStorage; they never touch Firestore or the module state.
   const [enabledModules, setEnabledModules] = useState(() => readToggles(selected))
@@ -329,11 +341,13 @@ export default function Workspace({ user, lang, onLogout }) {
   useEffect(() => {
     setReferences([])
     setPublications([])
+    setProducts([])
     setPublicationsReady('')
     setReferenceEdit(null)
     setChannelEdit(null)
     if (!channel) return
     const a = watch(user.uid, channel, 'references', setReferences, fail)
+    const c = watch(user.uid, channel, 'products', setProducts, fail)
     const b = watch(
       user.uid,
       channel,
@@ -347,6 +361,7 @@ export default function Workspace({ user, lang, onLogout }) {
     return () => {
       a()
       b()
+      c()
     }
   }, [user.uid, channel])
   async function run(fn) {
@@ -426,6 +441,48 @@ export default function Workspace({ user, lang, onLogout }) {
       ),
     )
   }
+  // Products live in the channel's `products` sub-collection. Every write goes
+  // through src/lib/products.js, so the document the app saves is the same one
+  // the extension writes and firestore.rules validates.
+  async function addProduct(input) {
+    await run(() =>
+      save(
+        user.uid,
+        channel,
+        'products',
+        null,
+        productRecord(input, { savedBy: user.email || user.uid }),
+      ),
+    )
+  }
+  async function removeProduct(product) {
+    await run(() => remove(user.uid, channel, 'products', product.id))
+  }
+  // The focus list is rewritten as a whole; only the products whose mark or
+  // order really changed are written back.
+  async function persistTop(next) {
+    for (const product of next) {
+      const before = products.find((item) => item.id === product.id)
+      if (before && before.top === product.top && before.topOrder === product.topOrder) continue
+      await save(user.uid, channel, 'products', product.id, product)
+    }
+  }
+  async function toggleTop(product, on) {
+    await run(() => persistTop(setTop(products, product.id, on)))
+  }
+  async function shiftTop(product, delta) {
+    await run(() => persistTop(moveTop(products, product.id, delta)))
+  }
+  async function rotateFocus() {
+    await run(() => persistTop(rotateTop(products)))
+  }
+  // An idea edit rewrites the whole product document from the stored one, so the
+  // url/price/image/top fields are never lost by editing a note.
+  async function saveIdeas(product, ideas) {
+    await run(() =>
+      save(user.uid, channel, 'products', product.id, mergeProduct(product, { ideas })),
+    )
+  }
   async function createPublication(e) {
     e.preventDefault()
     const form = e.currentTarget
@@ -441,16 +498,15 @@ export default function Workspace({ user, lang, onLogout }) {
     (selected && !project) ||
     route.invalid
   const identityEdit = channelEdit || (section === 'identity' && !selected ? currentChannel : null)
-  const soon =
-    !selected && (['tasks', 'settings'].includes(section) || (channel && section === 'products'))
+  const soon = !selected && ['tasks', 'settings'].includes(section)
   // Each channel menu entry renders its own panel instead of stacking every card on
-  // one page. `main` keeps the publications list; `references` and `identity` open
-  // their own screen; `soon` shows the shared placeholder.
+  // one page. `main` keeps the publications list; `references`, `products` and
+  // `identity` open their own screen; `soon` shows the shared placeholder.
   const channelPanel =
     currentChannel && !selected
       ? soon
         ? 'soon'
-        : ['references', 'identity'].includes(section)
+        : ['references', 'identity', 'products'].includes(section)
           ? section
           : 'main'
       : null
@@ -522,7 +578,7 @@ export default function Workspace({ user, lang, onLogout }) {
                     ['publications', t.publications],
                     ['references', t.references],
                     ['identity', t.identity],
-                    ['products', n.products, true],
+                    ['products', n.products],
                     ['tasks', n.tasks, true],
                     ['settings', n.settings, true],
                   ]
@@ -833,6 +889,25 @@ export default function Workspace({ user, lang, onLogout }) {
                     )}
                   </section>
                 </div>
+              )}
+              {!project && channelPanel === 'products' && (
+                <ProductsSection
+                  products={products}
+                  lang={lang}
+                  busy={busy}
+                  onAdd={addProduct}
+                  onToggleTop={toggleTop}
+                  onMoveTop={shiftTop}
+                  onRotate={rotateFocus}
+                  onRemove={removeProduct}
+                  onAddIdea={(product, body) => saveIdeas(product, addIdea(product.ideas, body))}
+                  onUpdateIdea={(product, index, body) =>
+                    saveIdeas(product, updateIdea(product.ideas, index, body))
+                  }
+                  onRemoveIdea={(product, index) =>
+                    saveIdeas(product, removeIdea(product.ideas, index))
+                  }
+                />
               )}
               {project && (
                 <div className="module-list">

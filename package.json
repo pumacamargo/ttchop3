@@ -13,8 +13,9 @@
     "test": "node --test tests/*.test.js",
     "test:rules": "firebase emulators:exec --project demo-ttchop3 --config firebase.emulators.json --only firestore \"node --test tests/rules.test.js\"",
     "test:live": "node qa/live.mjs",
-    "format": "prettier --write src tests qa scripts package.json firebase.emulators.json",
-    "format:check": "prettier --check src tests qa scripts package.json firebase.emulators.json"
+    "format": "prettier --write src tests qa scripts extension package.json firebase.emulators.json",
+    "format:check": "prettier --check src tests qa scripts extension package.json firebase.emulators.json",
+    "extension:config": "node scripts/extension-config.mjs"
   },
   "dependencies": {
     "firebase": "^12.13.0",

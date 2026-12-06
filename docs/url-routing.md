@@ -17,7 +17,7 @@ localStorage. No se modificaron CSS, firebase.json, reglas ni otros proyectos.
 | `/channel/<id>` | Canal, Overview |
 | `/channel/<id>/publications` | Publicaciones |
 | `/channel/<id>/references` | Cuentas de referencia, desplegadas |
-| `/channel/<id>/products` | Productos, SOON |
+| `/channel/<id>/products` | Productos del canal (top + ideas), ver `docs/products.md` |
 | `/channel/<id>/tasks` | Tareas del canal, SOON |
 | `/channel/<id>/identity` | Formulario existente de identidad e imágenes |
 | `/channel/<id>/settings` | Configuración del canal, SOON |
@@ -26,8 +26,9 @@ localStorage. No se modificaron CSS, firebase.json, reglas ni otros proyectos.
 Se conserva el layout por secciones y su overview compacto, sin rediseñar.
 La dirección restaura la selección activa, abre las referencias o el formulario
 de identidad y lleva a la sección correspondiente después de cargar los datos.
-Los botones SOON siguen deshabilitados; sus enlaces profundos muestran un aviso
-explícito de sección no disponible, sin implementar esas funciones.
+Los botones SOON que quedan (`Tasks`, `Settings`) siguen deshabilitados; sus enlaces
+profundos muestran un aviso explícito de sección no disponible. `Products` dejó de ser
+SOON: tiene su propia pantalla (ver `docs/products.md`).
 
 Auth conserva la dirección mientras muestra login; Workspace solo se monta tras
 iniciar sesión. Una dirección desconocida o un ID inexistente/borrado vuelve a `/`

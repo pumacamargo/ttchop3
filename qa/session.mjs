@@ -99,7 +99,7 @@ export async function deleteAllChannels(page) {
   const remove = (path) => fetch(`${root}/${path}`, { method: 'DELETE', headers })
   const channels = await list(`users/${uid}/channels`)
   for (const channel of channels) {
-    for (const sub of ['publications', 'references']) {
+    for (const sub of ['publications', 'references', 'products']) {
       for (const document of await list(`${channel}/${sub}`)) await remove(document)
     }
     await remove(channel)

@@ -14,6 +14,7 @@ import { verifyMedia } from './media.mjs'
 import { verifyCarousel } from './carousel.mjs'
 import { verifyReferenceCloseness } from './reference-closeness.mjs'
 import { verifyReferenceBlacklist } from './reference-blacklist.mjs'
+import { verifyProducts } from './products.mjs'
 import { verifyScriptMeasurement } from './script-measurement.mjs'
 import { verifyHierarchy } from './hierarchy.mjs'
 import { verifyIdentity, cleanupIdentity } from './identity-social.mjs'
@@ -218,6 +219,7 @@ try {
     await waitSaved()
     await page.getByText('edited-reference', { exact: false }).first().waitFor()
     await verifyReferenceBlacklist(page)
+    await verifyProducts(page)
     await page
       .getByRole('navigation', { name: 'Channel navigation', exact: true })
       .getByRole('button', { name: 'Visual identity', exact: true })

@@ -14,7 +14,8 @@ export const navigationMessages = {
     analyticsHelp:
       'Channel analytics are not defined yet. This space is reserved for a future update; no metrics are shown.',
     channelHelp: 'Select a channel to manage its identity, references and publications.',
-    productsHelp: 'Channel products will be available after the product extension is connected.',
+    productsHelp:
+      'Channel products: saved by the TikTok Shop extension or added by hand. The top list and the video ideas live here.',
     tasksHelp: 'Channel checklists and the combined dashboard task list are coming later.',
   },
   es: {
@@ -33,7 +34,7 @@ export const navigationMessages = {
       'Las analíticas de los canales todavía no están definidas. Este espacio queda reservado para después; no se muestran métricas.',
     channelHelp: 'Selecciona un canal para gestionar su identidad, referencias y publicaciones.',
     productsHelp:
-      'Los productos del canal estarán disponibles cuando se conecte la extensión de productos.',
+      'Productos del canal: los guarda la extensión de TikTok Shop o se agregan a mano. Aquí viven la lista de top y las ideas de videos.',
     tasksHelp: 'Las listas de tareas por canal y la lista conjunta del dashboard llegarán después.',
   },
   ja: {
@@ -51,7 +52,8 @@ export const navigationMessages = {
     analyticsHelp:
       'チャンネル分析はまだ未定義です。今後の更新用のスペースです。数値は表示していません。',
     channelHelp: 'チャンネルを選択し、ブランド、参考アカウント、投稿を管理します。',
-    productsHelp: '商品拡張機能の接続後にチャンネルの商品が利用できます。',
+    productsHelp:
+      'チャンネルの商品です。TikTok Shopの拡張機能で保存するか、手動で追加します。トップ商品と動画アイデアはここにあります。',
     tasksHelp: 'チャンネル別チェックリストと全体のタスク一覧は今後追加されます。',
   },
 }

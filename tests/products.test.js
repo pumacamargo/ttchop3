@@ -1,0 +1,291 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  productFields,
+  productMessages,
+  productRecord,
+  parseProductId,
+  normalizeIdea,
+  normalizeIdeas,
+  addIdea,
+  updateIdea,
+  removeIdea,
+  mergeProduct,
+  topProducts,
+  setTop,
+  moveTop,
+  rotateTop,
+} from '../src/lib/products.js'
+import {
+  productFields as extensionFields,
+  productDocument,
+  productImportPatch,
+  productDocId,
+  productPatchFields,
+  toFirestoreFields,
+  channelFromDocument,
+  parseProductId as extensionParseProductId,
+} from '../extension/product-doc.js'
+
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+
+// A product document as stored in the channel's `products` sub-collection.
+const product = (overrides = {}) => ({
+  id: 'p_1',
+  url: 'https://www.tiktok.com/shop/pdp/1729000000000000001',
+  productId: '1729000000000000001',
+  name: 'Hamaca de viaje',
+  price: '¥2,980',
+  image: 'https://example.com/hamaca.jpg',
+  savedAt: '2026-12-06T10:00:00.000Z',
+  savedBy: 'arturo@example.com',
+  top: false,
+  topOrder: 0,
+  ideas: [],
+  ...overrides,
+})
+
+test('the product id is read from any TikTok Shop link shape', () => {
+  assert.equal(
+    parseProductId('https://shop.tiktok.com/jp/pdp/1729000000000000001'),
+    '1729000000000000001',
+  )
+  assert.equal(
+    parseProductId('https://www.tiktok.com/shop/product/1729000000000000001'),
+    '1729000000000000001',
+  )
+  assert.equal(
+    parseProductId('https://www.tiktok.com/x?product_id=1729000000000000001'),
+    '1729000000000000001',
+  )
+  assert.equal(parseProductId('1729000000000000001'), '1729000000000000001')
+  for (const empty of ['', '   ', 'https://www.tiktok.com/@someone', null, 42, undefined, '12'])
+    assert.equal(parseProductId(empty), '')
+})
+
+test('a product record carries exactly the agreed fields, and validates its inputs', () => {
+  const record = productRecord(
+    { url: 'https://www.tiktok.com/shop/pdp/1729', name: '  Hamaca  ', price: ' ¥2,980 ' },
+    { savedBy: 'arturo@example.com', now: '2026-12-06T00:00:00.000Z' },
+  )
+  assert.deepEqual(Object.keys(record).sort(), [...productFields].sort())
+  assert.equal(record.name, 'Hamaca')
+  assert.equal(record.price, '¥2,980')
+  assert.equal(record.productId, '1729')
+  assert.equal(record.image, '')
+  assert.equal(record.savedAt, '2026-12-06T00:00:00.000Z')
+  assert.equal(record.savedBy, 'arturo@example.com')
+  assert.equal(record.top, false)
+  assert.equal(record.topOrder, 0)
+  assert.deepEqual(record.ideas, [])
+  assert.throws(() => productRecord({ url: 'https://x.io/pdp/1' }, {}), /name/)
+  assert.throws(() => productRecord({ name: 'X', url: 'javascript:alert(1)' }, {}), /http/)
+})
+
+test('ideas are added, edited and deleted without losing the note date', () => {
+  let ideas = addIdea([], '  video de 3 tomas  ', '2026-12-06T00:00:00.000Z')
+  assert.deepEqual(ideas, [{ text: 'video de 3 tomas', at: '2026-12-06T00:00:00.000Z' }])
+  assert.throws(() => addIdea(ideas, '   '), /Empty/)
+  ideas = updateIdea(ideas, 0, 'video de 5 tomas')
+  assert.deepEqual(ideas, [{ text: 'video de 5 tomas', at: '2026-12-06T00:00:00.000Z' }])
+  assert.throws(() => updateIdea(ideas, 3, 'x'), /Unknown/)
+  assert.throws(() => updateIdea(ideas, 0, '  '), /Empty/)
+  ideas = addIdea(ideas, 'segunda idea', '2026-12-06T01:00:00.000Z')
+  assert.equal(ideas.length, 2)
+  assert.deepEqual(
+    removeIdea(ideas, 0).map((idea) => idea.text),
+    ['segunda idea'],
+  )
+  // An unknown position is a no-op, never a crash.
+  assert.equal(removeIdea(ideas, 9).length, 2)
+  assert.deepEqual(normalizeIdeas('nope'), [])
+  assert.deepEqual(normalizeIdeas([null, 42, { text: '  ' }]), [])
+  assert.equal(normalizeIdea({ text: 'x' }).at, null)
+})
+
+test('re-importing a product refreshes the page data and keeps the user work', () => {
+  const stored = product({ top: true, topOrder: 1, ideas: [{ text: 'idea', at: 'now' }] })
+  const next = mergeProduct(stored, {
+    name: 'Hamaca XL',
+    price: '¥3,500',
+    savedAt: '2026-12-07T00:00:00.000Z',
+  })
+  assert.equal(next.name, 'Hamaca XL')
+  assert.equal(next.price, '¥3,500')
+  assert.equal(next.savedAt, '2026-12-07T00:00:00.000Z')
+  assert.equal(next.top, true)
+  assert.equal(next.topOrder, 1)
+  assert.deepEqual(next.ideas, stored.ideas)
+  // The document id is never part of the stored payload.
+  assert.equal('id' in next, false)
+})
+
+test('the top list marks, reorders and rotates without deleting anything', () => {
+  const products = [
+    product({ id: 'a', savedAt: '2026-12-01T00:00:00.000Z' }),
+    product({ id: 'b', savedAt: '2026-12-02T00:00:00.000Z' }),
+    product({ id: 'c', savedAt: '2026-12-03T00:00:00.000Z' }),
+  ]
+  assert.deepEqual(topProducts(products), [])
+  let next = setTop(products, 'b', true)
+  assert.deepEqual(
+    topProducts(next).map((item) => [item.id, item.topOrder]),
+    [['b', 0]],
+  )
+  next = setTop(next, 'c', true)
+  assert.deepEqual(
+    topProducts(next).map((item) => [item.id, item.topOrder]),
+    [
+      ['b', 0],
+      ['c', 1],
+    ],
+  )
+  // Moving swaps neighbours and renumbers the whole list.
+  next = moveTop(next, 'c', -1)
+  assert.deepEqual(
+    topProducts(next).map((item) => item.id),
+    ['c', 'b'],
+  )
+  assert.deepEqual(
+    topProducts(next).map((item) => item.topOrder),
+    [0, 1],
+  )
+  // Out-of-range moves are no-ops.
+  assert.deepEqual(moveTop(next, 'c', -1), next)
+  assert.deepEqual(moveTop(next, 'a', -1), next)
+  // Rotating sends the first one to the end: the focus moves on, nothing is lost.
+  const rotated = rotateTop(next)
+  assert.deepEqual(
+    topProducts(rotated).map((item) => item.id),
+    ['b', 'c'],
+  )
+  assert.equal(rotated.length, 3)
+  // Unmarking leaves the other marks and orders intact.
+  const unmarked = setTop(rotated, 'b', false)
+  assert.deepEqual(
+    topProducts(unmarked).map((item) => item.id),
+    ['c'],
+  )
+  assert.equal(unmarked.length, 3)
+  assert.equal(rotateTop(products), products)
+})
+
+test('the top list orders by topOrder and falls back to savedAt for ties', () => {
+  const products = [
+    product({ id: 'b', top: true, topOrder: 1, savedAt: '2026-12-01T00:00:00.000Z' }),
+    product({ id: 'a', top: true, topOrder: 0, savedAt: '2026-12-05T00:00:00.000Z' }),
+    product({ id: 'c', top: true, topOrder: 0, savedAt: '2026-12-02T00:00:00.000Z' }),
+  ]
+  assert.deepEqual(
+    topProducts(products).map((item) => item.id),
+    ['c', 'a', 'b'],
+  )
+})
+
+test('every product label exists in the three languages', () => {
+  const keys = Object.keys(productMessages.en).sort()
+  for (const lang of ['en', 'es', 'ja']) {
+    assert.deepEqual(Object.keys(productMessages[lang]).sort(), keys)
+    for (const value of Object.values(productMessages[lang]))
+      assert.ok(typeof value === 'string' && value.trim(), `${lang}: ${value}`)
+  }
+  assert.equal(productMessages.en.topTitle, 'Top products')
+  assert.equal(productMessages.es.topTitle, 'Productos top')
+  assert.equal(productMessages.ja.topTitle, 'トップ商品')
+})
+
+test('the extension writes the same document the app writes', () => {
+  assert.deepEqual([...extensionFields].sort(), [...productFields].sort())
+  const scraped = {
+    url: 'https://www.tiktok.com/shop/pdp/1729000000000000001',
+    name: 'Hamaca de viaje',
+    price: '¥2,980',
+    image: 'https://example.com/hamaca.jpg',
+  }
+  const document = productDocument(scraped, {
+    savedBy: 'arturo@example.com',
+    now: '2026-12-06T00:00:00.000Z',
+  })
+  assert.deepEqual(Object.keys(document).sort(), [...productFields].sort())
+  assert.deepEqual(
+    document,
+    productRecord(scraped, { savedBy: 'arturo@example.com', now: '2026-12-06T00:00:00.000Z' }),
+  )
+  assert.throws(() => productDocument(scraped, {}), /signed-in/)
+  // A re-import patch never carries the fields the user owns.
+  const patch = productImportPatch(scraped, { savedBy: 'a@b.c' })
+  assert.deepEqual(Object.keys(patch).sort(), [...productPatchFields].sort())
+  assert.equal('top' in patch, false)
+  assert.equal('topOrder' in patch, false)
+  assert.equal('ideas' in patch, false)
+  // The id is stable while the product has a readable id.
+  assert.equal(productDocId(document), 'p_1729000000000000001')
+  assert.match(
+    productDocId({ productId: '' }, () => 0.5),
+    /^p_[a-z0-9]+$/,
+  )
+})
+
+test('both copies of the product id parser agree', () => {
+  const samples = [
+    'https://shop.tiktok.com/jp/pdp/1729000000000000001',
+    'https://www.tiktok.com/shop/product/1729000000000000001',
+    'https://www.tiktok.com/x?product_id=1729000000000000001',
+    'https://www.tiktok.com/@a/video/1',
+    '1729000000000000001',
+    '',
+    'nope',
+  ]
+  for (const sample of samples)
+    assert.equal(extensionParseProductId(sample), parseProductId(sample), sample)
+})
+
+test('the Firestore payload is typed and the channel reader understands a REST document', () => {
+  const fields = toFirestoreFields(
+    productDocument(
+      { url: 'https://www.tiktok.com/shop/pdp/1729', name: 'X' },
+      { savedBy: 'a@b.c', now: '2026-12-06T00:00:00.000Z' },
+    ),
+  )
+  assert.deepEqual(Object.keys(fields).sort(), [...productFields].sort())
+  assert.equal(fields.name.stringValue, 'X')
+  assert.equal(fields.top.booleanValue, false)
+  assert.equal(fields.topOrder.integerValue, '0')
+  assert.deepEqual(fields.ideas.arrayValue.values, [])
+  assert.equal(
+    channelFromDocument({
+      name: 'projects/ttchop3/databases/(default)/documents/users/u/channels/7TLUfw9lTfP7PYVUj4ID',
+      fields: { name: { stringValue: 'Totocha' }, platform: { stringValue: 'tiktok' } },
+    }).name,
+    'Totocha',
+  )
+  assert.equal(channelFromDocument({ name: 'x/channels/cid', fields: {} }).id, 'cid')
+})
+
+test('firestore.rules validates the whole product document for its owner', () => {
+  const rules = read('firestore.rules')
+  assert.match(rules, /match \/products\/\{pid\} \{/)
+  assert.match(rules, /request\.resource\.data\.top is bool/)
+  assert.match(rules, /request\.resource\.data\.topOrder is int/)
+  assert.match(rules, /request\.resource\.data\.ideas is list/)
+  assert.match(rules, /request\.resource\.data\.savedBy is string/)
+  assert.match(rules, /request\.resource\.data\.url\.matches\('https\?:\/\/\.\+'\)/)
+  assert.match(rules, /channelExists\(uid,cid\)/)
+})
+
+test('the app saves products through its own helpers and never stamps another field', () => {
+  const workspace = read('src/pages/Workspace.jsx')
+  assert.match(
+    workspace,
+    /import \{ ProductsSection \} from '\.\.\/components\/ProductsSection\.jsx'/,
+  )
+  assert.match(workspace, /watch\(user\.uid, channel, 'products', setProducts, fail\)/)
+  assert.match(workspace, /channelPanel === 'products'/)
+  assert.match(workspace, /\['products', n\.products\]/)
+  // Products are no longer a SOON placeholder.
+  assert.doesNotMatch(workspace, /\['products', n\.products, true\]/)
+  // The document keeps exactly the ten fields: `save` adds no `updatedAt`.
+  const data = read('src/lib/data.js')
+  assert.match(data, /kind === 'products'\s*\n?\s*\?\s*\{\}/)
+})
