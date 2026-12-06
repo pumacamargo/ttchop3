@@ -93,3 +93,17 @@ El despliegue va en un solo paso, para no dejar el hosting y las reglas desincro
 npm run build
 firebase deploy --project ttchop3 --only hosting,firestore:rules --non-interactive
 ```
+
+## Pruebas y evidencia
+
+| Comando | Qué comprueba |
+| --- | --- |
+| `npm test` | `tests/products.test.js`: la forma del documento, las ideas, el top y la coincidencia app/extensión |
+| `npm run test:rules` | Emulador: la regla de `products/` acepta el documento completo y rechaza lo incompleto, y aísla a otros usuarios |
+| `node qa/products.mjs` | En vivo contra el hosting: alta, top (marcar/ordenar/rotar), orden persistido tras recargar, ideas (escribir/editar/borrar) y 375×667 sin desbordes |
+| `node qa/extension.mjs` | En vivo: la extensión se carga descomprimida, el popup inicia sesión (sin guardar la contraseña), lee los canales, guarda el producto con los diez campos, reimporta conservando top/ideas y el content script guarda desde la página |
+| `npm run test:live` | La regresión completa del workspace, que incluye `verifyProducts` |
+
+Las capturas de `node qa/products.mjs` quedan fuera del repo, en
+`/root/.cache/ttchop3-products/products-375x667.png` y
+`/root/.cache/ttchop3-products/products-ideas-375x667.png` (en vps-projects).

@@ -84,3 +84,12 @@ administrador, ni la contraseña del usuario.
   encuentra, el producto se guarda igual con el precio vacío (se puede completar en la webapp).
 - Si TikTok pide captcha, hay que resolverlo como usuario normal: es tu sesión real.
 - No publica nada ni llama servicios de generación: solo registra el producto.
+
+## Verificación en vivo
+
+`node qa/extension.mjs` (en la raíz del repo) carga esta carpeta **descomprimida** en un Chromium
+real y comprueba el camino completo: inicio de sesión por el popup (y que la contraseña no queda
+guardada), lista de canales del usuario, guardado REST con los diez campos del documento,
+reimportación que conserva `top`/`topOrder`/`ideas`, el botón y el selector de canal del content
+script sobre una página de producto, y el cierre de sesión. Crea una cuenta y un canal
+desechables y los borra al terminar.

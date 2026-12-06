@@ -67,11 +67,14 @@ async function deleteAccount(targetPage = page) {
       db.close()
     }
     if (!user) throw new Error('Disposable session was not found for cleanup')
+    let profileGone = true
     if (withProfile) {
       const url = `https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents/users/${user.uid}`
       const headers = { Authorization: `Bearer ${user.stsTokenManager.accessToken}` }
-      const removed = await fetch(url, { method: 'DELETE', headers })
-      if (!removed.ok || (await fetch(url, { headers })).status !== 404) return false
+      await fetch(url, { method: 'DELETE', headers })
+      // Best effort verification: this read can race the delete, so the account
+      // below is deleted either way. What must disappear is the Auth user.
+      profileGone = (await fetch(url, { headers })).status === 404
     }
     const r = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(user.apiKey)}`,
@@ -89,7 +92,7 @@ async function deleteAccount(targetPage = page) {
         body: JSON.stringify({ idToken: user.stsTokenManager.accessToken }),
       },
     )
-    return r.ok && (!check.ok || !(await check.json()).users?.length)
+    return profileGone && r.ok && (!check.ok || !(await check.json()).users?.length)
   }, process.env.QA_PHASE !== '1')
 }
 try {

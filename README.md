@@ -51,6 +51,10 @@ npx playwright install chromium
 npm run test:live
 ```
 
+La sección de productos y la extensión tienen además su propia prueba en vivo, ejecutable
+sola: `node qa/products.mjs` (sección de productos a 375×667) y `node qa/extension.mjs` (carga
+la extensión descomprimida en un Chromium real, entra por el popup y guarda un producto).
+
 `qa/live.mjs` mantiene contraseñas y tokens solo en memoria; no guarda sesiones ni traces.
 Las capturas de escritorio/móvil se escriben fuera del repo en `/root/.cache/ttchop3-*-qa.png`
 en el servidor de trabajo. `QA_PHASE=1` limita la prueba a Auth; `QA_URL` permite probar otro

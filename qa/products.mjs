@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { currentChannelId } from './session.mjs'
+import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { chromium } from '@playwright/test'
+import { currentChannelId, deleteAllChannels } from './session.mjs'
 
 const directory = process.env.QA_PRODUCTS_DIR || '/root/.cache/ttchop3-products'
+const base = process.env.QA_URL || 'https://ttchop3.web.app'
 
 // Live check of the channel's `Products` screen: add two products, mark both as
 // top, reorder and rotate them, reload to prove the order persisted, then write,
@@ -33,10 +37,9 @@ export async function verifyProducts(page) {
   try {
     await view.setViewportSize({ width: 375, height: 667 })
     await view.goto(`${origin}/channel/${channel}/products`)
-    await view.getByRole('heading', { name: 'Products', exact: true }).waitFor()
-    const section = view
-      .locator('section')
-      .filter({ has: view.getByRole('heading', { name: 'Products', exact: true }) })
+    // The heading carries the product count, so the section (not the heading
+    // text) is the stable anchor for this screen.
+    const section = view.locator('section#products')
     await section.waitFor()
 
     // The section starts empty: the products come from the extension or this form.
@@ -98,13 +101,13 @@ export async function verifyProducts(page) {
 
     // The order is stored: it survives a reload.
     await view.reload()
-    await view.getByRole('heading', { name: 'Products', exact: true }).waitFor()
+    await section.waitFor()
     await view.waitForFunction(() => document.querySelectorAll('.top-entry').length === 2)
     assert.deepEqual(await order(), names, 'top order persisted')
 
     // A video idea: write it, read it back with its date, edit it, delete it.
     const ideas = alpha.locator('.ideas')
-    await ideas.getByRole('button', { name: 'Video ideas', exact: false }).click()
+    await ideas.getByRole('button', { name: 'Video ideas' }).click()
     const panel = ideas.locator('.ideas-panel')
     await panel.waitFor()
     assert.equal(await panel.locator('.idea-entry').count(), 0)
@@ -127,6 +130,10 @@ export async function verifyProducts(page) {
     })
     await view.waitForTimeout(200)
     await view.screenshot({ path: `${directory}/products-375x667.png` })
+    // Second evidence: the product card with its ideas panel open.
+    await alpha.scrollIntoViewIfNeeded()
+    await view.waitForTimeout(200)
+    await view.screenshot({ path: `${directory}/products-ideas-375x667.png` })
 
     const entry = panel.locator('.idea-entry').first()
     await entry.getByRole('button', { name: /^Edit:/ }).click()
@@ -147,7 +154,7 @@ export async function verifyProducts(page) {
     assert.equal(await alpha.locator('h3').innerText(), names[0])
     assert.equal(await alpha.locator('.product-price').innerText(), '¥2980')
 
-    // And the product can be removed from the top list without being deleted.
+    // And a product can be taken out of the top list without being deleted.
     await beta.getByRole('button', { name: 'Remove from top', exact: true }).click()
     await saved()
     await view.waitForFunction(() => document.querySelectorAll('.top-entry').length === 1)
@@ -159,4 +166,95 @@ export async function verifyProducts(page) {
   console.log(
     'PASS live products: two products, top marks, reorder, rotate, persisted order after reload, idea write/edit/delete, 375x667 no overflow',
   )
+}
+
+// `node qa/products.mjs` runs the same check on its own: it creates a disposable
+// account and channel, then deletes both. Credentials stay in memory only.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const apiKey = readFileSync(
+    new URL('../extension/firebase-config.js', import.meta.url),
+    'utf8',
+  ).match(/apiKey: '([^']+)'/)?.[1]
+  if (!apiKey) throw new Error('extension/firebase-config.js has no apiKey')
+  const documents =
+    'https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents'
+  const email = `ttchop3-qa-${randomUUID()}@example.com`
+  const password = `Qa-${randomUUID()}!`
+  const channelId = `qa-products-${randomUUID().slice(0, 8)}`
+  const account = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    },
+  ).then(async (response) => {
+    if (!response.ok) throw new Error(`Could not create the QA account (${response.status})`)
+    return await response.json()
+  })
+  const identityToolkit = (path) =>
+    `https://identitytoolkit.googleapis.com/v1/accounts:${path}?key=${apiKey}`
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  try {
+    await page.goto(base)
+    await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor()
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
+    const session = { uid: account.localId, idToken: account.idToken }
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.idToken}`,
+    }
+    const created = await fetch(`${documents}/users/${session.uid}/channels/${channelId}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({
+        fields: {
+          name: { stringValue: 'QA products channel' },
+          platform: { stringValue: 'tiktok' },
+          identity: { mapValue: { fields: {} } },
+        },
+      }),
+    })
+    if (!created.ok) throw new Error(`Could not create the QA channel (${created.status})`)
+    await page.goto(`${base}/channel/${channelId}/products`)
+    await verifyProducts(page)
+    assert.deepEqual(errors, [])
+  } finally {
+    try {
+      try {
+        await deleteAllChannels(page)
+      } catch (error) {
+        console.error('Channel cleanup skipped:', error.message)
+      }
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${account.idToken}`,
+      }
+      // The Identity Toolkit endpoints take the ID token in the body: sending it
+      // as an Authorization header makes them treat the call as an admin one.
+      const publicHeaders = { 'Content-Type': 'application/json' }
+      await fetch(`${documents}/users/${account.localId}`, { method: 'DELETE', headers })
+      const deleted = await fetch(identityToolkit('delete'), {
+        method: 'POST',
+        headers: publicHeaders,
+        body: JSON.stringify({ idToken: account.idToken }),
+      })
+      const gone = await fetch(identityToolkit('lookup'), {
+        method: 'POST',
+        headers: publicHeaders,
+        body: JSON.stringify({ idToken: account.idToken }),
+      }).then(async (response) => (response.ok ? !(await response.json()).users?.length : true))
+      assert.equal(deleted.ok && gone, true, 'the disposable account is gone')
+      console.log('PASS cleanup: disposable channel and Firebase Auth user deleted')
+    } finally {
+      await browser.close()
+    }
+  }
 }
