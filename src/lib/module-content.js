@@ -29,6 +29,10 @@ export function mediaKindFromUrl(url) {
   }
   return ''
 }
+const frameKind = (frame) =>
+  frame && typeof frame === 'object' && ['image', 'video', 'audio'].includes(frame.kind)
+    ? frame.kind
+    : ''
 export function mediaItem(url, name = '', hint = '') {
   if (!isHttpUrl(url)) return null
   const kind = ['image', 'video', 'audio'].includes(hint) ? hint : mediaKindFromUrl(url) || 'image'
@@ -59,7 +63,11 @@ export function collectMedia(data = {}) {
   if (Array.isArray(data.shots))
     data.shots.forEach((s) =>
       (Array.isArray(s?.frames) ? s.frames : []).forEach((frame) =>
-        push(typeof frame === 'string' ? frame : frame?.url, `#${s?.number ?? ''}`, 'video'),
+        push(
+          typeof frame === 'string' ? frame : frame?.url,
+          `#${s?.number ?? ''}`,
+          frameKind(frame),
+        ),
       ),
     )
   if (typeof data.path === 'string') push(data.path)
@@ -105,7 +113,7 @@ export function moduleSummary(n, project) {
             mediaItem(
               typeof frame === 'string' ? frame : frame?.url,
               `#${shot?.number ?? ''}`,
-              'video',
+              frameKind(frame),
             ),
           ),
         ),

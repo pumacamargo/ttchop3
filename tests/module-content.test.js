@@ -126,3 +126,57 @@ test('every module view message exists in the three languages', () => {
     assert.ok(Object.values(moduleViewMessages[lang]).every(Boolean))
   }
 })
+
+test('module 4 shot frames keep their own kind instead of forcing video', () => {
+  const summary = moduleSummary(
+    4,
+    withData(4, {
+      shots: [
+        {
+          number: 1,
+          frames: ['https://storage.example.com/frame.jpg', 'https://storage.example.com/clip.mp4'],
+        },
+        {
+          number: 2,
+          frames: [
+            { url: 'https://storage.example.com/anim.gif' },
+            { url: 'https://storage.example.com/explicit.webm', kind: 'video' },
+            { url: 'https://storage.example.com/unknown.mp4', kind: 'nope' },
+          ],
+        },
+      ],
+    }),
+  )
+  assert.deepEqual(
+    summary.media.map((m) => [m.url, m.kind]),
+    [
+      ['https://storage.example.com/frame.jpg', 'image'],
+      ['https://storage.example.com/clip.mp4', 'video'],
+      ['https://storage.example.com/anim.gif', 'image'],
+      ['https://storage.example.com/explicit.webm', 'video'],
+      ['https://storage.example.com/unknown.mp4', 'video'],
+    ],
+  )
+})
+
+test('collectMedia returns shot frames as images when their URLs are images', () => {
+  const items = collectMedia({
+    shots: [
+      {
+        number: 1,
+        frames: ['https://storage.example.com/a.jpg', 'https://storage.example.com/b.png'],
+      },
+      {
+        number: 2,
+        frames: [
+          { url: 'https://storage.example.com/c.gif' },
+          { url: 'https://storage.example.com/d.png', kind: 'image' },
+        ],
+      },
+    ],
+  })
+  assert.deepEqual(
+    items.map((item) => item.kind),
+    ['image', 'image', 'image', 'image'],
+  )
+})
