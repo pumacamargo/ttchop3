@@ -525,7 +525,7 @@ export default function Workspace({ user, lang, onLogout }) {
                   onClick={() => setAllModules(true)}
                   disabled={enabledModules.length === moduleIds.length}
                 >
-                  {t.enableAll}
+                  <span className="pipeline-bulk-pill">{t.enableAll}</span>
                 </button>
                 <button
                   type="button"
@@ -533,7 +533,7 @@ export default function Workspace({ user, lang, onLogout }) {
                   onClick={() => setAllModules(false)}
                   disabled={enabledModules.length === 0}
                 >
-                  {t.disableAll}
+                  <span className="pipeline-bulk-pill">{t.disableAll}</span>
                 </button>
               </div>
             </div>

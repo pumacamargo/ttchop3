@@ -261,19 +261,36 @@
   margin-left: auto;
 }
 .pipeline-bulk-btn {
+  /* Invisible 44px touch target; only the inner pill is drawn. */
   min-height: 44px;
   min-width: 44px;
-  padding: 0 10px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.pipeline-bulk-btn .pipeline-bulk-pill {
+  /* The drawn pill: a small badge-sized chip (~30px tall), like the menu chips. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-height: 0;
+  padding: 0 9px;
   font-size: 10px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: 0.6px;
+  white-space: nowrap;
   border: 1px solid #35323e;
-  border-radius: 7px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--text-muted);
 }
-.pipeline-bulk-btn:hover:not(:disabled) {
+.pipeline-bulk-btn:hover:not(:disabled) .pipeline-bulk-pill {
   background: rgba(255, 255, 255, 0.08);
   border-color: var(--accent);
   color: var(--text-primary);
