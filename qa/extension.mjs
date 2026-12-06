@@ -199,6 +199,12 @@ export async function verifyExtension() {
     const picker = shop.locator('#ttchop3-picker')
     await picker.waitFor()
     assert.match(await picker.innerText(), /QA extension channel/)
+    // No channel is ever preselected and the last one is never remembered: the
+    // confirm button stays disabled until the user picks one explicitly.
+    assert.equal(await picker.locator('input[type="radio"]:checked').count(), 0)
+    assert.equal(await picker.locator('.ttchop3-ok').isDisabled(), true)
+    await picker.locator('input[type="radio"]').first().check()
+    assert.equal(await picker.locator('.ttchop3-ok').isDisabled(), false)
     await picker.locator('.ttchop3-ok').click()
     await shop.locator('#ttchop3-toast.success').waitFor({ timeout: 20000 })
     assert.match(await shop.locator('#ttchop3-toast').innerText(), /QA extension channel/)
@@ -270,7 +276,7 @@ export async function verifyExtension() {
     }
   }
   console.log(
-    'PASS live extension: unpacked load, popup sign-in without storing the password, channel list, REST save with the ten fields, re-import keeping top and ideas, content-script button and channel picker, sign-out',
+    'PASS live extension: unpacked load, popup sign-in without storing the password, channel list, REST save with the ten fields, re-import keeping top and ideas, content-script button and explicit channel picker (nothing preselected), sign-out',
   )
 }
 

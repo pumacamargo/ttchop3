@@ -72,7 +72,8 @@ Ver `extension/README.md`. Resumen:
   refresca solo antes de la hora.
 - En la página del producto de TikTok Shop aparece el botón **“+ Guardar en TTChop3”**; al
   pulsarlo se abre el selector **“Guardar en el canal…”** con los canales del usuario
-  autenticado (el último usado queda preseleccionado). Cancelar no guarda nada.
+  autenticado. Nunca hay canal preseleccionado ni se recuerda el último: el botón de
+  guardar sigue deshabilitado hasta que elijas uno. Cancelar no guarda nada.
 - El producto se escribe en `users/{uid}/channels/{cid}/products/{pid}` con la misma sesión y las
   mismas reglas que la webapp: no hay credenciales de administrador.
 - Volver a importar el mismo producto al mismo canal **actualiza** nombre/precio/imagen y

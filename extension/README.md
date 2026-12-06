@@ -32,13 +32,16 @@ Tras iniciar sesión el popup lista **tus canales** (leídos de
 
 1. Navegar a la página del producto en TikTok Shop.
 2. Aparece el botón flotante **“+ Guardar en TTChop3”** abajo a la derecha.
-3. Click → el selector **“Guardar en el canal…”** lista tus canales; el último que usaste
-   aparece preseleccionado. Confirmar con **“Guardar producto”**.
+3. Click → el selector **“Guardar en el canal…”** lista tus canales. No hay ningún canal
+   preseleccionado y no se recuerda el último: elige uno y confirma con **“Guardar
+   producto”** (el botón sigue deshabilitado hasta que elijas).
 4. El producto se escribe en `users/{uid}/channels/{cid}/products/{pid}` y el aviso dice en qué
    canal quedó.
 
-**Elegir canal es obligatorio y explícito**: el selector se abre siempre antes de guardar, y
-cancelarlo no guarda nada. Si todavía no tienes canales, la extensión avisa y no escribe.
+**Elegir canal es obligatorio y explícito, siempre**: el selector se abre en cada guardado,
+ningún canal viene preseleccionado y no se recuerda el último usado, así que el botón de
+guardar sigue deshabilitado hasta que elijas uno. Cancelarlo no guarda nada. Si todavía no
+tienes canales, la extensión avisa y no escribe.
 
 Volver a importar el **mismo producto** al mismo canal no lo duplica: actualiza nombre, precio e
 imagen del documento que ya existe y **conserva** su marca de top, su orden y sus ideas.

@@ -81,7 +81,7 @@ function showToast(message, kind) {
 }
 
 // Resolves with the chosen channel, or rejects when the user cancels.
-function pickChannel(channels, lastChannelId) {
+function pickChannel(channels) {
   return new Promise((resolve, reject) => {
     document.getElementById(PICKER_ID)?.remove()
     const root = document.createElement('div')
@@ -99,7 +99,6 @@ function pickChannel(channels, lastChannelId) {
       radio.type = 'radio'
       radio.name = 'ttchop3-channel'
       radio.value = channel.id
-      if (channel.id === lastChannelId) radio.checked = true
       radios.push(radio)
       const span = document.createElement('span')
       span.textContent = channel.name
@@ -107,7 +106,6 @@ function pickChannel(channels, lastChannelId) {
       row.appendChild(span)
       list.appendChild(row)
     })
-    if (!radios.some((radio) => radio.checked)) radios[0].checked = true
     const actions = document.createElement('div')
     actions.className = 'ttchop3-picker-actions'
     const cancel = document.createElement('button')
@@ -118,6 +116,13 @@ function pickChannel(channels, lastChannelId) {
     ok.type = 'button'
     ok.className = 'ttchop3-ok'
     ok.textContent = 'Guardar producto'
+    // No channel is preselected and the last one is never remembered: the confirm
+    // button stays disabled until the user picks a channel explicitly.
+    ok.disabled = true
+    const syncOk = () => {
+      ok.disabled = !radios.some((radio) => radio.checked)
+    }
+    list.addEventListener('change', syncOk)
     actions.appendChild(cancel)
     actions.appendChild(ok)
     root.appendChild(title)
@@ -142,8 +147,9 @@ function pickChannel(channels, lastChannelId) {
     })
     ok.addEventListener('click', () => {
       const chosen = radios.find((radio) => radio.checked)
+      if (!chosen) return
       cleanup()
-      resolve(channels.find((channel) => channel.id === chosen?.value) || channels[0])
+      resolve(channels.find((channel) => channel.id === chosen.value))
     })
   })
 }
@@ -173,17 +179,15 @@ async function importProduct(button) {
       showToast('Todavía no tienes canales en ttchop3. Crea uno en la webapp primero.', 'error')
       return
     }
-    const last = await chrome.runtime.sendMessage({ type: 'GET_LAST_CHANNEL' })
     button.textContent = label
     let channel
     try {
-      channel = await pickChannel(channels, last?.channelId || '')
+      channel = await pickChannel(channels)
     } catch {
       return // the user cancelled the picker: nothing is saved
     }
     button.disabled = true
     button.textContent = 'Guardando…'
-    await chrome.runtime.sendMessage({ type: 'SET_LAST_CHANNEL', channelId: channel.id })
     const saved = await chrome.runtime.sendMessage({
       type: 'SAVE_PRODUCT',
       channelId: channel.id,

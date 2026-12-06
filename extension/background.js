@@ -19,7 +19,6 @@ import {
 } from './product-doc.js'
 
 const AUTH_KEY = 'ttchop3_auth'
-const LAST_CHANNEL_KEY = 'ttchop3_last_channel'
 const DOCUMENTS = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`
 
 async function getStoredAuth() {
@@ -202,12 +201,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }
         const result = await saveProduct(auth, message.channelId, message.scraped)
         sendResponse({ ok: true, ...result })
-      } else if (message.type === 'GET_LAST_CHANNEL') {
-        const data = await chrome.storage.local.get(LAST_CHANNEL_KEY)
-        sendResponse({ ok: true, channelId: data[LAST_CHANNEL_KEY] || '' })
-      } else if (message.type === 'SET_LAST_CHANNEL') {
-        await chrome.storage.local.set({ [LAST_CHANNEL_KEY]: message.channelId || '' })
-        sendResponse({ ok: true })
       } else {
         sendResponse({ ok: false, error: 'UNKNOWN_MESSAGE' })
       }
