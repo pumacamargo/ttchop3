@@ -7,6 +7,7 @@ import {
   uploadIdentityFiles,
   maxImageBytes,
 } from '../src/lib/identity.js'
+import { accountUrl, isValidAccountUrl } from '../src/lib/account-url.js'
 import { readFirebaseConfig } from '../src/lib/firebase-config.js'
 
 const file = { name: 'brand.png', type: 'image/png', size: 100 }
@@ -26,6 +27,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
       referenceClosenessPercent: null,
       imageModel: null,
       videoModel: null,
+      accountUrl: null,
       identity: { assets },
     })
     assert.equal(result.identity.assets, assets)
@@ -37,6 +39,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
     referenceClosenessPercent: null,
     imageModel: null,
     videoModel: null,
+    accountUrl: null,
     platform: 'tiktok',
     identity: { assets: {} },
   })
@@ -84,4 +87,54 @@ test('missing bucket does not block Auth/Firestore configuration', () => {
     VITE_FIREBASE_APP_ID: 'test',
   })
   assert.equal(config.storageBucket, '')
+})
+
+test('account URL validator accepts absolute http(s) and rejects anything else or blank', () => {
+  for (const valid of ['https://www.tiktok.com/@ttchop', 'http://example.com', '  https://x.io  '])
+    assert.equal(isValidAccountUrl(valid), true)
+  for (const invalid of [
+    '',
+    '   ',
+    'ttchop.com',
+    'ftp://x.io',
+    'tiktok.com/@ttchop',
+    null,
+    42,
+    'javascript:alert(1)',
+  ])
+    assert.equal(isValidAccountUrl(invalid), false)
+  assert.equal(accountUrl('  https://youtu.be/abc  '), 'https://youtu.be/abc')
+  assert.equal(accountUrl(''), null)
+  assert.equal(accountUrl('   '), null)
+  assert.equal(accountUrl('not-a-url'), null)
+  assert.equal(accountUrl(undefined), null)
+})
+
+test('create, edit and clear the account URL never drops the other channel fields', () => {
+  const base = {
+    name: 'Channel',
+    platform: 'youtube',
+    imageTextMode: 'complete',
+    imageModel: 'seedream-v4',
+    videoModel: 'runway-gen3',
+    referenceClosenessPercent: 80,
+  }
+  const created = channelRecord({ ...base, accountUrl: 'https://www.youtube.com/@ttchop' })
+  assert.equal(created.accountUrl, 'https://www.youtube.com/@ttchop')
+  const edited = channelRecord({ ...created, accountUrl: 'https://www.youtube.com/@otro' })
+  assert.equal(edited.accountUrl, 'https://www.youtube.com/@otro')
+  const cleared = channelRecord({ ...edited, accountUrl: '' })
+  assert.equal(cleared.accountUrl, null)
+  // Each save round-trips the whole channel payload: nothing else may be lost.
+  for (const record of [created, edited, cleared]) {
+    assert.equal(record.name, base.name)
+    assert.equal(record.platform, base.platform)
+    assert.equal(record.imageTextMode, base.imageTextMode)
+    assert.equal(record.imageModel, base.imageModel)
+    assert.equal(record.videoModel, base.videoModel)
+    assert.equal(record.referenceClosenessPercent, base.referenceClosenessPercent)
+    assert.deepEqual(record.identity.assets, {})
+  }
+  // A rejected value never persists as junk.
+  assert.equal(channelRecord({ ...base, accountUrl: 'tiktok.com/@x' }).accountUrl, null)
 })

@@ -612,6 +612,16 @@ export default function Workspace({ user, lang, onLogout }) {
                 {currentChannel ? platforms[currentChannel.platform] : n.channels}
               </p>
               <h1>{project ? project.name : currentChannel ? currentChannel.name : n.dashboard}</h1>
+              {currentChannel && !project && currentChannel.accountUrl && (
+                <a
+                  className="channel-account-link"
+                  href={currentChannel.accountUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {currentChannel.accountUrl}
+                </a>
+              )}
               <p>{ui.subtitle}</p>
             </div>
           </div>

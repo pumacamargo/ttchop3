@@ -100,6 +100,19 @@
 .page-heading-copy {
   min-width: 0;
 }
+/* Public profile of the channel, linked from the header when set. */
+.channel-account-link {
+  display: inline-block;
+  max-width: 100%;
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.channel-account-link:hover {
+  text-decoration: underline;
+}
 .analytics-placeholder {
   min-height: 210px;
   border-style: dashed;

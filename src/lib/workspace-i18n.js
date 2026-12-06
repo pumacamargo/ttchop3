@@ -36,6 +36,7 @@ const keys = [
   'requiredHelp',
   'enableAll',
   'disableAll',
+  'accountUrl',
 ]
 const rows = {
   en: [
@@ -76,6 +77,7 @@ const rows = {
     'Required modules cannot be skipped.',
     'All on',
     'All off',
+    'Account URL',
   ],
   es: [
     'Canales',
@@ -115,6 +117,7 @@ const rows = {
     'Los módulos obligatorios no se pueden saltar.',
     'Prender todos',
     'Apagar todos',
+    'URL de la cuenta',
   ],
   ja: [
     'チャンネル',
@@ -154,6 +157,7 @@ const rows = {
     '必須モジュールはスキップできません。',
     '全てオン',
     '全てオフ',
+    'アカウントURL',
   ],
 }
 export const workspaceMessages = Object.fromEntries(

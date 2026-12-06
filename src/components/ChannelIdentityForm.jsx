@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { workspaceMessages } from '../lib/workspace-i18n.js'
 import { identitySlots, validateImage } from '../lib/identity.js'
+import { isValidAccountUrl } from '../lib/account-url.js'
 import { identityStorageEnabled } from '../lib/identity-storage.js'
 import './identity.css'
 import { ReferenceClosenessField } from './ReferenceClosenessField.jsx'
@@ -28,6 +29,9 @@ export const identityMessages = {
     remove: 'Remove image',
     loading: 'Saving / uploading…',
     ready: 'Uploaded',
+    accountUrl: 'Account URL',
+    accountUrlHelp: 'Public profile of this account. Example: https://www.tiktok.com/@account',
+    accountUrlInvalid: 'Enter a valid URL starting with http:// or https://, or leave it empty.',
   },
   es: {
     slots: [
@@ -50,6 +54,9 @@ export const identityMessages = {
     remove: 'Quitar imagen',
     loading: 'Guardando / subiendo…',
     ready: 'Subida',
+    accountUrl: 'URL de la cuenta',
+    accountUrlHelp: 'Perfil público de esta cuenta. Ejemplo: https://www.tiktok.com/@cuenta',
+    accountUrlInvalid: 'Escribe una URL válida que empiece por http:// o https://, o déjala vacía.',
   },
   ja: {
     slots: ['ロゴ画像', '色の参考画像', 'スタイルの参考画像', 'フォントの参考画像'],
@@ -65,6 +72,10 @@ export const identityMessages = {
     remove: '画像を削除',
     loading: '保存・アップロード中…',
     ready: 'アップロード済み',
+    accountUrl: 'アカウントURL',
+    accountUrlHelp: 'このアカウントの公開プロフィール。例：https://www.tiktok.com/@account',
+    accountUrlInvalid:
+      'http:// または https:// で始まる有効なURLを入力するか、空のままにしてください。',
   },
 }
 
@@ -145,9 +156,18 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
   const [assets, setAssets] = useState(channel.identity?.assets || {})
   const [files, setFiles] = useState({})
   const [closeness, setCloseness] = useState(channel.referenceClosenessPercent ?? null)
+  const [accountLink, setAccountLink] = useState(channel.accountUrl || '')
+  const [linkError, setLinkError] = useState('')
+  function validateLink(value) {
+    const error = value.trim() && !isValidAccountUrl(value) ? text.accountUrlInvalid : ''
+    setLinkError(error)
+    return !error
+  }
   function submit(e) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
+    const rawLink = String(form.get('accountUrl') || '').trim()
+    if (!validateLink(rawLink)) return
     onSave(
       {
         name: form.get('name').trim(),
@@ -156,6 +176,7 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
         imageTextMode: form.get('imageTextMode') || null,
         imageModel: form.get('imageModel') || null,
         videoModel: form.get('videoModel') || null,
+        accountUrl: rawLink || null,
         identity: {
           assets,
         },
@@ -189,6 +210,27 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
             <option value="youtube">YouTube</option>
             <option value="instagram">Instagram</option>
           </select>
+        </label>
+        <label className="account-url-field">
+          {text.accountUrl}
+          <input
+            name="accountUrl"
+            aria-label={text.accountUrl}
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            maxLength={500}
+            placeholder="https://"
+            value={accountLink}
+            disabled={busy}
+            onChange={(e) => {
+              setAccountLink(e.target.value)
+              validateLink(e.target.value)
+            }}
+          />
+          <small>{text.accountUrlHelp}</small>
+          {linkError && <p role="alert">{text.accountUrlInvalid}</p>}
         </label>
         <ReferenceClosenessField
           value={closeness}
