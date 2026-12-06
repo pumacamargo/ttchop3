@@ -103,6 +103,11 @@
 
 #ttchop3-picker .ttchop3-picker-row input {
   all: initial;
+  /* `all: initial` sets appearance to none, which hides the native radio and
+     its checked mark: the channel would be impossible to see. Restore it. */
+  appearance: auto;
+  -webkit-appearance: auto;
+  accent-color: #6d3bd7;
   display: inline-block;
   width: 16px;
   height: 16px;
