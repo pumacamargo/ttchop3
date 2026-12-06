@@ -6,10 +6,8 @@ import { isValidAccountUrl } from '../lib/account-url.js'
 import { identityStorageEnabled } from '../lib/identity-storage.js'
 import './identity.css'
 import { ReferenceClosenessField } from './ReferenceClosenessField.jsx'
-import { ReferenceAccountsCard } from './ReferenceAccountsCard.jsx'
 import { ImageTextModeField } from './ImageGenerationInputs.jsx'
 import { ImageModelField, VideoModelField } from './ModelPreferenceFields.jsx'
-import { normalizeReferenceAccounts } from '../lib/reference-accounts.js'
 
 export const identityMessages = {
   en: {
@@ -162,9 +160,6 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
   const [closeness, setCloseness] = useState(channel.referenceClosenessPercent ?? null)
   const [accountLink, setAccountLink] = useState(channel.accountUrl || '')
   const [linkError, setLinkError] = useState('')
-  const [refAccounts, setRefAccounts] = useState(() =>
-    normalizeReferenceAccounts(channel.referenceAccounts),
-  )
   function validateLink(value) {
     const error = value.trim() && !isValidAccountUrl(value) ? text.accountUrlInvalid : ''
     setLinkError(error)
@@ -188,7 +183,6 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
         identity: {
           assets,
         },
-        referenceAccounts: refAccounts,
       },
       files,
     )
@@ -289,12 +283,6 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
           />
         ))}
       </div>
-      <ReferenceAccountsCard
-        value={refAccounts}
-        onChange={setRefAccounts}
-        lang={lang}
-        disabled={busy}
-      />
       {busy && <p role="status">{text.loading}</p>}
       <button disabled={busy}>{t.save}</button>
     </form>

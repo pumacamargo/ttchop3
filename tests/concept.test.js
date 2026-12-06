@@ -33,7 +33,6 @@ test('saving, reloading and reopening a channel concept keeps the value and ever
     referenceClosenessPercent: 80,
     accountUrl: 'https://www.tiktok.com/@hamacaazul',
     identity: { assets: {} },
-    referenceAccounts: [],
   }
   const concept =
     'Quitar la publicidad al final y poner un CTA.\nPortada: adulto mayor japonés en blanco y negro.'

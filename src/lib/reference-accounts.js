@@ -1,7 +1,7 @@
-// Reference accounts live on the channel document: the TikTok (or YouTube /
-// Instagram) accounts the agent copies moulds from. Each account carries a
-// filter list of posts we do NOT want proposed again, so a rejected candidate
-// stays rejected across runs even when the same topic resurfaces under a new id.
+// A reference account is a document in the channel's `references` sub-collection
+// (url + platform + tags). The ignored-post filter lives INSIDE that document, so
+// a rejected candidate stays rejected for exactly the account it was rejected on
+// and nothing has to be duplicated onto the channel document.
 import { accountUrl } from './account-url.js'
 
 export const referenceAccountPlatforms = ['tiktok', 'youtube', 'instagram']
@@ -66,90 +66,35 @@ export function normalizeIgnoredPosts(list) {
   return result
 }
 
-// An account without a handle is meaningless: drop it instead of persisting junk.
-export function normalizeReferenceAccount(account) {
-  if (!account || typeof account !== 'object') return null
-  const handle = shortText(account.handle, 200)
-  if (!handle) return null
-  return {
-    handle,
-    platform: referenceAccountPlatforms.includes(account.platform) ? account.platform : 'tiktok',
-    url: accountUrl(account.url) || '',
-    notes: shortText(account.notes, 500),
-    ignoredPosts: normalizeIgnoredPosts(account.ignoredPosts),
-  }
-}
-
-export function normalizeReferenceAccounts(value) {
-  if (!Array.isArray(value)) return []
-  return value.map(normalizeReferenceAccount).filter(Boolean)
-}
-
-export function emptyReferenceAccount() {
-  return { handle: '', platform: 'tiktok', url: '', notes: '', ignoredPosts: [] }
-}
-
-// Immutable create/update: append when index is null, otherwise replace in place.
-export function saveReferenceAccount(accounts, account, index = null) {
-  const list = normalizeReferenceAccounts(accounts)
-  const clean = normalizeReferenceAccount(account)
-  if (!clean) throw new Error('Invalid reference account')
-  if (index === null || index === undefined || index < 0 || index >= list.length)
-    return [...list, clean]
-  return list.map((item, i) => (i === index ? clean : item))
-}
-
-export function removeReferenceAccount(accounts, index) {
-  return normalizeReferenceAccounts(accounts).filter((_, i) => i !== index)
-}
-
-// Adding a post that is already filtered keeps a single entry (last reason wins).
-export function addIgnoredPost(accounts, index, post) {
-  const list = normalizeReferenceAccounts(accounts)
+// Add a filtered post to one account's list, deduped by post id: the same post
+// replaces its previous entry (last reason wins) instead of being stored twice.
+export function addIgnoredPost(posts, post) {
   const clean = normalizeIgnoredPost(post)
   if (!clean) throw new Error('Invalid post')
-  return list.map((item, i) =>
-    i === index
-      ? {
-          ...item,
-          ignoredPosts: [...item.ignoredPosts.filter((p) => p.postId !== clean.postId), clean],
-        }
-      : item,
-  )
+  return [...normalizeIgnoredPosts(posts).filter((item) => item.postId !== clean.postId), clean]
 }
 
-export function removeIgnoredPost(accounts, index, postId) {
-  return normalizeReferenceAccounts(accounts).map((item, i) =>
-    i === index
-      ? { ...item, ignoredPosts: item.ignoredPosts.filter((p) => p.postId !== postId) }
-      : item,
-  )
+export function removeIgnoredPost(posts, postId) {
+  const target = shortText(postId, 200)
+  return normalizeIgnoredPosts(posts).filter((item) => item.postId !== target)
 }
 
 // The agent calls this before proposing candidates and drops the matches.
-export function isIgnoredPost(accounts, postId) {
-  return normalizeReferenceAccounts(accounts).some((item) =>
-    item.ignoredPosts.some((post) => post.postId === postId),
-  )
+export function isIgnoredPost(posts, postId) {
+  const target = shortText(postId, 200)
+  return normalizeIgnoredPosts(posts).some((item) => item.postId === target)
+}
+
+// Merge a filter list back into an existing reference account document WITHOUT
+// dropping its url/platform/tags: saving the filter must never erase the account.
+export function withIgnoredPosts(reference, posts) {
+  if (!reference || typeof reference !== 'object') throw new Error('Invalid reference')
+  const { id: _id, ...account } = reference
+  return { ...account, ignoredPosts: normalizeIgnoredPosts(posts) }
 }
 
 export const referenceAccountMessages = {
   en: {
-    title: 'Reference accounts',
-    help: 'Accounts the agent copies moulds from. Filter out the posts you do not want proposed again.',
-    add: 'Add account',
-    edit: 'Edit',
-    save: 'Save account',
-    cancel: 'Cancel',
-    remove: 'Delete',
-    handle: 'Handle',
-    handlePlaceholder: '@account',
-    platform: 'Platform',
-    url: 'Profile URL',
-    urlHelp: 'Public profile of this account. Example: https://www.tiktok.com/@account',
-    notes: 'Notes',
-    empty: 'No reference accounts yet.',
-    invalid: 'Enter at least a handle to save the account.',
     ignoredTitle: 'Filtered posts',
     ignoredHelp: 'Posts the agent must not propose again for this account.',
     postUrl: 'Post URL',
@@ -163,21 +108,6 @@ export const referenceAccountMessages = {
     noIgnored: 'No filtered posts.',
   },
   es: {
-    title: 'Cuentas de referencia',
-    help: 'Cuentas de las que el agente saca moldes. Filtra los posts que no quieres que vuelva a proponer.',
-    add: 'Agregar cuenta',
-    edit: 'Editar',
-    save: 'Guardar cuenta',
-    cancel: 'Cancelar',
-    remove: 'Eliminar',
-    handle: 'Usuario',
-    handlePlaceholder: '@cuenta',
-    platform: 'Plataforma',
-    url: 'URL del perfil',
-    urlHelp: 'Perfil público de esta cuenta. Ejemplo: https://www.tiktok.com/@cuenta',
-    notes: 'Notas',
-    empty: 'Todavía no hay cuentas de referencia.',
-    invalid: 'Escribe al menos un usuario para guardar la cuenta.',
     ignoredTitle: 'Posts filtrados',
     ignoredHelp: 'Posts que el agente no debe volver a proponer para esta cuenta.',
     postUrl: 'URL del post',
@@ -191,21 +121,6 @@ export const referenceAccountMessages = {
     noIgnored: 'Sin posts filtrados.',
   },
   ja: {
-    title: '参考アカウント',
-    help: 'エージェントが型を取り込むアカウント。再提案してほしくない投稿を除外できます。',
-    add: 'アカウントを追加',
-    edit: '編集',
-    save: 'アカウントを保存',
-    cancel: 'キャンセル',
-    remove: '削除',
-    handle: 'ユーザー名',
-    handlePlaceholder: '@account',
-    platform: 'プラットフォーム',
-    url: 'プロフィールURL',
-    urlHelp: 'このアカウントの公開プロフィール。例：https://www.tiktok.com/@account',
-    notes: 'メモ',
-    empty: '参考アカウントはまだありません。',
-    invalid: '保存するには少なくともユーザー名を入力してください。',
     ignoredTitle: '除外した投稿',
     ignoredHelp: 'このアカウントでエージェントが再提案してはいけない投稿。',
     postUrl: '投稿URL',

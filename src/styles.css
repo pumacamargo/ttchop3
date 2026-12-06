@@ -1060,6 +1060,86 @@ body {
 .reference-section > h2 .badge {
   margin-left: auto;
 }
+/* A reference account card; its ignored-post filter lives inside it. Mobile
+ * first: single column, wrapping flex rows and full-width inputs, no overflow. */
+.reference-account {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reference-account > p {
+  overflow-wrap: anywhere;
+}
+.ignored-posts {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ignored-posts legend {
+  padding: 0 6px;
+}
+.ignored-post-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ignored-post {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ignored-post a {
+  overflow-wrap: anywhere;
+}
+.ignored-post-id {
+  font-weight: 600;
+}
+.ignored-post-reason {
+  color: var(--accent);
+}
+.ignored-post-at {
+  opacity: 0.7;
+}
+.ignored-post button {
+  margin-left: auto;
+}
+.ignored-post-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.ignored-post-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.ignored-post-form input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.ignored-post-preview {
+  font-size: 12px;
+  opacity: 0.8;
+}
+@media (min-width: 900px) {
+  .ignored-post-form {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
 .channel-panel .row > * {
   flex: 1 1 0;
 }

@@ -3,14 +3,15 @@ import { imageTextMode, identitySlots } from './image-generation.js'
 import { imageModel, videoModel } from './model-preference.js'
 import { accountUrl } from './account-url.js'
 import { channelConcept } from './concept.js'
-import { normalizeReferenceAccounts } from './reference-accounts.js'
 export { identitySlots } from './image-generation.js'
 export const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
 export const maxImageBytes = 5 * 1024 * 1024
 
 // Retire legacy text on the next save, preserving uploaded references and files.
+// `referenceAccounts` is retired too: reference accounts live in the channel's
+// `references` sub-collection, never on the channel document.
 export function channelRecord(data) {
-  const { logo: legacyLogo, ...channel } = data
+  const { logo: legacyLogo, referenceAccounts: legacyReferenceAccounts, ...channel } = data
   if (!['tiktok', 'youtube', 'instagram'].includes(channel.platform || 'tiktok'))
     throw new Error('Invalid platform')
   return {
@@ -23,7 +24,6 @@ export function channelRecord(data) {
     concept: channelConcept(channel.concept),
     platform: channel.platform || 'tiktok',
     identity: { assets: channel.identity?.assets || {} },
-    referenceAccounts: normalizeReferenceAccounts(channel.referenceAccounts),
   }
 }
 

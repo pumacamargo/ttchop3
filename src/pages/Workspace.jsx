@@ -30,6 +30,8 @@ import { ReferenceClosenessField } from '../components/ReferenceClosenessField.j
 import { ImageGenerationInputs } from '../components/ImageGenerationInputs.jsx'
 import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
+import { ReferenceFilter } from '../components/ReferenceFilter.jsx'
+import { addIgnoredPost, removeIgnoredPost, withIgnoredPosts } from '../lib/reference-accounts.js'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
@@ -390,9 +392,35 @@ export default function Workspace({ user, lang, onLogout }) {
         url: f.get('url'),
         platform: f.get('platform'),
         tags: split(f.get('tags')),
+        // Editing the account must never drop its ignored-post filter.
+        ignoredPosts: referenceEdit?.ignoredPosts || [],
       })
       setReferenceEdit(null)
     })
+  }
+  // The filter is saved on the same reference document: spread the account so a
+  // filter edit never erases its url/platform/tags.
+  async function addReferencePost(reference, post) {
+    await run(() =>
+      save(
+        user.uid,
+        channel,
+        'references',
+        reference.id,
+        withIgnoredPosts(reference, addIgnoredPost(reference.ignoredPosts, post)),
+      ),
+    )
+  }
+  async function removeReferencePost(reference, postId) {
+    await run(() =>
+      save(
+        user.uid,
+        channel,
+        'references',
+        reference.id,
+        withIgnoredPosts(reference, removeIgnoredPost(reference.ignoredPosts, postId)),
+      ),
+    )
   }
   async function createPublication(e) {
     e.preventDefault()
@@ -743,7 +771,7 @@ export default function Workspace({ user, lang, onLogout }) {
                     </button>
                     {!references.length && <p className="empty-inline">{t.empty}</p>}
                     {references.map((r) => (
-                      <div className="card glass-card" key={r.id}>
+                      <div className="card glass-card reference-account" key={r.id}>
                         <p>
                           {r.url} · {r.platform} · {r.tags.join(', ')}
                         </p>
@@ -759,6 +787,13 @@ export default function Workspace({ user, lang, onLogout }) {
                         >
                           {t.remove}
                         </button>
+                        <ReferenceFilter
+                          reference={r}
+                          lang={lang}
+                          busy={busy}
+                          onAdd={(post) => addReferencePost(r, post)}
+                          onRemove={(postId) => removeReferencePost(r, postId)}
+                        />
                       </div>
                     ))}
                     {referenceEdit && (

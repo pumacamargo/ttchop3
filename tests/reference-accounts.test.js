@@ -1,24 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   parsePostId,
-  normalizeReferenceAccounts,
-  normalizeReferenceAccount,
-  saveReferenceAccount,
-  removeReferenceAccount,
+  normalizeIgnoredPost,
+  normalizeIgnoredPosts,
   addIgnoredPost,
   removeIgnoredPost,
   isIgnoredPost,
+  withIgnoredPosts,
   referenceAccountMessages,
   referenceAccountPlatforms,
 } from '../src/lib/reference-accounts.js'
 import { channelRecord } from '../src/lib/identity.js'
 
-const account = (overrides = {}) => ({
-  handle: '@mottoapp',
-  platform: 'tiktok',
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+
+// A reference account document as stored in the channel's `references`
+// sub-collection: url/platform/tags plus the ignored-post filter.
+const reference = (overrides = {}) => ({
+  id: 'ref-1',
   url: 'https://www.tiktok.com/@mottoapp',
-  notes: 'moulds',
+  platform: 'tiktok',
+  tags: ['qa', 'moulds'],
   ignoredPosts: [],
   ...overrides,
 })
@@ -38,125 +42,77 @@ test('post id is derived from a pasted profile/post URL or a bare id', () => {
     assert.equal(parsePostId(empty), '')
 })
 
-test('accounts are normalized: platform whitelist, dropped handles and deduped posts', () => {
-  const value = [
-    account({
-      platform: 'vimeo',
-      ignoredPosts: [
-        { postId: 'a', at: '2026-12-06T00:00:00.000Z' },
-        { postId: 'a', reason: 'dup' },
-        { url: 'https://x.io/@someone' },
-        null,
-      ],
-    }),
-    { platform: 'tiktok' },
+test('the filter list keeps only posts with an id and dedupes by post id', () => {
+  const list = normalizeIgnoredPosts([
+    { postId: 'a', at: '2026-12-06T00:00:00.000Z' },
+    { postId: 'a', reason: 'dup' },
+    { url: 'https://x.io/@someone' },
     null,
-    'nope',
-  ]
-  const result = normalizeReferenceAccounts(value)
-  assert.equal(result.length, 1)
-  assert.equal(result[0].platform, 'tiktok')
-  assert.equal(result[0].ignoredPosts.length, 1)
-  assert.equal(result[0].ignoredPosts[0].postId, 'a')
-  assert.equal(result[0].ignoredPosts[0].reason, '')
-  assert.equal(result[0].ignoredPosts[0].at, '2026-12-06T00:00:00.000Z')
-  assert.deepEqual(normalizeReferenceAccounts(undefined), [])
-  assert.deepEqual(normalizeReferenceAccounts('nope'), [])
-  assert.equal(normalizeReferenceAccount({ handle: '   ' }), null)
-  assert.equal(normalizeReferenceAccount(null), null)
+    42,
+  ])
+  assert.equal(list.length, 1)
+  assert.equal(list[0].postId, 'a')
+  assert.equal(list[0].reason, '')
+  assert.equal(list[0].at, '2026-12-06T00:00:00.000Z')
+  assert.deepEqual(normalizeIgnoredPosts(undefined), [])
+  assert.deepEqual(normalizeIgnoredPosts('nope'), [])
+  assert.equal(normalizeIgnoredPost(null), null)
+  assert.equal(normalizeIgnoredPost({ reason: 'no id' }), null)
+  // A post id is derived from its URL when it is not supplied.
+  assert.equal(normalizeIgnoredPost({ url: 'https://www.instagram.com/p/AbC/' }).postId, 'AbC')
 })
 
-test('create, edit and delete a reference account', () => {
-  let accounts = []
-  accounts = saveReferenceAccount(accounts, account())
-  assert.equal(accounts.length, 1)
-  assert.equal(accounts[0].handle, '@mottoapp')
-  accounts = saveReferenceAccount(accounts, account({ handle: '@makoto_blog' }))
-  assert.deepEqual(
-    accounts.map((a) => a.handle),
-    ['@mottoapp', '@makoto_blog'],
-  )
-  accounts = saveReferenceAccount(accounts, account({ handle: '@mottoapp', notes: 'edited' }), 0)
-  assert.equal(accounts.length, 2)
-  assert.equal(accounts[0].notes, 'edited')
-  assert.equal(accounts[1].handle, '@makoto_blog')
-  accounts = removeReferenceAccount(accounts, 0)
-  assert.deepEqual(
-    accounts.map((a) => a.handle),
-    ['@makoto_blog'],
-  )
-  // Junk input is rejected instead of stored.
-  assert.throws(() => saveReferenceAccount(accounts, { url: 'https://x.io' }), /Invalid/)
-  // An out-of-range edit index appends rather than mutating a wrong entry.
-  assert.equal(
-    saveReferenceAccount(accounts, account({ handle: '@atraccionfemenina' }), 9).length,
-    2,
-  )
-})
-
-test('add and remove a post from the filter list, deduped by post id', () => {
-  let accounts = [account()]
+test('add and remove a post on one account filter, deduped by post id', () => {
+  let posts = []
   const post = {
     postId: '7000000000000000000',
     url: 'https://www.tiktok.com/@mottoapp/video/7000000000000000000',
     reason: 'already made',
     at: '2026-12-06T00:00:00.000Z',
   }
-  accounts = addIgnoredPost(accounts, 0, post)
-  assert.equal(accounts[0].ignoredPosts.length, 1)
-  assert.equal(isIgnoredPost(accounts, '7000000000000000000'), true)
-  assert.equal(isIgnoredPost(accounts, 'other'), false)
+  posts = addIgnoredPost(posts, post)
+  assert.equal(posts.length, 1)
+  assert.equal(isIgnoredPost(posts, '7000000000000000000'), true)
+  assert.equal(isIgnoredPost(posts, 'other'), false)
   // The same id replaces the previous entry instead of duplicating it.
-  accounts = addIgnoredPost(accounts, 0, { ...post, reason: 'tema repetido' })
-  assert.equal(accounts[0].ignoredPosts.length, 1)
-  assert.equal(accounts[0].ignoredPosts[0].reason, 'tema repetido')
+  posts = addIgnoredPost(posts, { ...post, reason: 'tema repetido' })
+  assert.equal(posts.length, 1)
+  assert.equal(posts[0].reason, 'tema repetido')
   // A post id can be derived from the URL alone.
-  accounts = addIgnoredPost(accounts, 0, { url: 'https://www.tiktok.com/@mottoapp/video/999' })
-  assert.equal(accounts[0].ignoredPosts.length, 2)
-  assert.equal(accounts[0].ignoredPosts[1].postId, '999')
-  accounts = removeIgnoredPost(accounts, 0, '7000000000000000000')
+  posts = addIgnoredPost(posts, { url: 'https://www.tiktok.com/@mottoapp/video/999' })
   assert.deepEqual(
-    accounts[0].ignoredPosts.map((p) => p.postId),
+    posts.map((p) => p.postId),
+    ['7000000000000000000', '999'],
+  )
+  posts = removeIgnoredPost(posts, '7000000000000000000')
+  assert.deepEqual(
+    posts.map((p) => p.postId),
     ['999'],
   )
-  assert.throws(() => addIgnoredPost(accounts, 0, { reason: 'no url' }), /Invalid/)
-  // The original array is never mutated.
-  assert.equal(accounts[0].ignoredPosts.length, 1)
+  assert.throws(() => addIgnoredPost(posts, { reason: 'no url' }), /Invalid/)
+  // Removing an unknown id is a no-op and the original list is never mutated.
+  assert.equal(removeIgnoredPost(posts, 'missing').length, 1)
+  assert.equal(posts.length, 1)
 })
 
-test('reference accounts persist on the channel without carrying away other fields', () => {
-  const base = {
-    name: 'Totocha',
-    platform: 'instagram',
-    imageTextMode: 'background-only',
-    imageModel: 'gpt-image-2',
-    videoModel: 'kling',
-    referenceClosenessPercent: 60,
-    accountUrl: 'https://www.instagram.com/totocha',
-    identity: { assets: { logo: { status: 'ready' } } },
-  }
-  const accounts = [
-    {
-      handle: '@atraccionfemenina',
-      platform: 'tiktok',
-      url: 'https://www.tiktok.com/@atraccionfemenina',
-      notes: '',
-      ignoredPosts: [
-        {
-          url: 'https://www.tiktok.com/@atraccionfemenina/video/1',
-          reason: 'no me gustó',
-          at: '2026-12-06T00:00:00.000Z',
-        },
-      ],
-    },
-  ]
-  const record = channelRecord({ ...base, referenceAccounts: accounts })
-  for (const [key, value] of Object.entries(base)) assert.deepEqual(record[key], value)
-  assert.equal(record.referenceAccounts.length, 1)
-  assert.equal(record.referenceAccounts[0].handle, '@atraccionfemenina')
-  assert.equal(record.referenceAccounts[0].ignoredPosts[0].postId, '1')
-  // Normalization is idempotent across repeated saves.
-  assert.deepEqual(channelRecord(record), record)
+test('saving the filter never drops the account url, platform or tags', () => {
+  const account = reference({ ignoredPosts: [{ postId: 'a', reason: 'x' }] })
+  const next = withIgnoredPosts(
+    account,
+    addIgnoredPost(account.ignoredPosts, {
+      url: 'https://www.tiktok.com/@mottoapp/video/999',
+    }),
+  )
+  assert.equal(next.url, account.url)
+  assert.equal(next.platform, account.platform)
+  assert.deepEqual(next.tags, account.tags)
+  assert.deepEqual(
+    next.ignoredPosts.map((p) => p.postId),
+    ['a', '999'],
+  )
+  // The Firestore document id is not part of the stored payload.
+  assert.equal('id' in next, false)
+  assert.throws(() => withIgnoredPosts(null, []), /Invalid reference/)
 })
 
 test('every filter-list label exists in the three languages', () => {
@@ -165,9 +121,27 @@ test('every filter-list label exists in the three languages', () => {
     assert.deepEqual(Object.keys(referenceAccountMessages[lang]).sort(), keys)
     for (const value of Object.values(referenceAccountMessages[lang]))
       assert.equal(typeof value, 'string')
+    assert.ok(referenceAccountMessages[lang].ignoredTitle.length > 0)
   }
-  assert.equal(referenceAccountMessages.es.title, 'Cuentas de referencia')
-  assert.equal(referenceAccountMessages.ja.title, '参考アカウント')
-  assert.equal(referenceAccountMessages.en.title, 'Reference accounts')
+  assert.equal(referenceAccountMessages.en.ignoredTitle, 'Filtered posts')
+  assert.equal(referenceAccountMessages.es.ignoredTitle, 'Posts filtrados')
+  assert.equal(referenceAccountMessages.ja.ignoredTitle, '除外した投稿')
   assert.ok(referenceAccountPlatforms.includes('tiktok'))
+})
+
+test('the channel document no longer carries a referenceAccounts field', () => {
+  const record = channelRecord({ name: 'X', referenceAccounts: [{ handle: '@a' }] })
+  assert.equal('referenceAccounts' in record, false)
+  assert.equal(record.name, 'X')
+})
+
+test('Visual identity renders no reference-accounts list anymore', () => {
+  const identityForm = read('src/components/ChannelIdentityForm.jsx')
+  assert.doesNotMatch(identityForm, /ReferenceAccountsCard/)
+  assert.doesNotMatch(identityForm, /referenceAccounts/)
+  assert.doesNotMatch(identityForm, /ignoredPosts/)
+  // The channel record no longer normalizes or stores reference accounts.
+  assert.doesNotMatch(read('src/lib/identity.js'), /normalizeReferenceAccounts/)
+  // The old card component was removed, not left as dead code.
+  assert.throws(() => read('src/components/ReferenceAccountsCard.jsx'), /ENOENT/)
 })
