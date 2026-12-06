@@ -28,6 +28,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
       imageModel: null,
       videoModel: null,
       accountUrl: null,
+      concept: null,
       identity: { assets },
       referenceAccounts: [],
     })
@@ -41,6 +42,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
     imageModel: null,
     videoModel: null,
     accountUrl: null,
+    concept: null,
     platform: 'tiktok',
     identity: { assets: {} },
     referenceAccounts: [],

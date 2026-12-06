@@ -2,6 +2,7 @@ import { referenceCloseness } from './reference-closeness.js'
 import { imageTextMode, identitySlots } from './image-generation.js'
 import { imageModel, videoModel } from './model-preference.js'
 import { accountUrl } from './account-url.js'
+import { channelConcept } from './concept.js'
 import { normalizeReferenceAccounts } from './reference-accounts.js'
 export { identitySlots } from './image-generation.js'
 export const imageTypes = ['image/png', 'image/jpeg', 'image/webp']
@@ -19,6 +20,7 @@ export function channelRecord(data) {
     imageModel: imageModel(channel.imageModel),
     videoModel: videoModel(channel.videoModel),
     accountUrl: accountUrl(channel.accountUrl),
+    concept: channelConcept(channel.concept),
     platform: channel.platform || 'tiktok',
     identity: { assets: channel.identity?.assets || {} },
     referenceAccounts: normalizeReferenceAccounts(channel.referenceAccounts),

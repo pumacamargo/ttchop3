@@ -42,6 +42,15 @@
   padding: 12px;
   background: var(--primary-glow);
 }
+/* Free-text channel concept spans the full width of the field grid on desktop. */
+.channel-concept-field {
+  grid-column: 1 / -1;
+}
+.channel-concept-field textarea {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .identity-filename {
   overflow-wrap: anywhere;
 }

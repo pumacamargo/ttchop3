@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { workspaceMessages } from '../lib/workspace-i18n.js'
 import { identitySlots, validateImage } from '../lib/identity.js'
+import { conceptMessages, conceptMaxLength } from '../lib/concept.js'
 import { isValidAccountUrl } from '../lib/account-url.js'
 import { identityStorageEnabled } from '../lib/identity-storage.js'
 import './identity.css'
@@ -154,7 +155,8 @@ function ImageField({ slot, title, asset, file, onChange, disabled, text }) {
 
 export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
   const t = workspaceMessages[lang],
-    text = identityMessages[lang]
+    text = identityMessages[lang],
+    conceptText = conceptMessages[lang]
   const [assets, setAssets] = useState(channel.identity?.assets || {})
   const [files, setFiles] = useState({})
   const [closeness, setCloseness] = useState(channel.referenceClosenessPercent ?? null)
@@ -182,6 +184,7 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
         imageModel: form.get('imageModel') || null,
         videoModel: form.get('videoModel') || null,
         accountUrl: rawLink || null,
+        concept: form.get('concept') || null,
         identity: {
           assets,
         },
@@ -237,6 +240,18 @@ export function ChannelIdentityForm({ channel, lang, busy, onSave }) {
           />
           <small>{text.accountUrlHelp}</small>
           {linkError && <p role="alert">{text.accountUrlInvalid}</p>}
+        </label>
+        <label className="channel-concept-field">
+          {conceptText.label}
+          <textarea
+            name="concept"
+            aria-label={conceptText.label}
+            rows={4}
+            maxLength={conceptMaxLength}
+            defaultValue={channel.concept || ''}
+            disabled={busy}
+          />
+          <small>{conceptText.help}</small>
         </label>
         <ReferenceClosenessField
           value={closeness}
