@@ -31,7 +31,11 @@ import { ImageGenerationInputs } from '../components/ImageGenerationInputs.jsx'
 import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
 import { ReferenceFilter } from '../components/ReferenceFilter.jsx'
-import { addIgnoredPost, removeIgnoredPost, withIgnoredPosts } from '../lib/reference-accounts.js'
+import {
+  addBlacklistEntry,
+  removeBlacklistEntry,
+  withBlacklist,
+} from '../lib/reference-accounts.js'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
@@ -392,14 +396,14 @@ export default function Workspace({ user, lang, onLogout }) {
         url: f.get('url'),
         platform: f.get('platform'),
         tags: split(f.get('tags')),
-        // Editing the account must never drop its ignored-post filter.
-        ignoredPosts: referenceEdit?.ignoredPosts || [],
+        // Editing the account must never drop its blacklist.
+        blacklist: referenceEdit?.blacklist || [],
       })
       setReferenceEdit(null)
     })
   }
-  // The filter is saved on the same reference document: spread the account so a
-  // filter edit never erases its url/platform/tags.
+  // The blacklist is saved on the same reference document: spread the account so
+  // a blacklist edit never erases its url/platform/tags.
   async function addReferencePost(reference, post) {
     await run(() =>
       save(
@@ -407,7 +411,7 @@ export default function Workspace({ user, lang, onLogout }) {
         channel,
         'references',
         reference.id,
-        withIgnoredPosts(reference, addIgnoredPost(reference.ignoredPosts, post)),
+        withBlacklist(reference, addBlacklistEntry(reference.blacklist, post)),
       ),
     )
   }
@@ -418,7 +422,7 @@ export default function Workspace({ user, lang, onLogout }) {
         channel,
         'references',
         reference.id,
-        withIgnoredPosts(reference, removeIgnoredPost(reference.ignoredPosts, postId)),
+        withBlacklist(reference, removeBlacklistEntry(reference.blacklist, postId)),
       ),
     )
   }

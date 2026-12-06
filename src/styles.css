@@ -1060,7 +1060,7 @@ body {
 .reference-section > h2 .badge {
   margin-left: auto;
 }
-/* A reference account card; its ignored-post filter lives inside it. Mobile
+/* A reference account card; its blacklist lives inside it. Mobile
  * first: single column, wrapping flex rows and full-width inputs, no overflow. */
 .reference-account {
   min-width: 0;
@@ -1069,17 +1069,26 @@ body {
 .reference-account > p {
   overflow-wrap: anywhere;
 }
-.ignored-posts {
+.blacklist {
   min-width: 0;
   margin: 12px 0 0;
+}
+.blacklist-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.blacklist-toggle .badge {
+  margin: 0;
+}
+.blacklist-panel {
+  min-width: 0;
+  margin-top: 10px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
-.ignored-posts legend {
-  padding: 0 6px;
-}
-.ignored-post-list {
+.blacklist-list {
   list-style: none;
   margin: 8px 0;
   padding: 0;
@@ -1087,7 +1096,7 @@ body {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.ignored-post {
+.blacklist-entry {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1098,44 +1107,44 @@ body {
   border-radius: 8px;
   font-size: 13px;
 }
-.ignored-post a {
+.blacklist-entry a {
   overflow-wrap: anywhere;
 }
-.ignored-post-id {
+.blacklist-entry-id {
   font-weight: 600;
 }
-.ignored-post-reason {
+.blacklist-entry-reason {
   color: var(--accent);
 }
-.ignored-post-at {
+.blacklist-entry-at {
   opacity: 0.7;
 }
-.ignored-post button {
+.blacklist-entry button {
   margin-left: auto;
 }
-.ignored-post-form {
+.blacklist-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 10px;
 }
-.ignored-post-form label {
+.blacklist-form label {
   display: grid;
   gap: 4px;
   min-width: 0;
   font-size: 13px;
 }
-.ignored-post-form input {
+.blacklist-form input {
   width: 100%;
   min-width: 0;
   max-width: 100%;
 }
-.ignored-post-preview {
+.blacklist-preview {
   font-size: 12px;
   opacity: 0.8;
 }
 @media (min-width: 900px) {
-  .ignored-post-form {
+  .blacklist-form {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
     align-items: end;
   }

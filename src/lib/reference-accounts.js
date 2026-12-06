@@ -1,6 +1,6 @@
 // A reference account is a document in the channel's `references` sub-collection
-// (url + platform + tags). The ignored-post filter lives INSIDE that document, so
-// a rejected candidate stays rejected for exactly the account it was rejected on
+// (url + platform + tags). Its blacklist lives INSIDE that document, so a
+// rejected candidate stays rejected for exactly the account it was rejected on
 // and nothing has to be duplicated onto the channel document.
 import { accountUrl } from './account-url.js'
 
@@ -42,9 +42,9 @@ function shortText(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
-// A filtered post is kept only when it has an id: either explicit or derived
+// A blacklisted post is kept only when it has an id: either explicit or derived
 // from its URL. `at` is an ISO timestamp; nothing is invented when it is absent.
-export function normalizeIgnoredPost(post) {
+export function normalizeBlacklistEntry(post) {
   if (!post || typeof post !== 'object') return null
   const url = accountUrl(post.url) || ''
   const postId = shortText(post.postId, 200) || parsePostId(url)
@@ -53,12 +53,12 @@ export function normalizeIgnoredPost(post) {
   return { postId, url, reason: shortText(post.reason, 200), at }
 }
 
-export function normalizeIgnoredPosts(list) {
+export function normalizeBlacklist(list) {
   if (!Array.isArray(list)) return []
   const seen = new Set()
   const result = []
   for (const item of list) {
-    const post = normalizeIgnoredPost(item)
+    const post = normalizeBlacklistEntry(item)
     if (!post || seen.has(post.postId)) continue
     seen.add(post.postId)
     result.push(post)
@@ -66,71 +66,73 @@ export function normalizeIgnoredPosts(list) {
   return result
 }
 
-// Add a filtered post to one account's list, deduped by post id: the same post
-// replaces its previous entry (last reason wins) instead of being stored twice.
-export function addIgnoredPost(posts, post) {
-  const clean = normalizeIgnoredPost(post)
+// Add a blacklisted post to one account's list, deduped by post id: the same
+// post replaces its previous entry (last reason wins) instead of being stored
+// twice.
+export function addBlacklistEntry(posts, post) {
+  const clean = normalizeBlacklistEntry(post)
   if (!clean) throw new Error('Invalid post')
-  return [...normalizeIgnoredPosts(posts).filter((item) => item.postId !== clean.postId), clean]
+  return [...normalizeBlacklist(posts).filter((item) => item.postId !== clean.postId), clean]
 }
 
-export function removeIgnoredPost(posts, postId) {
+export function removeBlacklistEntry(posts, postId) {
   const target = shortText(postId, 200)
-  return normalizeIgnoredPosts(posts).filter((item) => item.postId !== target)
+  return normalizeBlacklist(posts).filter((item) => item.postId !== target)
 }
 
 // The agent calls this before proposing candidates and drops the matches.
-export function isIgnoredPost(posts, postId) {
+export function isBlacklisted(posts, postId) {
   const target = shortText(postId, 200)
-  return normalizeIgnoredPosts(posts).some((item) => item.postId === target)
+  return normalizeBlacklist(posts).some((item) => item.postId === target)
 }
 
-// Merge a filter list back into an existing reference account document WITHOUT
-// dropping its url/platform/tags: saving the filter must never erase the account.
-export function withIgnoredPosts(reference, posts) {
+// Merge a blacklist back into an existing reference account document WITHOUT
+// dropping its url/platform/tags: saving the blacklist must never erase the
+// account.
+export function withBlacklist(reference, posts) {
   if (!reference || typeof reference !== 'object') throw new Error('Invalid reference')
   const { id: _id, ...account } = reference
-  return { ...account, ignoredPosts: normalizeIgnoredPosts(posts) }
+  return { ...account, blacklist: normalizeBlacklist(posts) }
 }
 
 export const referenceAccountMessages = {
   en: {
-    ignoredTitle: 'Filtered posts',
-    ignoredHelp: 'Posts the agent must not propose again for this account.',
+    blacklistTitle: 'Blacklist',
+    blacklistHelp: 'Posts the agent must not propose again for this account.',
     postUrl: 'Post URL',
     postUrlPlaceholder: 'https://www.tiktok.com/@account/video/123…',
     reason: 'Reason',
     reasonPlaceholder: 'already made',
-    addPost: 'Add to filter',
+    addPost: 'Add to blacklist',
     removePost: 'Remove',
     postId: 'Post ID',
     postInvalid: 'Paste a post URL that contains the post ID.',
-    noIgnored: 'No filtered posts.',
+    noBlacklist: 'No blacklisted posts.',
   },
   es: {
-    ignoredTitle: 'Posts filtrados',
-    ignoredHelp: 'Posts que el agente no debe volver a proponer para esta cuenta.',
+    blacklistTitle: 'Blacklist',
+    blacklistHelp: 'Posts que el agente no debe volver a proponer para esta cuenta.',
     postUrl: 'URL del post',
     postUrlPlaceholder: 'https://www.tiktok.com/@cuenta/video/123…',
     reason: 'Motivo',
-    reasonPlaceholder: 'ya hecho',
-    addPost: 'Agregar al filtro',
+    reasonPlaceholder: 'ya lo hice',
+    addPost: 'Agregar a la blacklist',
     removePost: 'Quitar',
     postId: 'ID del post',
     postInvalid: 'Pega una URL de post que contenga el ID.',
-    noIgnored: 'Sin posts filtrados.',
+    noBlacklist: 'Sin posts en la blacklist.',
   },
   ja: {
-    ignoredTitle: '除外した投稿',
-    ignoredHelp: 'このアカウントでエージェントが再提案してはいけない投稿。',
+    blacklistTitle: 'Blacklist',
+    blacklistHelp: 'このアカウントでエージェントが再提案してはいけない投稿。',
     postUrl: '投稿URL',
     postUrlPlaceholder: 'https://www.tiktok.com/@account/video/123…',
     reason: '理由',
     reasonPlaceholder: '作成済み',
-    addPost: 'フィルターに追加',
+    addPost: 'Blacklistに追加',
     removePost: '削除',
     postId: '投稿ID',
     postInvalid: '投稿IDを含むURLを貼り付けてください。',
-    noIgnored: '除外した投稿はありません。',
+    noBlacklist: 'Blacklistは空です。',
   },
 }

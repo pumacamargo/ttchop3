@@ -11,8 +11,7 @@
 - Es una instrucción editorial humana: no se parsea, mide ni puntúa automáticamente. No hay
   migración masiva ni actualización de publicaciones existentes.
 - Se guarda en el mismo payload del canal que `name`, `platform`, `accountUrl`,
-  `referenceClosenessPercent`, `imageTextMode`, `imageModel`, `videoModel`, `identity` y
-  `referenceAccounts`. El guardado reemplaza el documento completo, así que el formulario envía
+  `referenceClosenessPercent`, `imageTextMode`, `imageModel`, `videoModel` e `identity`. El guardado reemplaza el documento completo, así que el formulario envía
   todos los campos: agregar el concepto no puede llevarse ninguno de los demás.
 - Control: `<textarea name="concept">` con etiqueta y ayuda localizadas en inglés, español y
   japonés (Channel concept / Concepto del canal / チャンネルのコンセプト). Ocupa el ancho completo
