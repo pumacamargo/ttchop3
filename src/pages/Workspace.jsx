@@ -760,38 +760,34 @@ export default function Workspace({ user, lang, onLogout }) {
                 </div>
               )}
               {project && (
-                <section id="overview" className="card glass-card content-overview">
-                  <h2>{n.overview}</h2>
-                  <p>
-                    {currentChannel?.name} · {project.name}
-                  </p>
-                  <div className="row">
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          setSelected(
-                            await actions.duplicatePublication(user.uid, channel, project, t.copy),
-                          )
-                        })
-                      }
-                    >
-                      {t.duplicate}
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        if (confirm(t.confirm))
-                          run(async () => {
-                            await remove(user.uid, channel, 'publications', project.id)
-                            setSelected('')
+                <div className="module-list">
+                  {enabledModules.map((n) => (
+                    <ModuleSection key={n} n={n} project={project} lang={lang}>
+                      <ModuleEditor
+                        key={`${project.id}-${n}-${editorVersion}`}
+                        {...{ project, module: n, lang, busy }}
+                        channel={currentChannel}
+                        onSave={async (data, status, meta, revision) => {
+                          await run(async () => {
+                            const next = await actions.updateModule(
+                              user.uid,
+                              channel,
+                              { ...project, updatedAt: revision },
+                              n,
+                              data,
+                              status,
+                              meta,
+                            )
+                            setPublications((items) =>
+                              items.map((item) => (item.id === next.id ? next : item)),
+                            )
+                            setEditorVersion((v) => v + 1)
                           })
-                      }}
-                    >
-                      {t.remove}
-                    </button>
-                  </div>
-                </section>
+                        }}
+                      />
+                    </ModuleSection>
+                  ))}
+                </div>
               )}
               {!project && channelPanel === 'main' && publications.length > 0 && (
                 <div className="publication-grid">
@@ -847,34 +843,38 @@ export default function Workspace({ user, lang, onLogout }) {
                 </div>
               )}
               {project && (
-                <div className="module-list">
-                  {enabledModules.map((n) => (
-                    <ModuleSection key={n} n={n} project={project} lang={lang}>
-                      <ModuleEditor
-                        key={`${project.id}-${n}-${editorVersion}`}
-                        {...{ project, module: n, lang, busy }}
-                        channel={currentChannel}
-                        onSave={async (data, status, meta, revision) => {
-                          await run(async () => {
-                            const next = await actions.updateModule(
-                              user.uid,
-                              channel,
-                              { ...project, updatedAt: revision },
-                              n,
-                              data,
-                              status,
-                              meta,
-                            )
-                            setPublications((items) =>
-                              items.map((item) => (item.id === next.id ? next : item)),
-                            )
-                            setEditorVersion((v) => v + 1)
+                <section id="overview" className="card glass-card content-overview">
+                  <h2>{n.overview}</h2>
+                  <p>
+                    {currentChannel?.name} · {project.name}
+                  </p>
+                  <div className="row">
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          setSelected(
+                            await actions.duplicatePublication(user.uid, channel, project, t.copy),
+                          )
+                        })
+                      }
+                    >
+                      {t.duplicate}
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirm(t.confirm))
+                          run(async () => {
+                            await remove(user.uid, channel, 'publications', project.id)
+                            setSelected('')
                           })
-                        }}
-                      />
-                    </ModuleSection>
-                  ))}
-                </div>
+                      }}
+                    >
+                      {t.remove}
+                    </button>
+                  </div>
+                </section>
               )}
               {!project && channelPanel === 'main' && !publications.length && (
                 <div className="card empty-inline channel-empty">
