@@ -82,8 +82,12 @@ export async function verifyHierarchy(page) {
           assert.ok(firstModuleVisible, 'Pipeline states visible without first scrolling the menu')
         }
       }
+      // Only the sections that do not exist yet may be disabled in the menu. The
+      // pipeline bulk chips are excluded on purpose: "All off" is legitimately
+      // disabled while no module toggle is on, which depends on the publication
+      // the QA lands on (the first card), so counting it made this check flaky.
       assert.equal(
-        await page.locator('nav button:disabled:not(:has(.badge))').count(),
+        await page.locator('nav button:disabled:not(:has(.badge)):not(.pipeline-bulk-btn)').count(),
         0,
         'Future screens carry SOON badges',
       )

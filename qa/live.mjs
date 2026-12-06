@@ -67,23 +67,31 @@ async function deleteAccount(targetPage = page) {
       db.close()
     }
     if (!user) throw new Error('Disposable session was not found for cleanup')
-    let profileGone = true
+    const report = { docDelete: null, docRead: null, accountDelete: null, lookup: null }
     if (withProfile) {
       const url = `https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents/users/${user.uid}`
       const headers = { Authorization: `Bearer ${user.stsTokenManager.accessToken}` }
-      await fetch(url, { method: 'DELETE', headers })
-      // Best effort verification: this read can race the delete, so the account
-      // below is deleted either way. What must disappear is the Auth user.
-      profileGone = (await fetch(url, { headers })).status === 404
+      report.docDelete = (await fetch(url, { method: 'DELETE', headers })).status
+      // Informational only: the still-mounted app may re-create its profile
+      // document. The account below is what must disappear.
+      report.docRead = (await fetch(url, { headers })).status
     }
-    const r = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(user.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: user.stsTokenManager.accessToken }),
-      },
-    )
+    const remove = () =>
+      fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(user.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: user.stsTokenManager.accessToken }),
+        },
+      )
+    let removed = await remove()
+    // Identity Toolkit rate-limits bursts of QA runs; one retry covers it.
+    if (!removed.ok) {
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+      removed = await remove()
+    }
+    report.accountDelete = removed.status
     const check = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(user.apiKey)}`,
       {
@@ -92,8 +100,16 @@ async function deleteAccount(targetPage = page) {
         body: JSON.stringify({ idToken: user.stsTokenManager.accessToken }),
       },
     )
-    return profileGone && r.ok && (!check.ok || !(await check.json()).users?.length)
+    report.lookup = check.status
+    // A gone user answers USER_NOT_FOUND (not ok); an ok answer must be empty.
+    report.usersLeft = check.ok ? ((await check.json()).users?.length ?? 0) : 0
+    return report
   }, process.env.QA_PHASE !== '1')
+}
+// A cleanup report counts as clean when the account is gone: the Identity
+// Toolkit answers USER_NOT_FOUND once it is, and a still-ok answer must be empty.
+function cleaned(report) {
+  return report.accountDelete === 200 && report.usersLeft === 0
 }
 try {
   await page.goto(`${base}/workspace/private`)
@@ -196,7 +212,12 @@ try {
       console.error('Isolation QA failed before cleanup:', error.message)
       throw error
     } finally {
-      assert.equal(await deleteAccount(otherPage), true)
+      const otherCleanup = await deleteAccount(otherPage)
+      assert.equal(
+        cleaned(otherCleanup),
+        true,
+        `Disposable Auth user must be deleted: ${JSON.stringify(otherCleanup)}`,
+      )
       await otherContext.close()
     }
     await page
@@ -498,8 +519,13 @@ try {
       await deleteAllChannels(page)
       console.log('PASS cleanup: deleted disposable channel, references and publications')
     }
-    assert.equal(await deleteAccount(), true, 'Disposable Auth user must be deleted')
-    console.log('PASS cleanup: disposable Firebase Auth user deleted')
+    const cleanup = await deleteAccount()
+    assert.equal(
+      cleaned(cleanup),
+      true,
+      `Disposable Auth user must be deleted: ${JSON.stringify(cleanup)}`,
+    )
+    console.log(`PASS cleanup: disposable Firebase Auth user deleted ${JSON.stringify(cleanup)}`)
   } finally {
     await browser.close()
   }
