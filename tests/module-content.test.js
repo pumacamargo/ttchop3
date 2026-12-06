@@ -126,3 +126,24 @@ test('every module view message exists in the three languages', () => {
     assert.ok(Object.values(moduleViewMessages[lang]).every(Boolean))
   }
 })
+
+test('module 4 frames take their own kind or their extension, never a forced video', () => {
+  const frames = [
+    'https://storage.example.com/toma-01.jpg',
+    'https://storage.example.com/toma-02.mp4',
+    { url: 'https://storage.example.com/toma-03.png', kind: 'image' },
+    { url: 'https://storage.example.com/toma-04.mp4', kind: 'video' },
+    { url: 'https://storage.example.com/toma-05.jpg', kind: 'not-a-kind' },
+  ]
+  const esperado = ['image', 'video', 'image', 'video', 'image']
+  const summary = moduleSummary(4, withData(4, { shots: [{ number: 1, frames }] }))
+  assert.deepEqual(
+    summary.media.map((m) => m.kind),
+    esperado,
+  )
+  const collected = collectMedia({ shots: [{ number: 1, frames }] })
+  assert.deepEqual(
+    collected.map((m) => m.kind),
+    esperado,
+  )
+})
