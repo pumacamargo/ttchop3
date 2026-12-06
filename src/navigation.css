@@ -143,35 +143,71 @@
   cursor: not-allowed;
   opacity: 0.65;
 }
-/* Publication sidebar: one row per module with a visual-only toggle in the title
- * and a name button that scrolls to the module section. */
+/* Publication sidebar: one compact row per module with a visual-only switch in
+ * the title and a name button that scrolls to the module section. The row is
+ * dense so far more modules fit on one screen: small icon, small type, the
+ * required/status line tight under the title and Missing inputs on one line. */
 .shell nav .module-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 2px;
-  margin: 2px 0;
+  margin: 1px 0;
 }
 .shell nav .module-row .module-link {
   flex: 1 1 auto;
+  min-height: 0;
   margin: 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.2;
 }
+.shell nav .module-row .module-link .nav-icon {
+  width: 17px;
+  height: 17px;
+  margin-top: 0;
+}
+.shell nav .module-row .nav-copy > small {
+  font-size: 10px;
+  line-height: 1.15;
+  margin-top: 0;
+}
+.shell nav .module-row .nav-copy > .badge {
+  margin-top: 1px;
+  font-size: 9px;
+  padding: 1px 5px;
+}
+.shell nav .module-row .missing-input {
+  margin-top: 0;
+}
+/* A normal small switch: a 40x22 pill inside a 44px-tall (invisible) touch
+ * area, vertically centred in the row and never stretched to its height. */
 .shell nav .module-toggle {
   flex: 0 0 auto;
+  align-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 52px;
-  padding: 0 4px;
+  width: 46px;
+  min-width: 46px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
   cursor: pointer;
 }
 .shell nav .module-toggle input {
   appearance: none;
   -webkit-appearance: none;
+  display: inline-block;
   position: relative;
-  width: 34px;
-  height: 20px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  min-height: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: #3a3a44;
   cursor: pointer;
@@ -182,8 +218,8 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #fff;
   transition: transform 0.2s;
@@ -192,7 +228,7 @@
   background: var(--accent);
 }
 .shell nav .module-toggle input:checked::after {
-  transform: translateX(14px);
+  transform: translateX(18px);
 }
 .shell nav .module-toggle input:focus-visible {
   outline: 2px solid var(--accent);
