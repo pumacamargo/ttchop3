@@ -81,6 +81,18 @@ export async function focusModule(page, n) {
   return section
 }
 
+// The pipeline menu is data driven: after a route change the project loads from
+// Firestore and React paints the 17 rows in a later commit than the shell, so a
+// fixed delay races the paint. Wait for the rows to exist, then for the nav to be
+// visible: a closed mobile drawer is visibility:hidden and out of the a11y tree.
+export async function waitForModules(page) {
+  await page.waitForFunction(
+    () => document.querySelectorAll('[aria-label="Modules"] .module-row').length === 17,
+  )
+  await page.locator('[aria-label="Modules"] button').first().waitFor()
+  return page.locator('[aria-label="Modules"]')
+}
+
 // Recursively remove a user channel tree through the Firestore REST API; the UI
 // no longer exposes a channel delete control.
 export async function deleteAllChannels(page) {

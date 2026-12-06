@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 import { verifyDashboard } from './dashboard.mjs'
-import { currentChannelId, focusModule } from './session.mjs'
+import { currentChannelId, focusModule, waitForModules } from './session.mjs'
 
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-hierarchy'
 export async function verifyHierarchy(page) {
@@ -32,8 +32,18 @@ export async function verifyHierarchy(page) {
         scrollTo(0, 0)
         document.querySelector('aside > nav').scrollTop = 0
       })
-      if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
-      await page.waitForTimeout(300)
+      if (width < 640) {
+        await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+        await page.locator('.shell.menu-open').waitFor()
+        // The drawer slides in over 200ms and its visibility flips to visible at
+        // once, so a half-open menu keeps its controls off-screen. Wait for the
+        // real end state (translateX(0)) instead of trusting a fixed delay.
+        await page.waitForFunction(() => {
+          const aside = document.querySelector('#workspace-sidebar')?.getBoundingClientRect()
+          return aside && aside.x >= -1
+        })
+      }
+      await page.evaluate(() => document.fonts.ready)
       const layout = await page.evaluate(() => {
         const nav = document.querySelector('aside > nav').getBoundingClientRect()
         const account = document.querySelector('.account-panel').getBoundingClientRect()
@@ -67,6 +77,10 @@ export async function verifyHierarchy(page) {
         assert.equal(await page.getByText('Production pipeline', { exact: true }).count(), 0)
         assert.equal(await page.locator('.module-editor').count(), 0)
       } else {
+        // The 17 rows are data driven: after the route change the project arrives
+        // from Firestore in a later commit than the shell. Wait for the rows to
+        // exist (never a fixed delay) before counting them.
+        await waitForModules(page)
         assert.equal(await modules.getByRole('button').count(), 17)
         assert.equal(await modules.getByText('Required', { exact: false }).count(), 4)
         assert.ok((await modules.locator('.missing-input').count()) > 0)
