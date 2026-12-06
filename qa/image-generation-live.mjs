@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
-import { currentChannelId, deleteAllChannels } from './session.mjs'
+import { currentChannelId, deleteAllChannels, focusModule } from './session.mjs'
 
 // Disposable account only. Passwords/tokens stay in process memory, never logs/files.
 // Verifies: channel reference images shown in module 12, the text-ownership parameter
@@ -41,12 +41,8 @@ async function saveIdentity() {
   await page.locator('.identity-form').waitFor({ state: 'detached' })
 }
 
-async function openModule(moduleNumber, moduleLabel) {
-  await page
-    .getByRole('navigation', { name: 'Modules', exact: true })
-    .getByRole('button')
-    .filter({ hasText: `${moduleNumber}. ${moduleLabel}` })
-    .click()
+async function openModule(moduleNumber) {
+  await focusModule(page, moduleNumber)
   await page.locator('.module-editor').waitFor()
 }
 

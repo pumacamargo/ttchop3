@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { focusModule } from './session.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 // Explicit browser-only QA fixtures, not production media or Totocha data.
 export async function verifyMedia(page, waitSaved) {
@@ -34,11 +35,7 @@ export async function verifyMedia(page, waitSaved) {
       body: clip ? video : image,
     })
   })
-  await page
-    .getByRole('navigation', { name: 'Modules', exact: true })
-    .getByRole('button')
-    .filter({ hasText: '2. Download media' })
-    .click()
+  await focusModule(page, 2)
   const files = [
     ...Array.from({ length: 5 }, (_, i) => ({
       url: `https://ttchop3-qa.invalid/logo-${i}.png`,
@@ -74,11 +71,7 @@ export async function verifyMedia(page, waitSaved) {
   await page.reload()
   await page.locator('.media-thumbnail').nth(5).waitFor()
   assert.equal(page.url(), contentURL)
-  await page
-    .getByRole('navigation', { name: 'Modules', exact: true })
-    .getByRole('button')
-    .filter({ hasText: '2. Download media' })
-    .click()
+  await focusModule(page, 2)
   assert.deepEqual(
     JSON.parse(await page.getByLabel('Media files', { exact: true }).inputValue()),
     files,

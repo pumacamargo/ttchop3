@@ -33,6 +33,8 @@ import { ScriptReferenceComparison } from '../components/ScriptReferenceComparis
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
+import { ModuleSection } from '../components/ModuleSection.jsx'
+import { readToggles, toggleModule } from '../lib/module-toggles.js'
 import { publicationMedia } from '../lib/media.js'
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
@@ -199,7 +201,20 @@ export default function Workspace({ user, lang, onLogout }) {
   const [channels, setChannels] = useState([])
   const [references, setReferences] = useState([]),
     [publications, setPublications] = useState([])
-  const [module, setModule] = useState(3)
+  // Visual-only toggles for the publication page. Persisted per publication in
+  // localStorage; they never touch Firestore or the module state.
+  const [enabledModules, setEnabledModules] = useState(() => readToggles(selected))
+  useEffect(() => {
+    setEnabledModules(readToggles(selected))
+  }, [selected])
+  function toggleModuleOn(n) {
+    setEnabledModules(toggleModule(selected, n))
+  }
+  function scrollToModule(n) {
+    if (!enabledModules.includes(n)) return
+    document.getElementById(`module-${n}`)?.scrollIntoView({ block: 'start' })
+    setMenuOpen(false)
+  }
   const [channelEdit, setChannelEdit] = useState(null),
     [referenceEdit, setReferenceEdit] = useState(null)
   const [busy, setBusy] = useState(false),
@@ -260,7 +275,10 @@ export default function Workspace({ user, lang, onLogout }) {
         section === 'identity'
           ? document.querySelector('.identity-form')
           : document.getElementById(section)
-      if (!section || section === 'overview' || section === 'dashboard' || selected)
+      // The overview card closes the publication page, so its anchor scrolls to
+      // it instead of jumping to the top.
+      if (project && section === 'overview') target?.scrollIntoView({ block: 'start' })
+      else if (!section || section === 'overview' || section === 'dashboard' || selected)
         window.scrollTo(0, 0)
       else target?.scrollIntoView({ block: 'start' })
     }, 0)
@@ -376,7 +394,6 @@ export default function Workspace({ user, lang, onLogout }) {
     const f = new FormData(form)
     await run(async () => {
       setSelected(await actions.createPublication(user.uid, channel, f.get('name').trim()))
-      setModule(3)
       form.reset()
     })
   }
@@ -498,37 +515,44 @@ export default function Workspace({ user, lang, onLogout }) {
           {project && (
             <div role="navigation" aria-label="Modules">
               {moduleNames[lang].map((name, i) => {
-                const missing = project ? missingInputs(project, i + 1) : []
+                const n = i + 1
+                const missing = missingInputs(project, n)
                 const Icon = icons[i]
+                const on = enabledModules.includes(n)
                 return (
-                  <button
-                    key={i}
-                    className={`side-panel-item ${module === i + 1 ? 'active' : ''}`}
-                    aria-current={module === i + 1 ? 'page' : undefined}
-                    onClick={() => {
-                      setModule(i + 1)
-                      setMenuOpen(false)
-                    }}
-                  >
-                    <Icon className="nav-icon side-panel-item-icon" size={21} />
-                    <span className="nav-copy">
-                      <span>
-                        {i + 1}. {name}
-                      </span>
-                      <small>
-                        {requiredModules.includes(i + 1)
-                          ? { en: 'Required', es: 'Obligatorio', ja: '必須' }[lang]
-                          : { en: 'Optional', es: 'Opcional', ja: '任意' }[lang]}
-                        {project && ` · ${t[project.modules[i + 1]?.status] || t.pending}`}
-                      </small>
-                      {i >= 8 && <span className="badge side-panel-badge">{ui.metadata}</span>}
-                      {missing.length > 0 && (
-                        <small className="missing-input">
-                          {t.blocked}: {missing.map((k) => inputLabels[lang][k]).join(', ')}
+                  <div key={n} className="module-row">
+                    <label className="module-toggle">
+                      <input
+                        type="checkbox"
+                        aria-label={`${n}. ${name}`}
+                        checked={on}
+                        onChange={() => toggleModuleOn(n)}
+                      />
+                    </label>
+                    <button
+                      className="side-panel-item module-link"
+                      onClick={() => scrollToModule(n)}
+                    >
+                      <Icon className="nav-icon side-panel-item-icon" size={21} />
+                      <span className="nav-copy">
+                        <span>
+                          {n}. {name}
+                        </span>
+                        <small>
+                          {requiredModules.includes(n)
+                            ? { en: 'Required', es: 'Obligatorio', ja: '必須' }[lang]
+                            : { en: 'Optional', es: 'Opcional', ja: '任意' }[lang]}
+                          {` · ${t[project.modules[n]?.status] || t.pending}`}
                         </small>
-                      )}
-                    </span>
-                  </button>
+                        {i >= 8 && <span className="badge side-panel-badge">{ui.metadata}</span>}
+                        {missing.length > 0 && (
+                          <small className="missing-input">
+                            {t.blocked}: {missing.map((k) => inputLabels[lang][k]).join(', ')}
+                          </small>
+                        )}
+                      </span>
+                    </button>
+                  </div>
                 )
               })}
             </div>
@@ -822,36 +846,43 @@ export default function Workspace({ user, lang, onLogout }) {
                   ))}
                 </div>
               )}
-              {project ? (
-                <ModuleEditor
-                  key={`${project.id}-${module}-${editorVersion}`}
-                  {...{ project, module, lang, busy }}
-                  channel={currentChannel}
-                  onSave={async (data, status, meta, revision) => {
-                    await run(async () => {
-                      const next = await actions.updateModule(
-                        user.uid,
-                        channel,
-                        { ...project, updatedAt: revision },
-                        module,
-                        data,
-                        status,
-                        meta,
-                      )
-                      setPublications((items) =>
-                        items.map((item) => (item.id === next.id ? next : item)),
-                      )
-                      setEditorVersion((v) => v + 1)
-                    })
-                  }}
-                />
-              ) : channelPanel === 'main' && !publications.length ? (
+              {project && (
+                <div className="module-list">
+                  {enabledModules.map((n) => (
+                    <ModuleSection key={n} n={n} project={project} lang={lang}>
+                      <ModuleEditor
+                        key={`${project.id}-${n}-${editorVersion}`}
+                        {...{ project, module: n, lang, busy }}
+                        channel={currentChannel}
+                        onSave={async (data, status, meta, revision) => {
+                          await run(async () => {
+                            const next = await actions.updateModule(
+                              user.uid,
+                              channel,
+                              { ...project, updatedAt: revision },
+                              n,
+                              data,
+                              status,
+                              meta,
+                            )
+                            setPublications((items) =>
+                              items.map((item) => (item.id === next.id ? next : item)),
+                            )
+                            setEditorVersion((v) => v + 1)
+                          })
+                        }}
+                      />
+                    </ModuleSection>
+                  ))}
+                </div>
+              )}
+              {!project && channelPanel === 'main' && !publications.length && (
                 <div className="card empty-inline channel-empty">
                   <FolderOpen size={32} />
                   <h2>{t.empty}</h2>
                   <p>{ui.startHelp}</p>
                 </div>
-              ) : null}
+              )}
               {project && (
                 <details className="card glass-card">
                   <summary>
@@ -918,10 +949,7 @@ function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
     }
   }
   return (
-    <form className="card module-editor" onSubmit={submit}>
-      <h2>
-        {module}. {moduleNames[lang][module - 1]}
-      </h2>
+    <form className="module-editor" onSubmit={submit}>
       <p>
         {t.draftHelp} {t.inputHelp}
       </p>

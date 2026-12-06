@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { focusModule } from './session.mjs'
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-redesign'
 export async function captureGallery(page) {
   await mkdir(directory, { recursive: true })
@@ -22,7 +23,7 @@ export async function captureGallery(page) {
   })
   assert.equal(await page.locator('nav button > svg').count(), 17)
   assert.equal(await page.locator('nav .side-panel-badge').count(), 9)
-  assert.equal(await page.locator('nav [aria-current="page"]').count(), 1)
+  assert.equal(await page.locator('[aria-label="Modules"] input[type="checkbox"]').count(), 17)
   assert.equal(
     await page
       .locator('.brand img')
@@ -30,7 +31,7 @@ export async function captureGallery(page) {
       .evaluate((img) => img.complete && img.naturalWidth > 0),
     true,
   )
-  await page.getByRole('navigation').getByRole('button').nth(2).click()
+  await focusModule(page, 2)
   for (const [name, width, height] of [
     ['desktop', 1440, 1000],
     ['mobile', 390, 844],

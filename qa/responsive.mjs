@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { focusModule } from './session.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 const sizes = [
@@ -58,11 +59,9 @@ export async function verifyResponsive(page, state) {
       } else {
         assert.ok(aside.x === 0 && aside.right <= width, `${name}: mobile drawer on screen`)
       }
-      const nav = page.getByRole('navigation', { name: 'Modules' })
-      await nav.getByRole('button').last().click()
-      await page.locator('.module-editor h2').filter({ hasText: '17.' }).waitFor()
-      if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
-      await nav.getByRole('button').nth(2).click()
+      await focusModule(page, 17)
+      await page.locator('.module-section h2').filter({ hasText: '17.' }).waitFor()
+      await focusModule(page, 3)
       await page.getByLabel('Supplied script', { exact: true }).waitFor()
       await page.getByLabel('Supplied script', { exact: true }).fill('Responsive QA draft')
       assert.equal(
@@ -80,7 +79,7 @@ export async function verifyResponsive(page, state) {
     if (state === 'workspace') {
       if (width < 640) {
         await page.getByRole('button', { name: 'Close menu', exact: true }).last().click()
-      } else await page.locator('nav [aria-current="page"]').scrollIntoViewIfNeeded()
+      } else await page.locator('aside').evaluate((element) => (element.scrollTop = 0))
       await page.locator('.module-editor').evaluate((element) => {
         window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - 16)
       })

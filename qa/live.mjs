@@ -1,4 +1,10 @@
-import { qaSession, currentChannelId, deleteAllChannels, openChannel } from './session.mjs'
+import {
+  qaSession,
+  currentChannelId,
+  deleteAllChannels,
+  openChannel,
+  focusModule,
+} from './session.mjs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -229,6 +235,7 @@ try {
         .fill(`QA publication ${i}`)
       await page.getByRole('button', { name: 'New publication', exact: true }).click()
       await waitSaved()
+      await focusModule(page, 3)
       if (i === 1) {
         await page
           .getByRole('combobox', { name: 'Module status', exact: true })
@@ -242,11 +249,7 @@ try {
         .selectOption('complete')
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await waitSaved()
-      await page
-        .getByRole('navigation', { name: 'Modules', exact: true })
-        .getByRole('button')
-        .filter({ hasText: '8. Create script' })
-        .click()
+      await focusModule(page, 8)
       await page.getByLabel('Theme / concept', { exact: true }).fill(`QA concept ${i}`)
       await page
         .getByLabel('Script versions', { exact: true })
@@ -264,11 +267,7 @@ try {
       await waitSaved()
     }
     await verifyHierarchy(page)
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '1. Find media' })
-      .click()
+    await focusModule(page, 1)
     await page.getByLabel('Candidates', { exact: true }).fill(
       JSON.stringify([
         {
@@ -289,21 +288,13 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '2. Download media' })
-      .click()
+    await focusModule(page, 2)
     await verifyMedia(page, waitSaved)
     await page.getByLabel('NAS path / file URL', { exact: true }).fill('NAS/qa/reference.mp4')
     await page.getByRole('combobox', { name: 'Module status', exact: true }).selectOption('skipped')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '4. Break down media' })
-      .click()
+    await focusModule(page, 4)
     await page.getByLabel('Shots', { exact: true }).fill('{bad JSON')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('alert').filter({ hasText: 'JSON:' }).waitFor()
@@ -318,11 +309,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await verifyCarousel(page, waitSaved)
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '5. Record' })
-      .click()
+    await focusModule(page, 5)
     await page
       .getByLabel('Recordings', { exact: true })
       .fill(JSON.stringify([{ shot: 1, path: 'NAS/qa/shot.mp4', variant: 'A' }]))
@@ -331,11 +318,7 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '6. Define product' })
-      .click()
+    await focusModule(page, 6)
     await page.getByLabel('Product URL', { exact: true }).fill('https://www.tiktok.com/shop/qa')
     await page.getByLabel('Product name', { exact: true }).fill('QA product')
     await page
@@ -343,11 +326,7 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '7. Map recordings' })
-      .click()
+    await focusModule(page, 7)
     await page.getByLabel('Shot → file map', { exact: true }).fill(
       JSON.stringify([
         {
@@ -364,11 +343,7 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '13. Create media' })
-      .click()
+    await focusModule(page, 13)
     await page
       .getByLabel('Supplied input paths / notes', { exact: true })
       .fill('NAS/qa/shot.mp4; supplied script; other optional media not required')
@@ -378,11 +353,7 @@ try {
       .selectOption('complete')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '16. Publication status' })
-      .click()
+    await focusModule(page, 16)
     await page
       .getByLabel('Published URL', { exact: true })
       .fill('https://www.tiktok.com/@qa/video/123')
@@ -394,6 +365,7 @@ try {
     await waitSaved()
     await page.getByRole('button', { name: 'Duplicate', exact: true }).click()
     await waitSaved()
+    await focusModule(page, 16)
     await page.getByLabel('Published URL', { exact: true }).waitFor()
     assert.equal(await page.getByLabel('Published URL', { exact: true }).inputValue(), '')
     assert.equal(await page.getByLabel('Post ID', { exact: true }).inputValue(), '')
@@ -402,11 +374,7 @@ try {
       'pending',
     )
     assert.match(await page.locator('main h1').innerText(), /copy/i)
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '7. Map recordings' })
-      .click()
+    await focusModule(page, 7)
     assert.match(
       await page.getByLabel('Shot → file map', { exact: true }).inputValue(),
       /NAS\/qa\/shot.mp4/,
@@ -437,11 +405,7 @@ try {
     )
     await page.locator('.level-navigation button').last().click()
     await page.locator('.publication-card', { hasText: 'authenticated agent (copy)' }).click()
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '3. Organize media' })
-      .click()
+    await focusModule(page, 3)
     assert.equal(
       await page.getByLabel('Supplied script', { exact: true }).inputValue(),
       'Agent-supplied script',

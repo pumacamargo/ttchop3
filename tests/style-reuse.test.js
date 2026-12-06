@@ -46,7 +46,9 @@ test('ttchop3 consumes shared component classes and keeps accessible active sele
   ]) {
     assert.ok(workspace.includes(className))
   }
-  assert.ok(workspace.includes("aria-current={module === i + 1 ? 'page' : undefined}"))
+  assert.ok(workspace.includes('type="checkbox"'))
+  assert.ok(workspace.includes('module-toggle'))
+  assert.ok(workspace.includes('ModuleSection'))
   assert.ok(workspace.includes('aria-pressed={selected === item.id}'))
   assert.ok(read('../src/components/Brand.jsx').includes('/logo-mark.png'))
 })

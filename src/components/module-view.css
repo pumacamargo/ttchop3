@@ -1,0 +1,173 @@
+/* Publication page: enabled module sections, compact default view and the
+ * collapsed technical editor. Mobile-first: nothing here may overflow 375px. */
+.module-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.module-section {
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+.module-section > h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.module-default {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.module-media-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 6px;
+}
+.module-media-thumb {
+  position: relative;
+  flex: 0 0 88px;
+  width: 88px;
+  height: 110px;
+  padding: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-base);
+}
+.module-media-thumb img,
+.module-media-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.module-media-play {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: white;
+  filter: drop-shadow(0 1px 3px black);
+}
+.module-media-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  font-size: 9px;
+  line-height: 1.3;
+  color: white;
+  background: rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.module-audio {
+  width: 100%;
+  max-width: 420px;
+}
+.module-links {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.module-links a {
+  overflow-wrap: anywhere;
+}
+.module-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+.module-rows > div {
+  min-width: 0;
+}
+.module-rows dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.module-rows dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.module-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.module-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.module-advanced {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.module-advanced > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-input, #1b1b20);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.module-advanced > summary::-webkit-details-marker {
+  display: none;
+}
+.module-advanced > summary::before {
+  content: '▸';
+  font-size: 11px;
+}
+.module-advanced[open] > summary::before {
+  content: '▾';
+}
+.module-advanced[open] > summary {
+  color: var(--text-primary);
+}
+/* The technical editor lives inside the section now: drop its own card frame. */
+.module-advanced .module-editor {
+  border-top: 0;
+  margin-top: 12px;
+}
+@media (max-width: 639px) {
+  .module-section {
+    padding: 14px 12px;
+    margin-bottom: 12px;
+  }
+  .module-section > h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .module-media-thumb {
+    flex-basis: 80px;
+    width: 80px;
+    height: 100px;
+  }
+  .module-rows {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+}

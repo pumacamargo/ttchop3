@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fields } from '../src/lib/fields.js'
+import { focusModule } from './session.mjs'
 
 // Called only inside live.mjs's disposable QA account/channel/publication.
 export async function verifyCarousel(page, waitSaved) {
   const directory = process.env.QA_CAROUSEL_DIR || '/root/.cache/ttchop3-carousel'
   await mkdir(directory, { recursive: true })
-  const moduleButton = (n) =>
-    page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: new RegExp(`^${n}\\.`) })
   const save = async () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
@@ -52,10 +48,10 @@ export async function verifyCarousel(page, waitSaved) {
     await page.setViewportSize({ width: 1440, height: 900 })
   }
   await screenshots('video')
-  await moduleButton(3).click()
+  await focusModule(page, 3)
   await page.getByLabel('Media type', { exact: true }).selectOption('carousel')
   await save()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   assert.equal(await page.getByLabel('Shots', { exact: true }).count(), 0)
   const editor = page.getByLabel('Carousel breakdown', { exact: true })
   const carousel = structuredClone(fields[4].find(([key]) => key === 'carousel')[5])
@@ -96,7 +92,7 @@ export async function verifyCarousel(page, waitSaved) {
   await save()
   const contentURL = page.url()
   await page.reload()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   assert.equal(page.url(), contentURL)
   assert.equal(
     await page.getByRole('combobox', { name: 'Module status', exact: true }).inputValue(),
@@ -108,7 +104,7 @@ export async function verifyCarousel(page, waitSaved) {
   await editor.fill(JSON.stringify(carousel, null, 2))
   await save()
   await page.reload()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   assert.equal(
     JSON.parse(await editor.inputValue()).slides[0].text.original,
     'QA: texto corregido a mano',
@@ -118,10 +114,10 @@ export async function verifyCarousel(page, waitSaved) {
     'complete',
   )
   await page.screenshot({ path: `${directory}/carousel-manual-correction.png`, fullPage: true })
-  await moduleButton(3).click()
+  await focusModule(page, 3)
   await page.getByLabel('Media type', { exact: true }).selectOption('video')
   await save()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   assert.equal(await editor.count(), 0)
   for (const label of videoFields) {
     const actual = await page.getByLabel(label, { exact: true }).inputValue()
@@ -130,21 +126,21 @@ export async function verifyCarousel(page, waitSaved) {
   }
   await save()
   await page.reload()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   assert.equal(
     await page.getByRole('combobox', { name: 'Module status', exact: true }).inputValue(),
     'complete',
   )
   // Read back carousel after a video save: hidden fields must survive switching type.
-  await moduleButton(3).click()
+  await focusModule(page, 3)
   await page.getByLabel('Media type', { exact: true }).selectOption('carousel')
   await save()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   assert.deepEqual(JSON.parse(await editor.inputValue()), carousel)
-  await moduleButton(3).click()
+  await focusModule(page, 3)
   await page.getByLabel('Media type', { exact: true }).selectOption('video')
   await save()
-  await moduleButton(4).click()
+  await focusModule(page, 4)
   await writeFile(
     `${directory}/results.json`,
     JSON.stringify(

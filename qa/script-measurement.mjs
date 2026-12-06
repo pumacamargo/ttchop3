@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { qaSession, currentChannelId } from './session.mjs'
+import { qaSession, currentChannelId, focusModule } from './session.mjs'
 import { executeAction, decode } from '../scripts/project-action.mjs'
 import { scriptClosenessMessages } from '../src/lib/script-closeness.js'
 
@@ -67,11 +67,7 @@ export async function verifyScriptMeasurement(page) {
   const before = await read()
   async function module8() {
     await page.goto(url)
-    await page
-      .getByRole('navigation', { name: 'Modules', exact: true })
-      .getByRole('button')
-      .filter({ hasText: '8. Create script' })
-      .click()
+    await focusModule(page, 8)
     await page.locator('.script-comparison').waitFor()
   }
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -103,11 +99,7 @@ export async function verifyScriptMeasurement(page) {
     if (width === 375) {
       await page.reload()
       await page.locator('.mobile-toolbar button').click()
-      await page
-        .getByRole('navigation', { name: 'Modules', exact: true })
-        .getByRole('button')
-        .filter({ hasText: '8. Create script' })
-        .click()
+      await focusModule(page, 8)
       assert.equal(await page.locator('.script-reference').getAttribute('open'), null)
       await capture(`mobile-collapsed-${width}x${height}`)
       await page.locator('.script-reference summary').click()

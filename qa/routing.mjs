@@ -95,7 +95,7 @@ async function verifyPlace(targetPage, path) {
     content ? 1 : 0,
   )
   if (content) {
-    await targetPage.locator('.module-editor').waitFor()
+    await targetPage.locator('#overview').waitFor()
     assert.equal(
       await targetPage
         .getByRole('navigation', { name: 'Modules', exact: true, includeHidden: true })
@@ -187,7 +187,7 @@ try {
     .fill('QA routing publication')
   await page.getByRole('button', { name: 'New publication', exact: true }).click()
   await waitSaved()
-  await page.locator('.module-editor').waitFor()
+  await page.locator('#overview').waitFor()
   pid = new URL(page.url()).pathname.split('/').at(-1)
   assert.ok(pid)
   const channel = `/channel/${cid}`

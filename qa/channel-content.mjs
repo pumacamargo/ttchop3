@@ -103,7 +103,7 @@ try {
         .fill('QA compact publication')
       await page.getByRole('button', { name: 'New publication', exact: true }).click()
       await waitSaved()
-      await page.locator('.module-editor').waitFor()
+      await page.locator('#overview').waitFor()
       assert.equal(
         await page
           .getByRole('navigation', { name: 'Modules', exact: true })
@@ -171,7 +171,7 @@ try {
   await writeFile(`${directory}/measurements.json`, JSON.stringify(results, null, 2))
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.locator('.publication-card').first().click()
-  await page.locator('.module-editor').waitFor()
+  await page.locator('#overview').waitFor()
   assert.deepEqual(errors, [])
   console.log(
     'PASS content: create from channel, saved publication read back in list, open pipeline (17 modules), uploaded logo persists',

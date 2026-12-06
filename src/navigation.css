@@ -143,8 +143,71 @@
   cursor: not-allowed;
   opacity: 0.65;
 }
+/* Publication sidebar: one row per module with a visual-only toggle in the title
+ * and a name button that scrolls to the module section. */
+.shell nav .module-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 2px 0;
+}
+.shell nav .module-row .module-link {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.shell nav .module-toggle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 52px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.shell nav .module-toggle input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: #3a3a44;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.shell nav .module-toggle input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.shell nav .module-toggle input:checked {
+  background: var(--accent);
+}
+.shell nav .module-toggle input:checked::after {
+  transform: translateX(14px);
+}
+.shell nav .module-toggle input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The overview card anchors the page and now closes it, after every enabled
+ * module. The revisions details stay last. */
 .content-overview {
-  order: 0;
+  order: 9;
+}
+.module-list {
+  order: 5;
+}
+.content-context > details {
+  order: 10;
 }
 .channel-context > section:not(.publication-tools):not(.reference-section) {
   order: 5;

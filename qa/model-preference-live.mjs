@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { imageModels, modelPreferenceMessages } from '../src/lib/model-preference.js'
-import { currentChannelId, deleteAllChannels } from './session.mjs'
+import { currentChannelId, deleteAllChannels, focusModule } from './session.mjs'
 
 // Disposable account only. Passwords/tokens stay in process memory, never logs/files.
 // Verifies: channel image/video model preference, honest empty state, inheritance into
@@ -48,12 +48,8 @@ async function saveIdentity() {
   await page.locator('.identity-form').waitFor({ state: 'detached' })
 }
 
-async function openModule(moduleNumber, moduleLabel) {
-  await page
-    .getByRole('navigation', { name: 'Modules', exact: true })
-    .getByRole('button')
-    .filter({ hasText: `${moduleNumber}. ${moduleLabel}` })
-    .click()
+async function openModule(moduleNumber) {
+  await focusModule(page, moduleNumber)
   await page.locator('.module-editor').waitFor()
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { qaSession, currentChannelId } from './session.mjs'
+import { qaSession, currentChannelId, focusModule } from './session.mjs'
 import { executeAction, decode } from '../scripts/project-action.mjs'
 import { referenceClosenessMessages } from '../src/lib/reference-closeness.js'
 
@@ -90,6 +90,7 @@ export async function verifyReferenceCloseness(page, waitSaved) {
   await waitSaved()
   const contentURL = page.url()
   const pid = new URL(contentURL).pathname.split('/').at(-1)
+  await focusModule(page, 3)
   assert.equal(await input().inputValue(), '95')
   assert.equal((await read(`/publications/${pid}`)).modules[3].data.referenceClosenessPercent, 95)
   await capture('content-inherited-95')
@@ -99,12 +100,14 @@ export async function verifyReferenceCloseness(page, waitSaved) {
   assert.equal((await read(`/publications/${pid}`)).modules[3].data.referenceClosenessPercent, 70)
   await page.reload()
   assert.equal(page.url(), contentURL)
+  await focusModule(page, 3)
   assert.equal(await input().inputValue(), '70')
   await capture('content-override-70')
   await identity()
   await input().fill('80')
   await save()
   await page.goto(contentURL)
+  await focusModule(page, 3)
   assert.equal(await input().inputValue(), '70')
   const agent = await executeAction(
     { action: 'createPublication', channelId: cid, name: 'QA inherited agent value' },

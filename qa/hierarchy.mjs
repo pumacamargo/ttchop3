@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 import { verifyDashboard } from './dashboard.mjs'
-import { currentChannelId } from './session.mjs'
+import { currentChannelId, focusModule } from './session.mjs'
 
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-hierarchy'
 export async function verifyHierarchy(page) {
@@ -95,10 +95,9 @@ export async function verifyHierarchy(page) {
         await page.mouse.wheel(0, 5000)
         await page.waitForTimeout(250)
         assert.ok(await nav.evaluate((e) => e.scrollTop > 0), 'Menu wheel scroll works')
-        await modules.getByRole('button').last().click()
-        await page.locator('.module-editor h2').filter({ hasText: '17.' }).waitFor()
-        if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
-        await modules.getByRole('button').nth(2).click()
+        await focusModule(page, 17)
+        await page.locator('.module-section h2').filter({ hasText: '17.' }).waitFor()
+        await focusModule(page, 3)
         await page.getByLabel('Supplied script', { exact: true }).waitFor()
         // Finish drawer close before the next viewport and open action.
         await page.waitForTimeout(250)

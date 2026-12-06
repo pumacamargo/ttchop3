@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { focusModule } from './session.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 const directory = process.env.QA_EVIDENCE_DIR || '/root/.cache/ttchop3-sidebar'
@@ -22,7 +23,7 @@ export async function verifySidebar(page) {
     await page.evaluate(() => scrollTo(0, 0))
     if (width < 640) await page.getByRole('button', { name: 'Open menu', exact: true }).click()
     await page.waitForTimeout(300)
-    const nav = page.getByRole('navigation', { name: 'Modules' })
+    const nav = page.locator('[aria-label="Modules"]')
     await nav.evaluate((element) => {
       element.scrollTop = 0
     })
@@ -56,7 +57,8 @@ export async function verifySidebar(page) {
     assert.equal(await nav.getByRole('button').count(), 17)
     assert.equal(await nav.locator('button > svg').count(), 17)
     assert.equal(await nav.locator('.side-panel-badge').count(), 9)
-    assert.equal(await nav.locator('[aria-current="page"]').count(), 1)
+    // Every module row carries its own visual-only toggle.
+    assert.equal(await nav.locator('input[type="checkbox"]').count(), 17)
     assert.ok((await nav.locator('.missing-input').count()) > 0)
     assert.equal(measure.overflow, false)
     assert.ok(measure.accountBottom <= height + 1, 'Account stays inside viewport')
@@ -67,10 +69,13 @@ export async function verifySidebar(page) {
     await page.mouse.wheel(0, 5000)
     await page.waitForTimeout(250)
     assert.ok(await nav.evaluate((element) => element.scrollTop > 0), 'Independent wheel scrolling')
-    const last = nav.getByRole('button').last()
-    await last.click()
-    await page.locator('.module-editor h2').filter({ hasText: '17.' }).waitFor()
+    await focusModule(page, 17)
+    await page.locator('.module-section h2').filter({ hasText: '17.' }).waitFor()
+    assert.equal(await nav.locator('.module-link').count(), 17)
     if (width < 640) {
+      // Tapping the module name scrolls to its section and closes the drawer.
+      await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+      await nav.getByRole('button').last().click()
       assert.equal(
         await page
           .getByRole('button', { name: 'Open menu', exact: true })
@@ -79,11 +84,9 @@ export async function verifySidebar(page) {
       )
       await page.getByRole('button', { name: 'Open menu', exact: true }).click()
     }
-    assert.equal(await last.getAttribute('aria-current'), 'page')
-    await nav.getByRole('button').nth(2).click()
+    await focusModule(page, 3)
     await page.getByLabel('Supplied script', { exact: true }).waitFor()
     if (width < 640) {
-      await page.getByRole('button', { name: 'Open menu', exact: true }).click()
       await page.keyboard.press('Escape')
       assert.equal(
         await page
