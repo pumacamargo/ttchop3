@@ -14,7 +14,8 @@ export function ModuleSection({ n, project, lang, children }) {
   const links = summary.links || []
   const rows = summary.rows || []
   const paragraphs = summary.text || []
-  const empty = !media.length && !audio.length && !links.length && !rows.length && !paragraphs.length
+  const empty =
+    !media.length && !audio.length && !links.length && !rows.length && !paragraphs.length
   return (
     <section id={`module-${n}`} data-module={n} className="card glass-card module-section">
       <h2>
@@ -23,7 +24,13 @@ export function ModuleSection({ n, project, lang, children }) {
       <div className="module-default">
         {media.length > 0 && <ModuleMediaStrip files={media} lang={lang} />}
         {audio.map((file) => (
-          <audio key={file.url} className="module-audio" controls preload="metadata" src={file.url} />
+          <audio
+            key={file.url}
+            className="module-audio"
+            controls
+            preload="metadata"
+            src={file.url}
+          />
         ))}
         {links.length > 0 && (
           <ul className="module-links">
