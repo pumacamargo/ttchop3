@@ -34,7 +34,7 @@ import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
 import { ModuleSection } from '../components/ModuleSection.jsx'
-import { readToggles, toggleModule } from '../lib/module-toggles.js'
+import { readToggles, writeToggles, toggleModule } from '../lib/module-toggles.js'
 import { publicationMedia } from '../lib/media.js'
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
@@ -209,6 +209,12 @@ export default function Workspace({ user, lang, onLogout }) {
   }, [selected])
   function toggleModuleOn(n) {
     setEnabledModules(toggleModule(selected, n))
+  }
+  // Bulk visual-only toggles: same localStorage store, same rules as the per-module
+  // switches. They never touch Firestore or the real module state.
+  const moduleIds = moduleNames[lang].map((_, i) => i + 1)
+  function setAllModules(on) {
+    setEnabledModules(writeToggles(selected, on ? moduleIds : []))
   }
   function scrollToModule(n) {
     if (!enabledModules.includes(n)) return
@@ -477,7 +483,7 @@ export default function Workspace({ user, lang, onLogout }) {
         >
           <div className="menu-links">
             {(project
-              ? [['overview', n.overview]]
+              ? []
               : currentChannel
                 ? [
                     ['overview', n.overview],
@@ -508,8 +514,28 @@ export default function Workspace({ user, lang, onLogout }) {
             ))}
           </div>
           {project && (
-            <div className="nav-caption eyebrow">
-              {ui.pipeline} <span>17</span>
+            <div className="nav-caption eyebrow pipeline-header">
+              <div className="pipeline-title">
+                {ui.pipeline} <span className="pipeline-count">17</span>
+              </div>
+              <div className="pipeline-actions">
+                <button
+                  type="button"
+                  className="pipeline-bulk-btn"
+                  onClick={() => setAllModules(true)}
+                  disabled={enabledModules.length === moduleIds.length}
+                >
+                  {t.enableAll}
+                </button>
+                <button
+                  type="button"
+                  className="pipeline-bulk-btn"
+                  onClick={() => setAllModules(false)}
+                  disabled={enabledModules.length === 0}
+                >
+                  {t.disableAll}
+                </button>
+              </div>
             </div>
           )}
           {project && (

@@ -234,6 +234,54 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Bulk visual toggles for the publication sidebar: two compact buttons next to
+ * the "Production pipeline" header. Same localStorage-only rules as the module
+ * switches. Touch area is at least 44px; the header wraps when it runs out of
+ * width (mobile drawer) so it never overflows. */
+.pipeline-header {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-right: 12px;
+}
+.pipeline-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pipeline-count {
+  background: #202027;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+.pipeline-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.pipeline-bulk-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  border: 1px solid #35323e;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+}
+.pipeline-bulk-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.pipeline-bulk-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 /* The overview card anchors the page and now closes it, after every enabled
  * module. The revisions details stay last. */
 .content-overview {

@@ -34,6 +34,8 @@ const keys = [
   'identity',
   'unpublished',
   'requiredHelp',
+  'enableAll',
+  'disableAll',
 ]
 const rows = {
   en: [
@@ -72,6 +74,8 @@ const rows = {
     'Visual identity',
     'Unpublished',
     'Required modules cannot be skipped.',
+    'All on',
+    'All off',
   ],
   es: [
     'Canales',
@@ -109,6 +113,8 @@ const rows = {
     'Identidad visual',
     'Sin publicar',
     'Los módulos obligatorios no se pueden saltar.',
+    'Prender todos',
+    'Apagar todos',
   ],
   ja: [
     'チャンネル',
@@ -146,6 +152,8 @@ const rows = {
     'ビジュアルアイデンティティ',
     '未公開',
     '必須モジュールはスキップできません。',
+    '全てオン',
+    '全てオフ',
   ],
 }
 export const workspaceMessages = Object.fromEntries(
