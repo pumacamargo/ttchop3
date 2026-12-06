@@ -29,6 +29,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
       videoModel: null,
       accountUrl: null,
       identity: { assets },
+      referenceAccounts: [],
     })
     assert.equal(result.identity.assets, assets)
   }
@@ -42,6 +43,7 @@ test('channel saves retire legacy text and preserve uploads without mutation', (
     accountUrl: null,
     platform: 'tiktok',
     identity: { assets: {} },
+    referenceAccounts: [],
   })
   assert.throws(() => channelRecord({ ...old, platform: 'other' }), /Invalid platform/)
 })
@@ -137,4 +139,44 @@ test('create, edit and clear the account URL never drops the other channel field
   }
   // A rejected value never persists as junk.
   assert.equal(channelRecord({ ...base, accountUrl: 'tiktok.com/@x' }).accountUrl, null)
+})
+
+test('saving reference accounts never drops the other channel fields', () => {
+  const base = {
+    name: 'Hamaca Azul',
+    platform: 'tiktok',
+    imageTextMode: 'complete',
+    imageModel: 'seedream-v4',
+    videoModel: 'runway-gen3',
+    referenceClosenessPercent: 80,
+    accountUrl: 'https://www.tiktok.com/@hamacaazul',
+    identity: { assets: {} },
+  }
+  const accounts = [
+    {
+      handle: '@mottoapp',
+      platform: 'tiktok',
+      url: 'https://www.tiktok.com/@mottoapp',
+      notes: 'moulds',
+      ignoredPosts: [
+        {
+          postId: '7000000000000000000',
+          url: 'https://www.tiktok.com/@mottoapp/video/7000000000000000000',
+          reason: 'already made',
+          at: '2026-12-06T00:00:00.000Z',
+        },
+      ],
+    },
+  ]
+  const record = channelRecord({ ...base, referenceAccounts: accounts })
+  assert.deepEqual(record.referenceAccounts, accounts)
+  // Each save round-trips the whole channel payload: nothing else may be lost.
+  assert.equal(record.name, base.name)
+  assert.equal(record.platform, base.platform)
+  assert.equal(record.imageTextMode, base.imageTextMode)
+  assert.equal(record.imageModel, base.imageModel)
+  assert.equal(record.videoModel, base.videoModel)
+  assert.equal(record.referenceClosenessPercent, base.referenceClosenessPercent)
+  assert.equal(record.accountUrl, base.accountUrl)
+  assert.deepEqual(record.identity.assets, {})
 })

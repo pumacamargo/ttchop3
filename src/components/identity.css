@@ -48,11 +48,144 @@
 .identity-upload p {
   font-size: 13px;
 }
+.reference-accounts {
+  margin-top: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reference-accounts-help {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.reference-account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.reference-account {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.reference-account-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.reference-account-handle {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.reference-account-head a,
+.ignored-post a {
+  overflow-wrap: anywhere;
+}
+.reference-account-notes {
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.ignored-posts {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ignored-posts legend {
+  padding: 0 6px;
+}
+.ignored-post-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ignored-post {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ignored-post-id {
+  font-weight: 600;
+}
+.ignored-post-reason {
+  color: var(--accent);
+}
+.ignored-post-at {
+  opacity: 0.7;
+}
+.ignored-post button {
+  margin-left: auto;
+}
+.ignored-post-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.ignored-post-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.ignored-post-form input,
+.reference-account-form input,
+.reference-account-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.reference-account-form {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.reference-account-form legend {
+  padding: 0 6px;
+}
+.reference-account-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.reference-account-form small,
+.ignored-post-preview {
+  font-size: 12px;
+  opacity: 0.8;
+}
 @media (min-width: 900px) {
   .identity-text-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .identity-upload-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reference-account-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ignored-post-form {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: end;
   }
 }
