@@ -123,7 +123,7 @@ export async function verifyProducts(page) {
 
     // A video idea: write it, read it back with its date, edit it, delete it.
     const ideas = alpha.locator('.ideas')
-    await ideas.getByRole('button', { name: 'Video ideas' }).click()
+    await ideas.getByRole('button', { name: 'Idea', exact: true }).click()
     const panel = ideas.locator('.ideas-panel')
     await panel.waitFor()
     assert.equal(await panel.locator('.idea-entry').count(), 0)

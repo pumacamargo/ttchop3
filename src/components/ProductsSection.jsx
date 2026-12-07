@@ -204,29 +204,34 @@ function ProductCard({
             >
               {text.delete}
             </button>
-            {product.url && (
-              <a
-                className="product-link"
-                href={product.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {text.open}
-              </a>
-            )}
           </div>
         </div>
       </div>
+      {/* The two product actions share one row and one style: `Idea` toggles the
+          ideas panel, `Browser` opens the product page. They are siblings and the
+          idea button comes first, which is what the card has to show at 375px. */}
       <div className="ideas">
-        <button
-          type="button"
-          className="ideas-toggle"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {text.ideas}
-          {ideas.length > 0 && <span className="badge">{ideas.length}</span>}
-        </button>
+        <div className="ideas-row">
+          <button
+            type="button"
+            className="ideas-toggle"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {text.ideas}
+            {ideas.length > 0 && <span className="badge">{ideas.length}</span>}
+          </button>
+          {product.url && (
+            <a
+              className="product-link"
+              href={product.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {text.open}
+            </a>
+          )}
+        </div>
         {open && (
           <div className="ideas-panel">
             <p className="muted">{text.ideasHelp}</p>
