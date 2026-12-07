@@ -564,6 +564,11 @@ export default function Workspace({ user, lang, onLogout }) {
   async function toggleDashboardTask(channelId, task) {
     await run(() => save(user.uid, channelId, 'tasks', task.id, toggleDone(task)))
   }
+  // Moving a task between moments from the dashboard writes the very same channel
+  // document the channel screen writes, so the move shows in both places at once.
+  async function updateDashboardTask(channelId, task, slot) {
+    await run(() => save(user.uid, channelId, 'tasks', task.id, mergeTask(task, { slot })))
+  }
   async function removeTask(task) {
     await run(() => remove(user.uid, channel, 'tasks', task.id))
   }
@@ -910,6 +915,7 @@ export default function Workspace({ user, lang, onLogout }) {
               lang={lang}
               busy={busy}
               onToggle={toggleDashboardTask}
+              onUpdateSlot={updateDashboardTask}
             />
             <section id="analytics" className="card glass-card analytics-placeholder">
               <ChartNoAxesCombined size={32} />

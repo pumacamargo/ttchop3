@@ -66,7 +66,7 @@ service cloud.firestore {
        && request.resource.data.title is string
        && request.resource.data.title.size() > 0
        && request.resource.data.title.size() <= 200
-       && request.resource.data.slot in ['morning','afternoon','daily']
+       && request.resource.data.slot in ['morning','afternoon','evening','']
        && request.resource.data.lastDoneAt is string
        && request.resource.data.lastDoneAt.size() <= 40
        && request.resource.data.createdAt is string

@@ -146,8 +146,13 @@ test(
       await assertSucceeds(setDoc(doc(a, `${base}/tasks/task-1`), task))
       await assertSucceeds(getDoc(doc(a, `${base}/tasks/task-1`)))
       await assertSucceeds(setDoc(doc(a, `${base}/tasks/task-1`), { ...task, lastDoneAt: '' }))
+      // Every moment the app can write is accepted: the three of the day and the
+      // empty "sin momento".
+      for (const slot of ['morning', 'afternoon', 'evening', ''])
+        await assertSucceeds(setDoc(doc(a, `${base}/tasks/task-1`), { ...task, slot }))
       for (const broken of [
         { ...task, slot: 'midnight' },
+        { ...task, slot: 'daily' },
         { ...task, title: '' },
         { ...task, lastDoneAt: 0 },
         { ...task, createdAt: '' },

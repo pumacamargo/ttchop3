@@ -29,8 +29,9 @@ const DRY = process.argv.includes('--dry-run')
 const ROOT = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`
 
 // Canal, nombre esperado y sus tareas, en el orden en que deben verse. Los dos
-// primeros canales son los carruseles diarios (manana y tarde); Hamaca Shop lleva
-// cinco tareas diarias, con los tres videos como tareas separadas.
+// primeros canales son los carruseles (manana y tarde); Hamaca Shop lleva cinco
+// tareas repartidas entre manana y tarde, con los tres videos como tareas
+// separadas. Los momentos son los que Arturo dejo puestos (2026-12-06).
 const plan = [
   {
     channel: '7TLUfw9lTfP7PYVUj4ID',
@@ -55,12 +56,12 @@ const plan = [
       [
         'video-breakdown',
         'Tener listo un desmenuzado de 4 videos que estén listos para grabar antes de llegar a casa',
-        'daily',
+        'afternoon',
       ],
-      ['publish-video-1', 'Editar y publicar video 1', 'daily'],
-      ['publish-video-2', 'Editar y publicar video 2', 'daily'],
-      ['publish-video-3', 'Editar y publicar video 3', 'daily'],
-      ['kalodata-top', 'Revisar los videos más vendidos en Kalodata', 'daily'],
+      ['publish-video-1', 'Editar y publicar video 1', 'afternoon'],
+      ['publish-video-2', 'Editar y publicar video 2', 'afternoon'],
+      ['publish-video-3', 'Editar y publicar video 3', 'afternoon'],
+      ['kalodata-top', 'Revisar los videos más vendidos en Kalodata', 'morning'],
     ],
   },
 ]

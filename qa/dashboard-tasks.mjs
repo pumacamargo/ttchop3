@@ -21,8 +21,9 @@ const documents =
 // Nothing here is generated, published or automated: only a disposable account
 // (deleted at the end of the CLI entry below) and its two disposable channels.
 
-// The two channels of the run, each with its two daily carousel tasks. Same names
-// as Arturo's real channels so the evidence reads like the real thing.
+// The two channels of the run, each with a morning and an afternoon carousel
+// task. Same names as Arturo's real channels so the evidence reads like the real
+// thing.
 export const channelPlan = [
   {
     name: 'Totocha',
@@ -85,6 +86,25 @@ export async function verifyDashboardTasks(page, channels) {
       await view.waitForTimeout(300)
     }
     throw new Error(`the tick did not reach the server: ${title}`)
+  }
+  // The stored `slot` of one task on the server, or null if it is unknown. Moving a
+  // task between moments from the dashboard writes that same field on the server.
+  async function serverTaskSlot(channelId, title) {
+    const session = await qaSession(view)
+    const response = await fetch(`${documents}/users/${session.uid}/channels/${channelId}/tasks`, {
+      headers: { Authorization: `Bearer ${session.stsTokenManager.accessToken}` },
+    })
+    const rows = (await response.json()).documents || []
+    const found = rows.find((d) => d.fields?.title?.stringValue === title)
+    return found?.fields?.slot?.stringValue ?? null
+  }
+  async function waitServerSlot(channelId, title, ok) {
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const value = await serverTaskSlot(channelId, title)
+      if (value !== null && ok(value)) return
+      await view.waitForTimeout(300)
+    }
+    throw new Error(`the moment move did not reach the server: ${title}`)
   }
   async function addTask(channel, title, slot) {
     await view.goto(`${origin}/channel/${channel.id}/tasks`)
@@ -178,6 +198,12 @@ export async function verifyDashboardTasks(page, channels) {
         `${channel.name} rides on the row as a prefix`,
       )
     }
+    // The rows are grouped by moment — morning, then afternoon — under the tiny
+    // heading that carries each group's count.
+    assert.deepEqual(await view.locator('#tasks .task-compact-group').allInnerTexts(), [
+      'Morning · 2',
+      'Afternoon · 2',
+    ])
     // The one-line heading carries the count of what is still pending, of the total.
     assert.match(await heading(), /^Tasks · 4 of 4$/)
     await view.evaluate(() => window.scrollTo(0, 0))
@@ -246,6 +272,34 @@ export async function verifyDashboardTasks(page, channels) {
     await view.locator('#tasks').waitFor()
     await ticked('Totocha', 'Carrusel de la mañana', false)
 
+    // The moment is editable from the dashboard: move Totocha's afternoon task to
+    // the evening straight from its row and watch the groups change, then prove the
+    // new moment reached the server.
+    await view
+      .locator('#tasks .task-compact-entry')
+      .filter({ hasText: 'Totocha' })
+      .filter({ hasText: 'Carrusel de la tarde' })
+      .locator('.task-compact-slot')
+      .selectOption('evening')
+    await view.waitForFunction(
+      () => {
+        const heads = [...document.querySelectorAll('#tasks .task-compact-group')].map(
+          (element) => element.textContent,
+        )
+        return heads.includes('Evening · 1') && heads.includes('Afternoon · 1')
+      },
+      null,
+      { timeout: 20000 },
+    )
+    await waitServerSlot(channels[0].id, 'Carrusel de la tarde', (value) => value === 'evening')
+    assert.deepEqual(await view.locator('#tasks .task-compact-group').allInnerTexts(), [
+      'Morning · 2',
+      'Afternoon · 1',
+      'Evening · 1',
+    ])
+    await view.evaluate(() => window.scrollTo(0, 0))
+    await view.screenshot({ path: `${directory}/dashboard-tasks-moments-375x667.png` })
+
     // The copy, not the user's titles, in the three languages, including the
     // compact count phrase (`of` / `de` / `/`).
     const language = view.getByRole('combobox', { name: 'Language', exact: true })
@@ -266,7 +320,7 @@ export async function verifyDashboardTasks(page, channels) {
 
     assert.deepEqual(errors, [], 'no page error while using the dashboard Tasks view')
     console.log(
-      'PASS live dashboard tasks: a compact flat list of 4 tasks over 2 channels, Tasks above Analytics, tick from the dashboard visible on the channel screen and back, count copy in en/es/ja, 375x667 without overflow',
+      'PASS live dashboard tasks: a compact list of 4 tasks over 2 channels grouped by moment (morning/afternoon/evening), Tasks above Analytics, tick from the dashboard visible on the channel screen and back, a task moved between moments from the dashboard, count copy in en/es/ja, 375x667 without overflow',
     )
   } finally {
     await view.close()

@@ -4,14 +4,18 @@ import { readFileSync } from 'node:fs'
 import {
   dayKey,
   doneToday,
+  groupBySlot,
   groupTasks,
   mergeTask,
   pendingCount,
+  slotLabel,
   slotOrder,
   sortTasks,
   taskFields,
   taskMessages,
   taskRecord,
+  taskSlot,
+  taskSlotOptions,
   taskSlots,
   taskTitleLimit,
   toggleDone,
@@ -40,21 +44,38 @@ test('the task document carries exactly the fields firestore.rules validates', (
       block[1].includes(`request.resource.data.${field} `),
       `firestore.rules validates ${field}`,
     )
-  assert.match(block[1], /request\.resource\.data\.slot in \['morning','afternoon','daily'\]/)
+  assert.match(
+    block[1],
+    /request\.resource\.data\.slot in \['morning','afternoon','evening',''\]/,
+    'the rules allow the three moments and the empty "sin momento"',
+  )
   assert.match(block[1], /allow read, delete: if owner\(uid\)/)
   assert.match(block[1], /allow create, update: if owner\(uid\) && channelExists\(uid,cid\)/)
 })
 
-test('a task record is trimmed, capped and always carries a known slot', () => {
+test('a task record is trimmed, capped and keeps only a known moment', () => {
   const record = taskRecord({ title: `  ${'x'.repeat(300)}  `, slot: 'nonsense' })
   assert.equal(record.title.length, taskTitleLimit)
-  assert.equal(record.slot, 'daily')
+  assert.equal(record.slot, '', 'an unknown slot becomes "sin momento"')
+  assert.equal(taskRecord({ title: 'x', slot: 'daily' }).slot, '', 'the old `daily` becomes ""')
   assert.equal(record.lastDoneAt, '')
   assert.ok(record.createdAt && record.updatedAt)
   assert.throws(() => taskRecord({ title: '   ' }), /Task title/)
   assert.throws(() => taskRecord({}), /Task title/)
-  assert.deepEqual(taskSlots, ['morning', 'afternoon', 'daily'])
+  assert.deepEqual(taskSlots, ['morning', 'afternoon', 'evening'])
+  assert.deepEqual(taskSlotOptions, ['morning', 'afternoon', 'evening', ''])
   for (const slot of taskSlots) assert.equal(taskRecord({ title: 'x', slot }).slot, slot)
+  assert.equal(taskRecord({ title: 'x', slot: '' }).slot, '')
+})
+
+test('a task slot reads as a known moment or as "sin momento"', () => {
+  assert.equal(taskSlot(task({ slot: 'evening' })), 'evening')
+  assert.equal(taskSlot(task({ slot: 'daily' })), '', 'the old daily reads as no moment')
+  assert.equal(taskSlot(task({ slot: '' })), '')
+  assert.equal(taskSlot({}), '')
+  assert.equal(slotLabel(taskMessages.es, 'morning'), 'Mañana')
+  assert.equal(slotLabel(taskMessages.es, 'evening'), 'Noche')
+  assert.equal(slotLabel(taskMessages.es, ''), 'Sin momento')
 })
 
 test('editing a task keeps its creation date and the tick it already has', () => {
@@ -67,7 +88,7 @@ test('editing a task keeps its creation date and the tick it already has', () =>
   assert.deepEqual(Object.keys(after), taskFields)
 })
 
-test('a task is done only on the day it was ticked, so a daily task resets itself', () => {
+test('a task is done only on the day it was ticked, so it resets itself', () => {
   const morning = new Date(2026, 11, 6, 9, 0, 0)
   const evening = new Date(2026, 11, 6, 21, 0, 0)
   const tomorrow = new Date(2026, 11, 7, 8, 0, 0)
@@ -93,23 +114,55 @@ test('a task is done only on the day it was ticked, so a daily task resets itsel
   assert.deepEqual(Object.keys(cleared), taskFields)
 })
 
-test('the list is painted in slot order and keeps the creation order inside a slot', () => {
+test('the list is painted in moment order and keeps the creation order inside a moment', () => {
   const tasks = [
-    task({ id: 'd2', slot: 'daily', createdAt: '2026-12-06T00:00:02.000Z' }),
+    task({ id: 'n2', slot: '', createdAt: '2026-12-06T00:00:02.000Z' }),
     task({ id: 'a1', slot: 'afternoon', createdAt: '2026-12-06T00:00:01.000Z' }),
     task({ id: 'm2', slot: 'morning', createdAt: '2026-12-06T00:00:03.000Z' }),
     task({ id: 'm1', slot: 'morning', createdAt: '2026-12-06T00:00:00.000Z' }),
-    task({ id: 'd1', slot: 'daily', createdAt: '2026-12-06T00:00:01.000Z' }),
+    task({ id: 'e1', slot: 'evening', createdAt: '2026-12-06T00:00:05.000Z' }),
+    task({ id: 'n1', slot: 'daily', createdAt: '2026-12-06T00:00:01.000Z' }),
   ]
   assert.deepEqual(
     sortTasks(tasks).map((item) => item.id),
-    ['m1', 'm2', 'a1', 'd1', 'd2'],
+    ['m1', 'm2', 'a1', 'e1', 'n1', 'n2'],
   )
-  assert.deepEqual(slotOrder, { morning: 0, afternoon: 1, daily: 2 })
+  assert.deepEqual(slotOrder, { morning: 0, afternoon: 1, evening: 2, '': 3 })
   assert.deepEqual(sortTasks([]), [])
   const source = tasks.slice()
   sortTasks(tasks)
   assert.deepEqual(tasks, source, 'sorting never mutates the list the caller owns')
+})
+
+test('a flat list groups by moment, in order, dropping the empty moments', () => {
+  const tasks = [
+    task({ id: 'e1', slot: 'evening', createdAt: '2026-12-06T00:00:00.000Z' }),
+    task({ id: 'm1', slot: 'morning', createdAt: '2026-12-06T00:00:00.000Z' }),
+    task({ id: 'm2', slot: 'morning', createdAt: '2026-12-06T00:00:02.000Z' }),
+    task({ id: 'n1', slot: 'daily', createdAt: '2026-12-06T00:00:01.000Z' }),
+    task({ id: 'a1', slot: 'afternoon', createdAt: '2026-12-06T00:00:00.000Z' }),
+  ]
+  const groups = groupBySlot(sortTasks(tasks))
+  assert.deepEqual(
+    groups.map((group) => group.slot),
+    ['morning', 'afternoon', 'evening', ''],
+    'the three moments first, the tasks with no moment last',
+  )
+  assert.deepEqual(
+    groups.map((group) => group.items.map((item) => item.id)),
+    [['m1', 'm2'], ['a1'], ['e1'], ['n1']],
+  )
+  assert.deepEqual(groupBySlot([]), [], 'an empty list has no groups')
+  // The dashboard flavour: read the moment off a row that wraps the task, so the
+  // same helper groups rows that carry their channel alongside the task.
+  const rows = [
+    { task: task({ id: 'x', slot: 'evening' }) },
+    { task: task({ id: 'y', slot: 'morning' }) },
+  ]
+  assert.deepEqual(
+    groupBySlot(rows, (row) => taskSlot(row.task)).map((group) => group.slot),
+    ['morning', 'evening'],
+  )
 })
 
 test('pendingCount counts what is still pending today', () => {
@@ -137,7 +190,15 @@ test('the tasks copy exists in three languages with the same keys', () => {
   }
   assert.equal(taskMessages.es.morning, 'Mañana')
   assert.equal(taskMessages.es.afternoon, 'Tarde')
-  assert.equal(taskMessages.es.daily, 'Diaria')
+  assert.equal(taskMessages.es.evening, 'Noche')
+  assert.equal(taskMessages.en.evening, 'Evening')
+  assert.equal(taskMessages.ja.evening, '夜')
+  // "Sin momento" in the three languages, so the empty group always has a name.
+  assert.equal(taskMessages.es.none, 'Sin momento')
+  assert.equal(taskMessages.en.none, 'No moment')
+  assert.equal(taskMessages.ja.none, '未設定')
+  // The old model's `daily` slot is gone from the copy.
+  assert.ok(!Object.keys(taskMessages.en).includes('daily'))
 })
 
 test('the dashboard groups every channel with its own tasks, empty channels included', () => {
@@ -166,7 +227,7 @@ test('the dashboard groups every channel with its own tasks, empty channels incl
 
 test('the dashboard copy exists in three languages with the same keys', () => {
   for (const language of ['en', 'es', 'ja']) {
-    for (const key of ['dashboardHelp', 'dashboardEmpty', 'groupEmpty']) {
+    for (const key of ['dashboardHelp', 'dashboardEmpty', 'groupEmpty', 'none']) {
       assert.equal(typeof taskMessages[language][key], 'string', `${language}.${key}`)
       assert.ok(taskMessages[language][key].trim(), `${language}.${key} is not empty`)
     }
@@ -190,15 +251,62 @@ test('the dashboard Tasks view sits above Analytics and reuses the channel row',
     assert.ok(read(file).includes('TaskEntry'), `${file} reuses the shared TaskEntry`)
 })
 
+test('both task lists group the rows by moment under the same tiny heading', () => {
+  const section = read('src/components/TasksSection.jsx')
+  const overview = read('src/components/TasksOverview.jsx')
+  for (const [file, source] of [
+    ['TasksSection', section],
+    ['TasksOverview', overview],
+  ]) {
+    assert.ok(source.includes('groupBySlot'), `${file} groups the rows by moment`)
+    assert.ok(source.includes('task-group-head'), `${file} paints the group heading`)
+    assert.ok(
+      source.includes('slotLabel') && source.includes('items.length'),
+      `${file} labels the group and counts it`,
+    )
+  }
+  // The channel list groups its own tasks; the dashboard groups across channels.
+  assert.ok(section.includes('groupBySlot(sortTasks(tasks))'))
+  assert.ok(overview.includes('groupBySlot(rows'))
+  // The heading is the cheapest possible: the same small type as a row meta
+  // (11px) in the channel, and smaller (10px, one 14px line) in the compact
+  // dashboard list — never a section title.
+  const css = read('src/components/tasks.css')
+  assert.match(css, /\.task-group-head\s*\{[^}]*font-size:\s*11px/s)
+  assert.match(css, /\.task-compact-list \.task-group-head\s*\{[^}]*font-size:\s*10px/s)
+  assert.match(css, /\.task-compact-list \.task-group-head\s*\{[^}]*height:\s*14px/s)
+})
+
+test('the moment is editable from the channel row and from the dashboard row', () => {
+  const entry = read('src/components/TaskEntry.jsx')
+  const overview = read('src/components/TasksOverview.jsx')
+  // The shared row offers a moment `<select>` in both shapes: its own edit form on
+  // the channel, and a tiny inline picker on the compact dashboard row.
+  assert.ok(entry.includes('taskSlotOptions'), 'the row offers every moment option')
+  assert.ok(entry.includes('task-compact-slot'), 'the compact row carries a moment picker')
+  assert.ok(entry.includes('onUpdateSlot'), 'the compact picker writes the new moment')
+  assert.ok(
+    overview.includes('onUpdateSlot={(item, slot) => onUpdateSlot(channel.id, item, slot)}'),
+    'the dashboard passes the channel id so the move writes the right document',
+  )
+  // The workspace owns the dashboard move write.
+  const workspace = read('src/pages/Workspace.jsx')
+  assert.ok(workspace.includes('updateDashboardTask'), 'the dashboard move has a writer')
+  assert.ok(
+    workspace.includes('onUpdateSlot={updateDashboardTask}'),
+    'the writer is wired to the dashboard Tasks view',
+  )
+})
+
 test('the dashboard Tasks is a compact one-line-per-task list', () => {
   const overview = read('src/components/TasksOverview.jsx')
   const entry = read('src/components/TaskEntry.jsx')
   const css = read('src/components/tasks.css')
-  // Flat and dense: one line per task, no per-channel headings, no cards. The
-  // channel rides on the row as a small prefix instead of owning a header.
+  // Flat and dense: one line per task, no cards. The channel rides on the row as
+  // a small prefix instead of owning a header; the moment owns the (tiny) heading.
   assert.ok(overview.includes('task-compact-list'), 'the dashboard paints the compact list')
   assert.ok(overview.includes('compact'), 'it asks the shared row for the compact shape')
-  assert.ok(!overview.includes('task-group'), 'no per-channel headings in the compact block')
+  assert.ok(overview.includes('task-compact-group'), 'the compact block groups its rows by moment')
   assert.ok(
     overview.includes('channelName={channel.name}'),
     'the channel is passed as a prefix on the row',

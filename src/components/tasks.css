@@ -1,7 +1,8 @@
 /* Channel `Tasks`: a hand-kept checklist. Mobile first: one column, wrapping
  * rows, full-width fields, 44px touch targets and no horizontal overflow at
  * 375px. A done task keeps its row and only changes its mark and its state, so
- * ticking something never moves it away from where the eye left it. */
+ * ticking something never moves it away from where the eye left it. The list is
+ * grouped by moment, each group under the same tiny, quiet heading. */
 .task-section {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -11,6 +12,19 @@
  * a 44px touch target, this one included. */
 .task-section .channel-new {
   min-height: 44px;
+}
+/* The group heading: the cheapest possible separator. It carries the moment's
+ * small label and its count in the same small type as a row's meta line (and
+ * smaller in the dashboard's compact list), so it reads as a quiet divider and
+ * never as a section title — no big text, no icons. */
+.task-group-head {
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  opacity: 0.72;
+  padding-top: 2px;
 }
 .task-form {
   display: grid;
@@ -116,16 +130,18 @@
 /* The dashboard `Tasks` is the compact one: a cross-channel list that must not eat
  * the screen. It trades the channel screen's tall cards for one tight line per
  * task — a small box, the channel as a prefix and the title on a single clipped
- * line — and a one-line heading carrying the count. Nine tasks stay a small slice
- * of a 375x667 phone. The channel screen keeps the roomy `.task-*` rows above. */
+ * line — and a one-line heading carrying the count. The tasks are grouped by
+ * moment under the cheapest heading possible: a 10px, muted line of the same
+ * small type as the row's own labels, with the group's count. Nine tasks grouped
+ * into three moments stay under a third of a 375x667 phone. */
 .task-compact {
-  padding: 10px 12px 12px;
+  padding: 10px 12px 10px;
 }
 .task-compact-head {
   display: flex;
   align-items: baseline;
   gap: 4px;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-size: 13px;
 }
 .task-compact-count {
@@ -140,14 +156,36 @@
 }
 /* One line per task. The rule between rows is the only separator: no borders, no
  * cards, no vertical air beyond the row itself. */
+.task-compact-entry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .task-compact-entry + .task-compact-entry {
   border-top: 1px solid var(--border);
 }
+/* The compact group heading: a single 10px line, shorter than a row, with the
+ * rule above it as the separator between moments. It is the whole cost of a
+ * group. */
+.task-compact-list .task-group-head {
+  display: block;
+  height: 14px;
+  padding: 0 2px;
+  font-size: 10px;
+  line-height: 14px;
+  opacity: 0.66;
+  border-top: 1px solid var(--border);
+}
+.task-compact-list .task-group-head:first-child {
+  border-top: 0;
+}
 .task-compact-toggle {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  width: auto;
+  min-width: 0;
   min-height: 26px;
   height: 26px;
   margin: 0;
@@ -178,7 +216,7 @@
  * every task really is one line. */
 .task-compact-channel {
   flex: 0 0 auto;
-  max-width: 38%;
+  max-width: 34%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,6 +233,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
+}
+/* The moment picker on the compact row: the same quiet 10px type, muted, with no
+ * border or background so it reads as a label that happens to be editable. It is
+ * the way a task is moved between moments from the dashboard. */
+.task-compact-slot {
+  flex: 0 0 auto;
+  max-width: 82px;
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0 1px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  opacity: 0.85;
+}
+.task-compact-slot:hover:not(:disabled) {
+  color: var(--text-primary);
 }
 /* Done: dimmed and struck through, so what is still pending reads at a glance. */
 .task-compact-entry.is-done {

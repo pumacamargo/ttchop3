@@ -1,15 +1,22 @@
 import { useState } from 'react'
 import { Check, Circle } from 'lucide-react'
-import { doneToday, taskMessages, taskSlots, taskTitleLimit } from '../lib/tasks.js'
+import {
+  doneToday,
+  slotLabel,
+  taskMessages,
+  taskSlot,
+  taskSlotOptions,
+  taskTitleLimit,
+} from '../lib/tasks.js'
 
 // One task row. The channel `Tasks` screen paints the full row — the tick, the
-// title, the slot and the day state — and adds the edit/delete controls when the
-// screen owns those writes. The dashboard asks for `compact`: the same document
-// (and the same `onToggle` write) drawn as one tight line, with the channel name as
-// a small prefix and the whole line as the tap target, so a cross-channel list of
-// nine tasks stays a few rows tall instead of a stack of cards. Every write is
-// delegated to the parent, which holds the Firestore save — this component never
-// touches the database itself.
+// title, the moment and the day state — and adds the edit/delete controls when the
+// screen owns those writes; editing the moment is a `<select>` in the row's form.
+// The dashboard asks for `compact`: the same document drawn as one tight line,
+// with the channel name as a small prefix, the whole line as the tap target and a
+// tiny moment `<select>` at the end so a task can be moved between moments from
+// the top level too. Every write is delegated to the parent, which holds the
+// Firestore save — this component never touches the database itself.
 export function TaskEntry({
   task,
   lang,
@@ -17,6 +24,7 @@ export function TaskEntry({
   onToggle,
   onUpdate,
   onRemove,
+  onUpdateSlot,
   compact,
   channelName,
 }) {
@@ -24,12 +32,21 @@ export function TaskEntry({
   const [editing, setEditing] = useState(false)
   const now = new Date()
   const done = doneToday(task, now)
+  const slot = taskSlot(task)
   const canEdit = typeof onUpdate === 'function'
   const canRemove = typeof onRemove === 'function'
+  const canMove = typeof onUpdateSlot === 'function'
+  // The options every moment `<select>` offers: the three moments and "sin
+  // momento". `text[option]` is the label; '' falls back to the "sin momento" copy.
+  const options = taskSlotOptions.map((option) => (
+    <option key={option || 'none'} value={option}>
+      {slotLabel(text, option)}
+    </option>
+  ))
 
-  // The dashboard row: one line, checkbox + channel prefix + title. The button
-  // spans the whole line (a wide tap target) while the visible mark stays tiny, so
-  // the block reads as a dense list and not as a form.
+  // The dashboard row: one line, checkbox + channel prefix + title, and the
+  // moment picker. The button spans the line (a wide tap target) while the visible
+  // mark stays tiny, so the block reads as a dense list and not as a form.
   if (compact) {
     return (
       <li className={`task-compact-entry ${done ? 'is-done' : ''}`}>
@@ -47,6 +64,17 @@ export function TaskEntry({
           {channelName ? <span className="task-compact-channel">{channelName}</span> : null}
           <span className="task-compact-title">{task.title}</span>
         </button>
+        {canMove ? (
+          <select
+            className={`task-compact-slot slot-${slot || 'none'}`}
+            aria-label={text.when}
+            value={slot}
+            disabled={busy}
+            onChange={(event) => onUpdateSlot(task, event.target.value)}
+          >
+            {options}
+          </select>
+        ) : null}
       </li>
     )
   }
@@ -80,12 +108,8 @@ export function TaskEntry({
             </label>
             <label>
               {text.when}
-              <select aria-label={text.when} name="slot" defaultValue={task.slot}>
-                {taskSlots.map((slot) => (
-                  <option key={slot} value={slot}>
-                    {text[slot]}
-                  </option>
-                ))}
+              <select aria-label={text.when} name="slot" defaultValue={slot}>
+                {options}
               </select>
             </label>
             <button disabled={busy}>{text.save}</button>
@@ -97,7 +121,7 @@ export function TaskEntry({
           <>
             <p className="task-title">{task.title}</p>
             <small className="task-meta">
-              <span className={`task-slot slot-${task.slot}`}>{text[task.slot]}</span>{' '}
+              <span className={`task-slot slot-${slot || 'none'}`}>{slotLabel(text, slot)}</span>{' '}
               <span className="task-state">
                 {done
                   ? `${text.doneToday} · ${formatDate(task.lastDoneAt, lang)}`

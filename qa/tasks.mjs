@@ -20,8 +20,9 @@ const documents =
 // the run only proves the checklist. The channels live in a disposable account that
 // is deleted at the end of the CLI entry below.
 
-// The two channels of the run, each with the two daily carousel tasks. The names
-// are Arturo's own channels so the evidence reads like the real thing.
+// The two channels of the run, each with a morning and an afternoon carousel
+// task. The names are Arturo's own channels so the evidence reads like the real
+// thing.
 export const channelPlan = [
   {
     name: 'Totocha',
@@ -123,11 +124,17 @@ export async function verifyTasks(page, channels) {
         )
         assert.equal(await toggle(title).getAttribute('aria-pressed'), 'false')
       }
-      // The list is painted in slot order: the morning task comes first.
+      // The list is painted in moment order: the morning task comes first.
       assert.deepEqual(
         await section.locator('.task-title').allInnerTexts(),
         channel.tasks.map(([title]) => title),
       )
+      // Every moment the channel holds its own group, under a tiny heading that
+      // carries the moment's label and its count.
+      assert.deepEqual(await section.locator('.task-group-head').allInnerTexts(), [
+        'Morning · 1',
+        'Afternoon · 1',
+      ])
       await closeAdd()
       await view.evaluate(() => window.scrollTo(0, 0))
       await checkLayout(channel.name)
@@ -170,7 +177,7 @@ export async function verifyTasks(page, channels) {
       const edit = view.locator('.task-edit')
       await edit.waitFor()
       await edit.getByLabel('Task', { exact: true }).fill('Carrusel de la tarde (QA)')
-      await edit.getByLabel('When', { exact: true }).selectOption('daily')
+      await edit.getByLabel('When', { exact: true }).selectOption('evening')
       await edit.getByRole('button', { name: 'Save change', exact: true }).click()
       await view.waitForFunction(
         () =>
@@ -182,7 +189,7 @@ export async function verifyTasks(page, channels) {
       )
       assert.equal(
         await entry('Carrusel de la tarde (QA)').locator('.task-slot').innerText(),
-        'Daily',
+        'Evening',
       )
       await entry('Carrusel de la tarde (QA)')
         .getByRole('button', { name: 'Edit', exact: true })
@@ -206,7 +213,7 @@ export async function verifyTasks(page, channels) {
       )
 
       // Add a third task and delete it: the list goes back to the two carousels.
-      await addTask('Tarea de prueba', 'daily')
+      await addTask('Tarea de prueba', 'evening')
       assert.equal(await section.locator('.task-entry').count(), 3)
       await entry('Tarea de prueba').getByRole('button', { name: 'Delete', exact: true }).click()
       await saved('.task-entry', 2)
@@ -237,7 +244,7 @@ export async function verifyTasks(page, channels) {
 }
 
 function slotLabel(slot) {
-  return { morning: 'Morning', afternoon: 'Afternoon', daily: 'Daily' }[slot]
+  return { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' }[slot]
 }
 
 function slug(name) {
