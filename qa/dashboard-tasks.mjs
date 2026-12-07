@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { chromium } from '@playwright/test'
-import { deleteAllChannels } from './session.mjs'
+import { deleteAllChannels, qaSession } from './session.mjs'
 
 const directory = process.env.QA_DASHBOARD_TASKS_DIR || '/root/.cache/ttchop3-dashboard-tasks'
 const base = process.env.QA_URL || 'https://ttchop3.web.app'
@@ -51,6 +51,37 @@ export async function verifyDashboardTasks(page, channels) {
   const group = (name) => view.locator('.task-group').filter({ hasText: name })
   const entry = (name, title) => group(name).locator('.task-entry').filter({ hasText: title })
   const toggle = (name, title) => entry(name, title).locator('.task-toggle')
+  // How many of a channel's tasks the server already holds. The channel's own
+  // listener paints a write the moment it is made locally; a full navigation right
+  // after can tear the page down before Firestore flushes, so every seed confirms
+  // the document on the server before the run moves on.
+  async function serverTaskCount(channelId) {
+    const session = await qaSession(view)
+    const response = await fetch(`${documents}/users/${session.uid}/channels/${channelId}/tasks`, {
+      headers: { Authorization: `Bearer ${session.stsTokenManager.accessToken}` },
+    })
+    return ((await response.json()).documents || []).length
+  }
+  // The stored `lastDoneAt` of one task on the server, or null if it is unknown.
+  async function serverTaskState(channelId, title) {
+    const session = await qaSession(view)
+    const response = await fetch(`${documents}/users/${session.uid}/channels/${channelId}/tasks`, {
+      headers: { Authorization: `Bearer ${session.stsTokenManager.accessToken}` },
+    })
+    const documents_ = (await response.json()).documents || []
+    const found = documents_.find((d) => d.fields?.title?.stringValue === title)
+    return found?.fields?.lastDoneAt?.stringValue ?? null
+  }
+  // A tick/un-tick must reach the server before the run navigates, or the other
+  // screen would read the old document. Poll until the stored stamp matches.
+  async function waitServerState(channelId, title, ok) {
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const value = await serverTaskState(channelId, title)
+      if (value !== null && ok(value)) return
+      await view.waitForTimeout(300)
+    }
+    throw new Error(`the tick did not reach the server: ${title}`)
+  }
   async function addTask(channel, title, slot) {
     await view.goto(`${origin}/channel/${channel.id}/tasks`)
     await view.locator('section#tasks').waitFor()
@@ -68,6 +99,12 @@ export async function verifyDashboardTasks(page, channels) {
     )
     const alerts = await view.locator('main > [role="alert"]').allTextContents()
     if (alerts.length) throw new Error(`Tasks save failed: ${alerts.join('; ')}`)
+    const expected = before + 1
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      if ((await serverTaskCount(channel.id)) >= expected) return
+      await view.waitForTimeout(300)
+    }
+    throw new Error(`the task write did not reach the server: ${channel.id}`)
   }
   async function ticked(name, title, expected) {
     await view.waitForFunction(
@@ -114,6 +151,13 @@ export async function verifyDashboardTasks(page, channels) {
     // The dashboard brings them together: one group per channel, all four rows.
     await view.goto(`${origin}/`)
     await view.locator('#tasks').waitFor()
+    // The per-channel task listeners paint a commit after the channels themselves,
+    // so wait for every row before asserting the grouping.
+    await view.waitForFunction(
+      (expected) => document.querySelectorAll('#tasks .task-entry').length === expected,
+      channels.length * 2,
+      { timeout: 20000 },
+    )
     assert.equal(
       await view.locator('.task-group').count(),
       channels.length,
@@ -134,6 +178,10 @@ export async function verifyDashboardTasks(page, channels) {
     await view.evaluate(() => window.scrollTo(0, 0))
     await checkLayout('dashboard')
     await view.screenshot({ path: `${directory}/dashboard-tasks-375x667.png` })
+    // A second frame with the Analytics card in view, so the position shows in the
+    // pixels too, not only in the DOM-order assertion above.
+    await view.locator('#analytics').scrollIntoViewIfNeeded()
+    await view.screenshot({ path: `${directory}/dashboard-tasks-above-analytics-375x667.png` })
 
     // Tick Totocha's morning carousel from the dashboard; it must read done there.
     await toggle('Totocha', 'Carrusel de la mañana').click()
@@ -146,6 +194,8 @@ export async function verifyDashboardTasks(page, channels) {
     )
     const state = await entry('Totocha', 'Carrusel de la mañana').locator('.task-state').innerText()
     assert.match(state, /^Done today · /)
+    // The tick must be on the server before the channel screen is opened.
+    await waitServerState(channels[0].id, 'Carrusel de la mañana', (value) => value !== '')
     await view.evaluate(() => window.scrollTo(0, 0))
     await view.screenshot({ path: `${directory}/dashboard-tasks-done-375x667.png` })
 
@@ -185,6 +235,8 @@ export async function verifyDashboardTasks(page, channels) {
       null,
       { timeout: 20000 },
     )
+    // The un-tick must reach the server before the dashboard is opened again.
+    await waitServerState(channels[0].id, 'Carrusel de la mañana', (value) => value === '')
     await view.goto(`${origin}/`)
     await view.locator('#tasks').waitFor()
     await ticked('Totocha', 'Carrusel de la mañana', false)
