@@ -14,6 +14,19 @@ const DESKTOP = { width: 1280, height: 900 }
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 const context = await browser.newContext({ viewport: DESKTOP })
 const page = await context.newPage()
+page.on('console', (message) => {
+  if (message.type() === 'error') console.log('PAGE-ERROR', message.text())
+})
+page.on('requestfailed', (request) => {
+  if (request.url().includes('firebasestorage')) {
+    console.log('REQFAIL', request.url().slice(0, 200), request.failure()?.errorText)
+  }
+})
+const thumbResponses = []
+page.on('response', (response) => {
+  if (decodeURIComponent(response.url()).includes('-thumb.webp'))
+    thumbResponses.push({ url: response.url().slice(0, 120), status: response.status() })
+})
 const email = `ttchop3-heal-${randomUUID()}@example.com`
 const password = `Qa-${randomUUID()}!`
 let channelCreated = false
@@ -107,15 +120,15 @@ try {
   const downloadUrl = legacy.logo.downloadUrl.stringValue
 
   // Open the dashboard: the heal must fire and persist the thumbnail.
-  const waitThumb = page.waitForResponse(
-    (response) =>
-      decodeURIComponent(response.url()).includes('-thumb.webp') && response.status() === 200,
-    { timeout: 20000 },
-  )
   await page.goto(`${base}/`)
   await page.waitForFunction(() => document.querySelector('.channel-card img')?.naturalWidth > 0)
-  await waitThumb
-  const healed = await readLogo(channelId, token)
+  let healed = null
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    healed = await readLogo(channelId, token)
+    if (healed.thumbUrl?.stringValue) break
+    await page.waitForTimeout(1000)
+  }
+  console.log('THUMB-RESPONSES', JSON.stringify(thumbResponses))
   assert.ok(healed.thumbUrl?.stringValue, 'heal persisted a thumbnail URL')
   assert.match(decodeURIComponent(healed.thumbUrl.stringValue), /-thumb\.webp/)
   assert.notEqual(healed.thumbUrl.stringValue, downloadUrl)

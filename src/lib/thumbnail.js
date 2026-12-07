@@ -2,7 +2,7 @@
 // logo (up to 5 MB) to paint them, so opening the workspace waited on big images.
 // These helpers keep the work in the browser (no backend): a canvas downscale to
 // a small square WebP at upload time, and the same downscale for logos stored
-// before this change, run once from their download URL.
+// before this change.
 export const thumbnailPx = 128
 export const thumbnailContentType = 'image/webp'
 export const thumbnailQuality = 0.82
@@ -53,8 +53,8 @@ export function thumbnailFromFile(file, size = thumbnailPx) {
   return toThumbnailBlob(file, size)
 }
 
-export async function thumbnailFromUrl(url, size = thumbnailPx) {
-  const response = await fetch(url)
-  if (!response.ok) return null
-  return toThumbnailBlob(await response.blob(), size)
+// Same downscale for an image fetched through the Storage SDK (authenticated
+// read), used to heal logos stored before thumbnails existed.
+export function thumbnailFromBlob(source, size = thumbnailPx) {
+  return toThumbnailBlob(source, size)
 }

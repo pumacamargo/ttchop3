@@ -49,11 +49,15 @@ import {
   withBlacklist,
 } from '../lib/reference-accounts.js'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
-import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
+import {
+  identityStorageEnabled,
+  uploadIdentityImage,
+  downloadIdentityBlob,
+} from '../lib/identity-storage.js'
 import {
   avatarSource,
   thumbnailFromFile,
-  thumbnailFromUrl,
+  thumbnailFromBlob,
   thumbnailPath,
   thumbnailContentType,
 } from '../lib/thumbnail.js'
@@ -355,7 +359,8 @@ export default function Workspace({ user, lang, onLogout }) {
     if (!identityStorageEnabled || !user) return
     for (const item of channels) {
       const logo = item.identity?.assets?.logo
-      if (logo?.status !== 'ready' || !logo.downloadUrl || logo.thumbUrl) continue
+      if (logo?.status !== 'ready' || !logo.downloadUrl || !logo.storagePath || logo.thumbUrl)
+        continue
       // Older assets predate `thumbStoragePath`; derive the sibling path from the
       // original object path they already carry.
       const path = logo.thumbStoragePath || thumbnailPath(logo.storagePath)
@@ -363,7 +368,7 @@ export default function Workspace({ user, lang, onLogout }) {
       thumbnailsHealed.current.add(item.id)
       ;(async () => {
         try {
-          const blob = await thumbnailFromUrl(logo.downloadUrl)
+          const blob = await thumbnailFromBlob(await downloadIdentityBlob(logo.storagePath))
           if (!blob) throw new Error('thumbnail')
           const { downloadUrl } = await uploadIdentityImage(
             { storagePath: path, contentType: thumbnailContentType },
