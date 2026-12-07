@@ -31,9 +31,15 @@ page.on('pageerror', (e) => errors.push(e.message))
 const base = process.env.QA_URL || 'https://ttchop3.web.app'
 let channelCreated = false
 async function waitSaved() {
+  // The module 4/5/7 widgets own buttons that stay disabled on purpose (module 4's
+  // "Use link" with an empty field); ignore them so they do not hide the save result.
   await page.waitForFunction(
     () =>
-      ![...document.querySelectorAll('button:not(nav button)')].some((b) => b.disabled) &&
+      ![...document.querySelectorAll('button:not(nav button)')]
+        .filter(
+          (b) => !b.closest('.module-html-field, .module-recordings-field, .module-mapping-field'),
+        )
+        .some((b) => b.disabled) &&
       (document.querySelector('[role="status"]')?.textContent === 'Saved' ||
         document.querySelector('main > [role="alert"]')),
   )

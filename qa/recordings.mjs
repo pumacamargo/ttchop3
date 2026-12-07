@@ -57,9 +57,15 @@ for (const fixture of fixtures) {
 }
 
 async function waitSaved() {
+  // The module 4/5/7 widgets own buttons that stay disabled on purpose (e.g. module 4's
+  // "Use link" with an empty field); ignore them so they do not hide the save result.
   await page.waitForFunction(
     () =>
-      ![...document.querySelectorAll('button:not(nav button)')].some((b) => b.disabled) &&
+      ![...document.querySelectorAll('button:not(nav button)')]
+        .filter(
+          (b) => !b.closest('.module-html-field, .module-recordings-field, .module-mapping-field'),
+        )
+        .some((b) => b.disabled) &&
       (document.querySelector('[role="status"]')?.textContent === 'Saved' ||
         document.querySelector('main > [role="alert"]')),
   )
@@ -223,6 +229,7 @@ try {
   await page.reload()
   await page.locator('[aria-label="Modules"]').waitFor({ state: 'attached' })
   await page.setViewportSize({ width: 375, height: 667 })
+  await focusModule(page, 5)
   await page.evaluate(() =>
     document.querySelector('details.module-advanced')?.removeAttribute('open'),
   )
