@@ -32,6 +32,7 @@ import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
 import { ReferenceFilter } from '../components/ReferenceFilter.jsx'
 import { ProductsSection } from '../components/ProductsSection.jsx'
+import { TopProductsStrip } from '../components/TopProductsStrip.jsx'
 import {
   addIdea,
   mergeProduct,
@@ -715,6 +716,9 @@ export default function Workspace({ user, lang, onLogout }) {
           </div>
           <span className="badge workspace-badge">{ui.metadata}</span>
         </div>
+        {currentChannel && !project && channelPanel === 'main' && (
+          <TopProductsStrip products={products} lang={lang} />
+        )}
         {project && (
           <MediaGallery key={project.id} files={publicationMedia(project.modules)} lang={lang} />
         )}

@@ -118,6 +118,23 @@ export function topProducts(products = []) {
     )
 }
 
+// A Fisher-Yates shuffle over a copy: the caller owns nothing here and the
+// input list is never touched.
+export function shuffled(items = [], random = Math.random) {
+  const list = items.slice()
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1))
+    ;[list[i], list[j]] = [list[j], list[i]]
+  }
+  return list
+}
+
+// The channel page's top strip shows a fresh random order on every visit so
+// every focused product gets seen; the editable order stays in `topProducts`.
+export function randomTopProducts(products = [], random = Math.random) {
+  return shuffled(topProducts(products), random)
+}
+
 // Rewrite the whole top list at once: `ordered` is the new order of top ids.
 // Everything outside it is unmarked; the order is renumbered 0..n-1.
 function withTopOrder(products, ordered) {

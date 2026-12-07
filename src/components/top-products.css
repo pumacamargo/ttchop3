@@ -1,0 +1,50 @@
+/* Channel page top strip: the thumbnails of the top products, one horizontal
+ * row. Mobile first: compact tiles, a horizontal scroll when they do not fit and
+ * no vertical growth beyond the thin title, so the rest of the page stays put. */
+.top-strip {
+  min-width: 0;
+  margin: 0 0 12px;
+}
+.top-strip-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+.top-strip-row {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.top-strip-row > li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.top-strip-item {
+  display: block;
+  min-width: 0;
+}
+.top-strip-thumb {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card-hover);
+}
+.top-strip-thumb-empty {
+  border-style: dashed;
+  background: var(--primary-glow);
+}
+@media (min-width: 640px) {
+  .top-strip-thumb {
+    width: 96px;
+    height: 96px;
+  }
+}

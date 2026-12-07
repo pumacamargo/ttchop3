@@ -16,6 +16,8 @@ import {
   setTop,
   moveTop,
   rotateTop,
+  shuffled,
+  randomTopProducts,
 } from '../src/lib/products.js'
 import {
   productFields as extensionFields,
@@ -180,6 +182,51 @@ test('the top list orders by topOrder and falls back to savedAt for ties', () =>
   assert.deepEqual(
     topProducts(products).map((item) => item.id),
     ['c', 'a', 'b'],
+  )
+})
+
+test('the channel strip shuffles only the top products and never the input', () => {
+  const products = [
+    product({ id: 'a', top: true, topOrder: 0 }),
+    product({ id: 'b' }),
+    product({ id: 'c', top: true, topOrder: 1 }),
+    product({ id: 'd', top: true, topOrder: 2 }),
+  ]
+  // Only the top products, never the rest.
+  assert.deepEqual(
+    randomTopProducts(products, () => 0.5)
+      .map((item) => item.id)
+      .sort(),
+    ['a', 'c', 'd'],
+  )
+  // A fixed random source gives a fixed permutation: the row is really shuffled
+  // (it is not left in the stored order) yet stays reproducible for the test.
+  assert.deepEqual(
+    randomTopProducts(products, () => 0).map((item) => item.id),
+    ['c', 'd', 'a'],
+  )
+  // The stored list and the products array are untouched.
+  assert.deepEqual(
+    products.map((item) => item.id),
+    ['a', 'b', 'c', 'd'],
+  )
+  assert.deepEqual(
+    topProducts(products).map((item) => item.id),
+    ['a', 'c', 'd'],
+  )
+  // Degenerate inputs are safe: nothing marked, one marked, an empty list.
+  assert.deepEqual(
+    randomTopProducts([], () => 0),
+    [],
+  )
+  assert.deepEqual(
+    shuffled([], () => 0),
+    [],
+  )
+  const single = [product({ id: 'solo', top: true, topOrder: 0 })]
+  assert.deepEqual(
+    randomTopProducts(single, () => 0).map((item) => item.id),
+    ['solo'],
   )
 })
 
