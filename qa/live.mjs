@@ -364,9 +364,17 @@ try {
     await waitSaved()
     await verifyCarousel(page, waitSaved)
     await focusModule(page, 5)
+    // Module 5 owns its shape through the upload widget now: no path is typed. The
+    // ffmpeg test pattern verifyMedia just generated is uploaded for real.
+    const mediaDir = process.env.QA_MEDIA_DIR || '/root/.cache/ttchop3-media'
     await page
-      .getByLabel('Recordings', { exact: true })
-      .fill(JSON.stringify([{ shot: 1, path: 'NAS/qa/shot.mp4', variant: 'A' }]))
+      .locator('.module-section[data-module="5"]')
+      .getByLabel('Add recordings', { exact: true })
+      .setInputFiles(`${mediaDir}/test-pattern.mp4`)
+    await page
+      .locator('.module-section[data-module="5"] .module-recordings-row')
+      .first()
+      .waitFor({ timeout: 60000 })
     await page
       .getByRole('combobox', { name: 'Module status', exact: true })
       .selectOption('complete')
@@ -381,17 +389,12 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitSaved()
     await focusModule(page, 7)
-    await page.getByLabel('Shot → file map', { exact: true }).fill(
-      JSON.stringify([
-        {
-          shot: 1,
-          path: 'NAS/qa/shot.mp4',
-          finalName: 'shot-1.mp4',
-          approvedBy: 'QA',
-          corrections: [],
-        },
-      ]),
-    )
+    // Module 7 relates the recordings from module 5 through the mapping widget: the rows
+    // appear already seeded, no path typed.
+    await page
+      .locator('.module-section[data-module="7"] .module-mapping-row')
+      .first()
+      .waitFor({ timeout: 30000 })
     await page
       .getByRole('combobox', { name: 'Module status', exact: true })
       .selectOption('complete')
@@ -429,9 +432,10 @@ try {
     )
     assert.match(await page.locator('main h1').innerText(), /copy/i)
     await focusModule(page, 7)
-    assert.match(
-      await page.getByLabel('Shot → file map', { exact: true }).inputValue(),
-      /NAS\/qa\/shot.mp4/,
+    // The duplicated publication keeps the mapping from module 5, shown as relation rows.
+    assert.ok(
+      (await page.locator('.module-section[data-module="7"] .module-mapping-row').count()) >= 1,
+      'the copy keeps the recording→shot relation',
     )
     const qaUser = await qaSession(page)
     const agentEnv = {

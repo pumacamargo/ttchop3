@@ -28,6 +28,8 @@ import {
 import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
 import { ReferenceClosenessField } from '../components/ReferenceClosenessField.jsx'
 import { ModuleHtmlField } from '../components/ModuleHtmlField.jsx'
+import { ModuleRecordingsField } from '../components/ModuleRecordingsField.jsx'
+import { ModuleMappingField } from '../components/ModuleMappingField.jsx'
 import { ImageGenerationInputs } from '../components/ImageGenerationInputs.jsx'
 import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
@@ -1314,6 +1316,26 @@ function ModuleEditor({ project, channel, uid, module, lang, busy, onSave }) {
           onChange={(value) => setData({ ...data, videoModel: value })}
           lang={lang}
           scope="content"
+        />
+      )}
+      {module === 5 && (
+        <ModuleRecordingsField
+          project={project}
+          channel={channel}
+          uid={uid}
+          lang={lang}
+          data={data}
+          busy={busy}
+          onChange={(recordings) => setData({ ...data, recordings })}
+        />
+      )}
+      {module === 7 && (
+        <ModuleMappingField
+          project={project}
+          lang={lang}
+          data={data}
+          busy={busy}
+          onChange={(mapping) => setData({ ...data, mapping })}
         />
       )}
       {module === 4 && (

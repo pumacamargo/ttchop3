@@ -231,6 +231,10 @@ export function fieldsForModule(module, mediaType) {
     return fields[4].filter(([key]) =>
       mediaType === 'carousel' ? ['carousel', 'limits'].includes(key) : key !== 'carousel',
     )
+  // Modules 5 and 7 own their shape through dedicated widgets (upload + relate), so the
+  // raw JSON textarea is dropped: the producer never types a media path by hand.
+  if (module === 5) return fields[5].filter(([key]) => key !== 'recordings')
+  if (module === 7) return fields[7].filter(([key]) => key !== 'mapping')
   if (module === 15 && mediaType === 'video') return fields[15].filter(([key]) => key === 'title')
   return fields[module]
 }

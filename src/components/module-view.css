@@ -255,3 +255,136 @@
 .module-html-error {
   color: #ff8f8f;
 }
+
+/* Module 5 recordings widget: upload the recorded videos and edit their shot/variant.
+ * Metadata (size, resolution, duration, date) is read from the file, never typed. */
+.module-recordings-field,
+.module-mapping-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.module-recordings-field legend,
+.module-mapping-field legend {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.module-recordings-help,
+.module-mapping-help {
+  color: var(--muted);
+}
+.module-recordings-empty,
+.module-mapping-empty {
+  color: var(--muted);
+}
+.module-recordings-list,
+.module-mapping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.module-recordings-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.module-recordings-thumb {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.3);
+}
+.module-recordings-info {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.module-recordings-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.module-recordings-meta {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.module-recordings-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.module-recordings-fields label {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+.module-recordings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.module-recordings-replace {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+.module-recordings-replace input {
+  max-width: 8rem;
+}
+.module-recordings-error,
+.module-mapping-error {
+  color: #ff8f8f;
+}
+.module-recordings-upload {
+  align-self: flex-start;
+}
+/* Module 7 mapping widget: one row per recording coming from module 5. */
+.module-mapping-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.module-mapping-recording {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.module-mapping-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.module-mapping-tag {
+  font-size: 11px;
+  color: var(--muted);
+}
+.module-mapping-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.module-mapping-fields label {
+  flex: 1 1 110px;
+  min-width: 0;
+}

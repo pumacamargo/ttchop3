@@ -26,8 +26,18 @@ test('module 4 selects carousel only for carousel; other/legacy keep original vi
     fieldsForModule(4, 'carousel').map(([key]) => key),
     ['carousel', 'limits'],
   )
-  for (const n of [1, 2, 3, 5, 6, 7, 8, 15, 16, 17])
+  // Modules 5 and 7 own their shape through dedicated widgets, so the raw JSON textarea
+  // is removed: recording/mapping media is never typed as a path.
+  for (const n of [1, 2, 3, 6, 8, 15, 16, 17])
     assert.equal(fieldsForModule(n, 'carousel'), fields[n])
+  assert.deepEqual(
+    fieldsForModule(5, 'carousel').map(([key]) => key),
+    [],
+  )
+  assert.deepEqual(
+    fieldsForModule(7, 'carousel').map(([key]) => key),
+    [],
+  )
 })
 
 test('module 15 follows the content type: video keeps title only, carousel adds description', () => {
