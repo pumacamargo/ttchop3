@@ -5,6 +5,7 @@ import {
   openChannel,
   focusModule,
 } from './session.mjs'
+import { adminDeleteAccount, adminLookup, listAuthAccounts } from './admin.mjs'
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -42,69 +43,94 @@ async function waitSaved() {
     () => ![...document.querySelectorAll('button:not(nav button)')].some((b) => b.disabled),
   )
 }
+// Refresh the disposable user's ID token so a rotated/expired one cannot make
+// the self-cleanup fail. Returns null when the refresh token is unusable.
+async function refreshIdToken(session) {
+  const refreshToken = session.stsTokenManager?.refreshToken
+  if (!refreshToken) return null
+  const response = await fetch(
+    `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(session.apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+    },
+  )
+  if (!response.ok) return null
+  return (await response.json()).id_token ?? null
+}
+
+// Delete the account with the user's own token, refreshed on every attempt.
+async function deleteWithIdToken(session) {
+  const idToken = (await refreshIdToken(session)) ?? session.stsTokenManager.accessToken
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(session.apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    },
+  )
+  return { status: response.status, text: await response.text() }
+}
+
+// Up to three tries with a pause: Identity Toolkit rate-limits bursts of QA runs.
+async function deleteWithRetry(attempt) {
+  let last = { status: null, text: 'no attempt made' }
+  for (let i = 0; i < 3; i += 1) {
+    last = await attempt()
+    if (last.status === 200) return last
+    if (i < 2) await new Promise((resolve) => setTimeout(resolve, 2000))
+  }
+  return last
+}
+
+// Remove the disposable account and its profile document. The Auth delete goes
+// through the local firebase-tools admin token (the path that cleared the orphan
+// by hand), refreshed on demand; it falls back to the user's own refreshed ID
+// token. The report carries the failing status AND the response body, so a real
+// failure explains why instead of only reporting the bare status.
 async function deleteAccount(targetPage = page) {
-  return targetPage.evaluate(async (withProfile) => {
-    let user = Object.keys(localStorage)
-      .filter((key) => key.startsWith('firebase:authUser:'))
-      .map((key) => JSON.parse(localStorage.getItem(key)))
-      .find((value) => value?.stsTokenManager)
-    // getAuth may migrate the persisted local session to IndexedDB on reload.
-    if (!user) {
-      const db = await new Promise((ok, no) => {
-        const request = indexedDB.open('firebaseLocalStorageDb')
-        request.onsuccess = () => ok(request.result)
-        request.onerror = no
-      })
-      const records = await new Promise((ok, no) => {
-        const request = db
-          .transaction('firebaseLocalStorage', 'readonly')
-          .objectStore('firebaseLocalStorage')
-          .getAll()
-        request.onsuccess = () => ok(request.result)
-        request.onerror = no
-      })
-      user = records.find((record) => record.value?.stsTokenManager)?.value
-      db.close()
-    }
-    if (!user) throw new Error('Disposable session was not found for cleanup')
-    const report = { docDelete: null, docRead: null, accountDelete: null, lookup: null }
-    if (withProfile) {
-      const url = `https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents/users/${user.uid}`
-      const headers = { Authorization: `Bearer ${user.stsTokenManager.accessToken}` }
-      report.docDelete = (await fetch(url, { method: 'DELETE', headers })).status
-      // Informational only: the still-mounted app may re-create its profile
-      // document. The account below is what must disappear.
-      report.docRead = (await fetch(url, { headers })).status
-    }
-    const remove = () =>
-      fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${encodeURIComponent(user.apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken: user.stsTokenManager.accessToken }),
-        },
-      )
-    let removed = await remove()
-    // Identity Toolkit rate-limits bursts of QA runs; one retry covers it.
-    if (!removed.ok) {
-      await new Promise((resolve) => setTimeout(resolve, 3000))
-      removed = await remove()
-    }
-    report.accountDelete = removed.status
-    const check = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(user.apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: user.stsTokenManager.accessToken }),
-      },
-    )
+  const session = await qaSession(targetPage)
+  const report = {
+    docDelete: null,
+    docRead: null,
+    accountDelete: null,
+    accountDeleteVia: null,
+    accountDeleteBody: null,
+    lookup: null,
+    usersLeft: null,
+  }
+  if (process.env.QA_PHASE !== '1') {
+    const url = `https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents/users/${session.uid}`
+    const headers = { Authorization: `Bearer ${session.stsTokenManager.accessToken}` }
+    report.docDelete = (await fetch(url, { method: 'DELETE', headers })).status
+    // Informational only: the still-mounted app may re-create its profile
+    // document. The account below is what must disappear.
+    report.docRead = (await fetch(url, { headers })).status
+  }
+  let result
+  try {
+    result = await deleteWithRetry(() => adminDeleteAccount(session.uid))
+    report.accountDeleteVia = 'cli'
+  } catch (error) {
+    // No CLI session (or it could not be refreshed): fall back below.
+    result = { status: null, text: error.message }
+  }
+  if (result.status !== 200) {
+    result = await deleteWithRetry(() => deleteWithIdToken(session))
+    report.accountDeleteVia = 'idToken'
+  }
+  report.accountDelete = result.status
+  report.accountDeleteBody = result.text
+  try {
+    const check = await adminLookup(session.uid)
     report.lookup = check.status
-    // A gone user answers USER_NOT_FOUND (not ok); an ok answer must be empty.
-    report.usersLeft = check.ok ? ((await check.json()).users?.length ?? 0) : 0
-    return report
-  }, process.env.QA_PHASE !== '1')
+    report.usersLeft = check.usersLeft
+  } catch (error) {
+    report.lookupError = error.message
+  }
+  return report
 }
 // A cleanup report counts as clean when the account is gone: the Identity
 // Toolkit answers USER_NOT_FOUND once it is, and a still-ok answer must be empty.
@@ -526,6 +552,16 @@ try {
       `Disposable Auth user must be deleted: ${JSON.stringify(cleanup)}`,
     )
     console.log(`PASS cleanup: disposable Firebase Auth user deleted ${JSON.stringify(cleanup)}`)
+    // The suite must not leave any disposable account behind: list every Auth
+    // account and prove only the real one survives.
+    const accounts = await listAuthAccounts()
+    const emails = accounts.map((account) => account.email).sort()
+    assert.deepEqual(
+      emails,
+      ['puma.camargo@gmail.com'],
+      `Only the real account may remain after the suite: ${JSON.stringify(accounts)}`,
+    )
+    console.log(`PASS cleanup: Auth holds only the real account ${JSON.stringify(emails)}`)
   } finally {
     await browser.close()
   }
