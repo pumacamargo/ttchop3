@@ -74,6 +74,22 @@ con el desmenuzado de carrusel en el módulo 4.
 
 ## Verificación ejecutada
 
-Ver el reporte del commit: `npm test`, `npm run format:check`, `npm run build` y
-`qa/recordings.mjs` contra Hosting desplegado (capturas a 375×667, cuenta desechable
-borrada y objetos de Storage huérfanos limpiados).
+- `npm test`: **170 pruebas (169 pasan, 1 de reglas omitida por requerir emulador)**,
+  incluye `tests/recordings.test.js` (validación del video, ruta de Storage del módulo 5,
+  y que `size`/`resolution`/`duration`/`date` se llenan solos desde el archivo, más el
+  armado del `mapping`). `tests/carousel.test.js` ajustada: los módulos 5 y 7 ya no
+  exponen el textarea de JSON crudo.
+- `npm run format:check` y `npm run build` limpios.
+- `qa/recordings.mjs` contra Hosting desplegado (`https://ttchop3.web.app`): cuenta
+  desechable, sube **3 videos** (`01A.mp4`, `01B.mp4`, `02A.mp4`, ffmpeg 320×240) al
+  módulo 5 y verifica que la resolución (`320x240`), la duración (`2s`/`5s`/`8s`), el
+  tamaño y la fecha se leen del archivo, y que `shot`/`variant` se proponen del nombre;
+  en el módulo 7 relaciona las tres grabaciones con sus tomas (select + nombre final +
+  aprobador), guarda, recarga y comprueba que el mapa persiste. Capturas a **375×667** sin
+  overflow en `/root/.cache/ttchop3-recordings/`: `editor-module5-375x667.png`,
+  `view-module5-375x667.png`, `editor-module7-375x667.png`, `view-module7-375x667.png`
+  (+ `results.json`).
+- **Limpieza**: la cuenta desechable, su canal y sus publicaciones se borran; los 3
+  objetos de Storage del uid muerto se borran con `scripts/cleanup-qa-storage.mjs`.
+  Estado final: **0 documentos/cuentas huérfanas y 0 archivos huérfanos**, solo la cuenta
+  viva de Arturo (`puma.camargo@gmail.com`).
