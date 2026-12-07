@@ -4,6 +4,7 @@ import { identitySlots, validateImage } from '../lib/identity.js'
 import { conceptMessages, conceptMaxLength } from '../lib/concept.js'
 import { isValidAccountUrl } from '../lib/account-url.js'
 import { identityStorageEnabled } from '../lib/identity-storage.js'
+import { avatarSource } from '../lib/thumbnail.js'
 import './identity.css'
 import { ReferenceClosenessField } from './ReferenceClosenessField.jsx'
 import { ImageTextModeField } from './ImageGenerationInputs.jsx'
@@ -92,7 +93,7 @@ function ImageField({ slot, title, asset, file, onChange, disabled, text }) {
     setPreview(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
-  const source = preview || (asset?.status === 'ready' ? asset.downloadUrl : '')
+  const source = preview || (asset?.status === 'ready' ? avatarSource(asset) : '')
   return (
     <fieldset className="identity-upload" disabled={disabled} data-slot={slot}>
       <legend>{title}</legend>

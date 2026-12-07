@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   avatarSource,
+  channelLogoSource,
   thumbnailPath,
   thumbnailPx,
   thumbnailContentType,
@@ -30,6 +31,27 @@ test('avatar source prefers the thumbnail and always falls back to the original'
   assert.equal(avatarSource({ downloadUrl: 'big' }), 'big')
   assert.equal(avatarSource({}), '')
   assert.equal(avatarSource(null), '')
+})
+
+// La lista y la tarjeta de canales pintan la miniatura ligera (2-7 KB), nunca el
+// logo original (hasta 1.5 MB). Un canal sin asset `ready` cae al logo heredado.
+test('el logo del canal prefiere la miniatura y no el logo original', () => {
+  const ready = {
+    identity: {
+      assets: { logo: { status: 'ready', thumbUrl: 'thumb', downloadUrl: 'original' } },
+    },
+  }
+  assert.equal(channelLogoSource(ready), 'thumb')
+  assert.equal(
+    channelLogoSource({
+      identity: { assets: { logo: { status: 'ready', downloadUrl: 'original' } } },
+    }),
+    'original',
+  )
+  assert.equal(channelLogoSource({ identity: { logo: 'legacy' } }), 'legacy')
+  assert.equal(channelLogoSource({ logo: 'legacy-top' }), 'legacy-top')
+  assert.equal(channelLogoSource({ identity: { assets: { logo: { status: 'pending' } } } }), '')
+  assert.equal(channelLogoSource(null), '')
 })
 
 test('the avatar slot carries a thumbnail path; other slots do not', () => {

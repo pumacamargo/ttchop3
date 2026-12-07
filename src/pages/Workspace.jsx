@@ -59,12 +59,13 @@ import {
   downloadIdentityBlob,
 } from '../lib/identity-storage.js'
 import {
-  avatarSource,
+  channelLogoSource,
   thumbnailFromFile,
   thumbnailFromBlob,
   thumbnailPath,
   thumbnailContentType,
 } from '../lib/thumbnail.js'
+import { publicationPoster, posterFromVideoUrl } from '../lib/poster.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
 import { ModuleSection } from '../components/ModuleSection.jsx'
 import { readToggles, writeToggles, toggleModule } from '../lib/module-toggles.js'
@@ -95,11 +96,9 @@ import '../navigation.css'
 const platforms = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' }
 function ChannelLogo({ channel }) {
   if (!channel) return null
-  const logo = channel.identity?.assets?.logo
-  // The list paints a 40-96 px avatar: prefer the stored thumbnail and fall back
-  // to the original so a missing thumbnail can never leave an empty avatar.
-  const source =
-    logo?.status === 'ready' ? avatarSource(logo) : channel.identity?.logo || channel.logo
+  // The list paints a 40-96 px avatar: always the stored thumbnail (falling back to
+  // the original), never the multi-MB logo.
+  const source = channelLogoSource(channel)
   return (
     <span className="channel-logo">
       <span className="channel-initial">{channel.name.slice(0, 1).toUpperCase()}</span>
@@ -1049,6 +1048,27 @@ export default function Workspace({ user, lang, onLogout }) {
                         uid={user.uid}
                         onSave={async (data, status, meta, revision) => {
                           await run(async () => {
+                            // La portada de un video se guarda como foto fija: si el
+                            // primer archivo del módulo 2 es un video y no hay una
+                            // portada fijada a mano, se genera el póster y se sube a
+                            // la carpeta de ESTA publicación. Si algo falla, se deja
+                            // el respaldo (el primer archivo) tal cual.
+                            let coverMeta = meta
+                            if (
+                              n === 2 &&
+                              identityStorageEnabled &&
+                              !String(meta.coverUrl || '').trim()
+                            ) {
+                              const cover = await publicationPoster({
+                                uid: user.uid,
+                                channelId: channel,
+                                publicationId: project.id,
+                                files: data.files,
+                                upload: uploadIdentityImage,
+                                build: posterFromVideoUrl,
+                              })
+                              if (cover) coverMeta = { ...meta, coverUrl: cover }
+                            }
                             const next = await actions.updateModule(
                               user.uid,
                               channel,
@@ -1056,7 +1076,7 @@ export default function Workspace({ user, lang, onLogout }) {
                               n,
                               data,
                               status,
-                              meta,
+                              coverMeta,
                             )
                             setPublications((items) =>
                               items.map((item) => (item.id === next.id ? next : item)),

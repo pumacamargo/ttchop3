@@ -19,6 +19,15 @@ export function avatarSource(asset) {
   return asset?.thumbUrl || asset?.downloadUrl || ''
 }
 
+// The logo a channel list/card paints (40-96 px). A ready asset always prefers its
+// stored thumbnail; the legacy `identity.logo` / `logo` string is only a last resort
+// so an old document still paints something instead of an empty avatar.
+export function channelLogoSource(channel) {
+  const logo = channel?.identity?.assets?.logo
+  if (logo?.status === 'ready') return avatarSource(logo)
+  return channel?.identity?.logo || channel?.logo || ''
+}
+
 async function toThumbnailBlob(source, size) {
   if (typeof document === 'undefined') return null
   const bitmap = await createImageBitmap(source)
