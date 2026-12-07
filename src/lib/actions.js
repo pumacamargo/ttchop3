@@ -27,7 +27,10 @@ export function createActions(save, loadChannel = async () => ({})) {
     async updateModule(uid, channel, project, n, data, status, meta = {}) {
       // Explicit allowlist keeps publication state/results out of generic metadata patches.
       const next = moduleAction(project, n, data, status)
-      for (const key of ['notes', 'coverUrl', 'status']) if (key in meta) next[key] = meta[key]
+      for (const key of ['notes', 'status']) if (key in meta) next[key] = meta[key]
+      // Un `coverUrl` vacío en el formulario no debe borrar la portada derivada de
+      // la media del módulo 2: la tarjeta nunca puede quedar en blanco.
+      if (meta.coverUrl) next.coverUrl = meta.coverUrl
       if (next.published) next.status = 'published'
       else if (next.status === 'published') next.status = 'idea'
       await save(uid, channel, 'publications', project.id, next, project.updatedAt)

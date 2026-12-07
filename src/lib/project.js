@@ -168,6 +168,14 @@ export function moduleAction(project, n, data, status = 'pending') {
     next.postId = next.published ? data.postId || '' : ''
     next.publishedAt = next.published ? data.date || null : null
   }
+  // Al guardar la media del módulo 2 la publicación estrena portada: el primer
+  // archivo pasa a `coverUrl` si todavía no hay una (el usuario puede fijar otra a
+  // mano y se respeta). Así la tarjeta nunca queda en blanco aunque el documento se
+  // haya creado fuera de la app.
+  if (n === 2 && !present(next.coverUrl)) {
+    const firstCover = (Array.isArray(data.files) ? data.files : []).find(isMediaFile)
+    if (firstCover) next.coverUrl = firstCover.url
+  }
   next.updatedAt = new Date().toISOString()
   return next
 }

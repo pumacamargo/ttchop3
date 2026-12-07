@@ -558,7 +558,8 @@ form > button:last-child,
   place-items: center;
   isolation: isolate;
 }
-.publication-cover img {
+.publication-cover img,
+.publication-cover video {
   position: absolute;
   inset: 0;
   width: 100%;
