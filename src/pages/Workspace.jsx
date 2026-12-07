@@ -50,6 +50,12 @@ import {
 } from '../lib/reference-accounts.js'
 import { imageReference, uploadIdentityFiles } from '../lib/identity.js'
 import { identityStorageEnabled, uploadIdentityImage } from '../lib/identity-storage.js'
+import {
+  avatarSource,
+  thumbnailFromFile,
+  thumbnailFromUrl,
+  thumbnailContentType,
+} from '../lib/thumbnail.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
 import { ModuleSection } from '../components/ModuleSection.jsx'
 import { readToggles, writeToggles, toggleModule } from '../lib/module-toggles.js'
@@ -58,7 +64,7 @@ import { publicationBadge, publicationProgress } from '../lib/publication-grid.j
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
 import { messages } from '../lib/i18n.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   watch,
   routeTargetExists,
@@ -80,18 +86,17 @@ import '../navigation.css'
 const platforms = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' }
 function ChannelLogo({ channel }) {
   if (!channel) return null
+  const logo = channel.identity?.assets?.logo
+  // The list paints a 40-96 px avatar: prefer the stored thumbnail and fall back
+  // to the original so a missing thumbnail can never leave an empty avatar.
+  const source =
+    logo?.status === 'ready' ? avatarSource(logo) : channel.identity?.logo || channel.logo
   return (
     <span className="channel-logo">
       <span className="channel-initial">{channel.name.slice(0, 1).toUpperCase()}</span>
-      {(channel.identity?.assets?.logo?.status === 'ready'
-        ? channel.identity.assets.logo.downloadUrl
-        : channel.identity?.logo || channel.logo) && (
+      {source && (
         <img
-          src={
-            channel.identity?.assets?.logo?.status === 'ready'
-              ? channel.identity.assets.logo.downloadUrl
-              : channel.identity?.logo || channel.logo
-          }
+          src={source}
           alt=""
           onLoad={(e) => {
             e.currentTarget.hidden = false
@@ -340,6 +345,38 @@ export default function Workspace({ user, lang, onLogout }) {
       ),
     [user.uid],
   )
+  // Accounts uploaded before thumbnails existed still point the list at the
+  // full-size logo. Heal each one once per session: build the small thumbnail in
+  // the browser from the original and store it, so the next open is fast. Any
+  // failure is silent — the list keeps falling back to the original.
+  const thumbnailsHealed = useRef(new Set())
+  useEffect(() => {
+    if (!identityStorageEnabled || !user) return
+    for (const item of channels) {
+      const logo = item.identity?.assets?.logo
+      if (logo?.status !== 'ready' || !logo.downloadUrl || logo.thumbUrl) continue
+      if (!logo.thumbStoragePath || thumbnailsHealed.current.has(item.id)) continue
+      thumbnailsHealed.current.add(item.id)
+      ;(async () => {
+        try {
+          const blob = await thumbnailFromUrl(logo.downloadUrl)
+          if (!blob) throw new Error('thumbnail')
+          const { downloadUrl } = await uploadIdentityImage(
+            { storagePath: logo.thumbStoragePath, contentType: thumbnailContentType },
+            blob,
+          )
+          await save(user.uid, null, null, item.id, {
+            ...item,
+            identity: {
+              assets: { ...item.identity.assets, logo: { ...logo, thumbUrl: downloadUrl } },
+            },
+          })
+        } catch {
+          thumbnailsHealed.current.delete(item.id)
+        }
+      })()
+    }
+  }, [channels, user])
   useEffect(() => {
     setReferences([])
     setPublications([])
@@ -399,7 +436,12 @@ export default function Workspace({ user, lang, onLogout }) {
       value.identity.assets = assets
       await save(user.uid, null, null, id, value)
       if (identityStorageEnabled) {
-        value.identity.assets = await uploadIdentityFiles(assets, files, uploadIdentityImage)
+        value.identity.assets = await uploadIdentityFiles(
+          assets,
+          files,
+          uploadIdentityImage,
+          thumbnailFromFile,
+        )
         await save(user.uid, null, null, id, value)
       }
       go({ channel: id })
