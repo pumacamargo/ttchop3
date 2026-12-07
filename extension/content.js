@@ -6,10 +6,13 @@
 // sends the scraped data to the service worker, which holds the session.
 //
 // Every UI element it draws uses `all: initial` plus explicit styles, so the
-// aggressive TikTok CSS cannot leak into the panel and vice versa.
+// aggressive TikTok CSS cannot leak into the panel and vice versa. Every visible
+// string comes from `_locales/<lang>/messages.json` through `chrome.i18n`.
 const PICKER_ID = 'ttchop3-picker'
 const BUTTON_ID = 'ttchop3-import-btn'
 const TOAST_ID = 'ttchop3-toast'
+
+const t = (key, substitutions) => chrome.i18n.getMessage(key, substitutions) || key
 
 const PRICE_PATTERN = /(?:[¥$€£₩]|JPY|USD|MXN|CNY|円)\s?\d[\d.,]*/
 
@@ -67,6 +70,10 @@ function scrapeProduct() {
   return { name, url, productId: productId(), price: findPrice(), image: findImage(name) }
 }
 
+// The service worker answers with a code when the session is gone; show the same
+// copy the rest of the UI uses instead of the raw code.
+const describeError = (code) => (code === 'NOT_LOGGED_IN' ? t('errorNotSignedIn') : code)
+
 function showToast(message, kind) {
   let toast = document.getElementById(TOAST_ID)
   if (!toast) {
@@ -88,7 +95,7 @@ function pickChannel(channels) {
     root.id = PICKER_ID
     const title = document.createElement('div')
     title.className = 'ttchop3-picker-title'
-    title.textContent = 'Guardar en el canal…'
+    title.textContent = t('pickerTitle')
     const list = document.createElement('div')
     list.className = 'ttchop3-picker-list'
     const radios = []
@@ -111,11 +118,11 @@ function pickChannel(channels) {
     const cancel = document.createElement('button')
     cancel.type = 'button'
     cancel.className = 'ttchop3-cancel'
-    cancel.textContent = 'Cancelar'
+    cancel.textContent = t('cancelButton')
     const ok = document.createElement('button')
     ok.type = 'button'
     ok.className = 'ttchop3-ok'
-    ok.textContent = 'Guardar producto'
+    ok.textContent = t('saveButton')
     // No channel is preselected and the last one is never remembered: the confirm
     // button stays disabled until the user picks a channel explicitly.
     ok.disabled = true
@@ -157,26 +164,26 @@ function pickChannel(channels) {
 async function importProduct(button) {
   const scraped = scrapeProduct()
   if (!scraped) {
-    showToast('No se pudo leer el producto de esta página.', 'error')
+    showToast(t('errorScrape'), 'error')
     return
   }
   button.disabled = true
   const label = button.textContent
-  button.textContent = 'Leyendo tus canales…'
+  button.textContent = t('statusReadingChannels')
   try {
     const session = await chrome.runtime.sendMessage({ type: 'GET_SESSION' })
     if (!session?.ok || !session.email) {
-      showToast('Inicia sesión desde el icono de la extensión TTChop3.', 'error')
+      showToast(t('errorNotSignedIn'), 'error')
       return
     }
     const response = await chrome.runtime.sendMessage({ type: 'GET_CHANNELS' })
     if (!response?.ok) {
-      showToast(response?.error || 'No se pudieron leer tus canales.', 'error')
+      showToast(describeError(response?.error) || t('errorReadChannels'), 'error')
       return
     }
     const channels = response.channels || []
     if (!channels.length) {
-      showToast('Todavía no tienes canales en ttchop3. Crea uno en la webapp primero.', 'error')
+      showToast(t('errorNoChannels'), 'error')
       return
     }
     button.textContent = label
@@ -187,20 +194,25 @@ async function importProduct(button) {
       return // the user cancelled the picker: nothing is saved
     }
     button.disabled = true
-    button.textContent = 'Guardando…'
+    button.textContent = t('statusSaving')
     const saved = await chrome.runtime.sendMessage({
       type: 'SAVE_PRODUCT',
       channelId: channel.id,
       scraped,
     })
     if (saved?.ok) {
-      const verb = saved.replaced ? 'actualizado' : 'guardado'
-      showToast(`"${scraped.name.slice(0, 40)}" ${verb} en ${channel.name}.`, 'success')
+      const product = scraped.name.slice(0, 40)
+      showToast(
+        saved.replaced
+          ? t('toastUpdated', [product, channel.name])
+          : t('toastSaved', [product, channel.name]),
+        'success',
+      )
     } else {
-      showToast(saved?.error || 'No se pudo guardar el producto.', 'error')
+      showToast(saved?.error || t('errorSaveProduct'), 'error')
     }
   } catch (error) {
-    showToast('La extensión se actualizó: recarga esta página e inténtalo de nuevo.', 'error')
+    showToast(t('errorExtensionUpdated'), 'error')
   } finally {
     button.disabled = false
     button.textContent = label
@@ -212,7 +224,7 @@ function injectButton() {
   const button = document.createElement('button')
   button.id = BUTTON_ID
   button.type = 'button'
-  button.textContent = '+ Guardar en TTChop3'
+  button.textContent = t('importButton')
   button.addEventListener('click', () => importProduct(button))
   document.body.appendChild(button)
 }

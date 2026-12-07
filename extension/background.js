@@ -18,6 +18,10 @@ import {
   toFirestoreFields,
 } from './product-doc.js'
 
+// Every user-facing fallback error comes from `_locales/<lang>/messages.json`
+// through `chrome.i18n`, so the worker never shows a loose string.
+const t = (key) => chrome.i18n.getMessage(key) || key
+
 const AUTH_KEY = 'ttchop3_auth'
 const DOCUMENTS = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`
 
@@ -44,7 +48,7 @@ async function signIn(email, password) {
     },
   )
   const data = await res.json()
-  if (!res.ok) throw new Error(data.error?.message || 'No se pudo iniciar sesion')
+  if (!res.ok) throw new Error(data.error?.message || t('errorSignInFailed'))
   const auth = {
     idToken: data.idToken,
     refreshToken: data.refreshToken,
@@ -66,7 +70,7 @@ async function refreshIdToken(auth) {
     },
   )
   const data = await res.json()
-  if (!res.ok) throw new Error(data.error?.message || 'No se pudo refrescar la sesion')
+  if (!res.ok) throw new Error(data.error?.message || t('errorRefreshSession'))
   const updated = {
     idToken: data.id_token,
     refreshToken: data.refresh_token,
@@ -100,7 +104,7 @@ async function fetchChannels(auth) {
   const res = await fetch(`${DOCUMENTS}/users/${auth.uid}/channels?pageSize=100`, {
     headers: authHeaders(auth),
   })
-  if (!res.ok) throw await firestoreError(res, 'No se pudieron leer los canales')
+  if (!res.ok) throw await firestoreError(res, t('errorReadChannels'))
   const data = await res.json()
   return (data.documents || []).map(channelFromDocument)
 }
@@ -110,7 +114,7 @@ async function fetchProducts(auth, channelId) {
     `${DOCUMENTS}/users/${auth.uid}/channels/${channelId}/products?pageSize=300`,
     { headers: authHeaders(auth) },
   )
-  if (!res.ok) throw await firestoreError(res, 'No se pudieron leer los productos')
+  if (!res.ok) throw await firestoreError(res, t('errorReadProducts'))
   const data = await res.json()
   return data.documents || []
 }
@@ -129,7 +133,7 @@ function docIdOf(document) {
 // the channel refreshes the scraped fields and leaves `top`, `topOrder` and
 // `ideas` exactly as the user left them.
 async function saveProduct(auth, channelId, scraped) {
-  if (!channelId) throw new Error('Elige un canal')
+  if (!channelId) throw new Error(t('errorPickChannel'))
   const document = productDocument(scraped, { savedBy: auth.email })
   const patch = productImportPatch(scraped, { savedBy: auth.email })
   const existing = document.productId
@@ -147,7 +151,7 @@ async function saveProduct(auth, channelId, scraped) {
       `${DOCUMENTS}/users/${auth.uid}/channels/${channelId}/products/${id}?${mask}`,
       { method: 'PATCH', headers: authHeaders(auth), body: JSON.stringify({ fields: body }) },
     )
-    if (!res.ok) throw await firestoreError(res, 'No se pudo actualizar el producto')
+    if (!res.ok) throw await firestoreError(res, t('errorUpdateProduct'))
     return { product: { ...document, id }, replaced: true }
   }
   let id = productDocId(document)
@@ -170,7 +174,7 @@ async function saveProduct(auth, channelId, scraped) {
       },
     )
   }
-  if (!res.ok) throw await firestoreError(res, 'No se pudo guardar el producto')
+  if (!res.ok) throw await firestoreError(res, t('errorSaveProduct'))
   return { product: { ...document, id }, replaced: false }
 }
 

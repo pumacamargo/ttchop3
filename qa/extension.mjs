@@ -47,9 +47,11 @@ export async function verifyExtension() {
     return await response.json()
   })
   const context = await chromium.launchPersistentContext(profile, {
+    locale: 'en-US',
     channel: 'chromium',
     headless: true,
     args: [
+      '--lang=en',
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,
       '--no-sandbox',
@@ -65,9 +67,9 @@ export async function verifyExtension() {
     const popup = await context.newPage()
     await popup.goto(`chrome-extension://${extensionId}/popup.html`)
     await popup.locator('#loginView').waitFor()
-    await popup.getByLabel('Correo').fill(email)
-    await popup.getByLabel('Contraseña').fill(password)
-    await popup.getByRole('button', { name: 'Iniciar sesión' }).click()
+    await popup.getByLabel('Email').fill(email)
+    await popup.getByLabel('Password').fill(password)
+    await popup.getByRole('button', { name: 'Sign in' }).click()
     await popup.locator('#loggedInView').waitFor({ timeout: 20000 })
     assert.equal(await popup.locator('#sessionEmail').innerText(), email)
     const stored = await popup.evaluate(async () =>
@@ -76,7 +78,7 @@ export async function verifyExtension() {
     assert.equal(stored.includes(password), false, 'the password is never stored')
 
     // No channel yet: the extension must not offer an empty picker.
-    await popup.getByText('Todavía no tienes canales en ttchop3.').waitFor({ timeout: 20000 })
+    await popup.getByText("You don't have any channels in ttchop3 yet.").waitFor({ timeout: 20000 })
 
     const session = await popup.evaluate(async () => {
       const stored = await chrome.storage.local.get('ttchop3_auth')
@@ -101,7 +103,7 @@ export async function verifyExtension() {
     assert.equal(created.ok, true, 'QA channel created')
 
     // The channel list is read from the signed-in user, not from a fixed list.
-    await popup.getByRole('button', { name: 'Recargar canales' }).click()
+    await popup.getByRole('button', { name: 'Reload channels' }).click()
     await popup.locator('#channelList li').first().waitFor()
     assert.match(await popup.locator('#channelList li').first().innerText(), /QA extension channel/)
 
@@ -221,7 +223,7 @@ export async function verifyExtension() {
     await shop.close()
 
     // Signing out clears the stored session.
-    await popup.getByRole('button', { name: 'Cerrar sesión' }).click()
+    await popup.getByRole('button', { name: 'Sign out' }).click()
     await popup.locator('#loginView').waitFor()
     assert.equal(
       await popup.evaluate(async () =>

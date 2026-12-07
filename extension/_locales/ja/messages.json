@@ -1,0 +1,44 @@
+{
+  "extName": { "message": "TTChop3 — TikTok Shopの商品をインポート" },
+  "extDescription": {
+    "message": "選んだttchop3チャンネルにTikTok Shopの商品を保存します。トップ商品リストと動画アイデア付き。"
+  },
+  "popupHelp": {
+    "message": "ttchop3アカウントでログインしてください。商品ページで保存先のチャンネルを選びます。拡張機能はトークンを保存し、パスワードは保存しません。"
+  },
+  "emailLabel": { "message": "メール" },
+  "passwordLabel": { "message": "パスワード" },
+  "loginButton": { "message": "ログイン" },
+  "signedInAs": { "message": "ログイン中:" },
+  "channelsLabel": { "message": "あなたのチャンネル" },
+  "refreshButton": { "message": "チャンネルを再読み込み" },
+  "logoutButton": { "message": "ログアウト" },
+  "statusReadingChannels": { "message": "チャンネルを読み込み中…" },
+  "errorReadChannels": { "message": "チャンネルを読み込めませんでした。" },
+  "statusNoChannels": { "message": "ttchop3にまだチャンネルがありません。" },
+  "errorCredentialsRequired": { "message": "メールとパスワードを入力してください。" },
+  "statusSigningIn": { "message": "ログイン中…" },
+  "errorSignIn": { "message": "ログインできませんでした。" },
+  "statusSignedOut": { "message": "ログアウトしました。" },
+  "pickerTitle": { "message": "チャンネルに保存…" },
+  "cancelButton": { "message": "キャンセル" },
+  "saveButton": { "message": "商品を保存" },
+  "importButton": { "message": "+ TTChop3に保存" },
+  "errorScrape": { "message": "このページの商品を読み取れませんでした。" },
+  "errorNotSignedIn": { "message": "TTChop3拡張機能のアイコンからログインしてください。" },
+  "errorNoChannels": {
+    "message": "ttchop3にまだチャンネルがありません。先にウェブアプリで作成してください。"
+  },
+  "statusSaving": { "message": "保存中…" },
+  "toastSaved": { "message": "「$1」を$2に保存しました。" },
+  "toastUpdated": { "message": "「$1」を$2で更新しました。" },
+  "errorSaveProduct": { "message": "商品を保存できませんでした。" },
+  "errorExtensionUpdated": {
+    "message": "拡張機能が更新されました。このページを再読み込みしてもう一度お試しください。"
+  },
+  "errorSignInFailed": { "message": "ログインできませんでした" },
+  "errorRefreshSession": { "message": "セッションを更新できませんでした" },
+  "errorReadProducts": { "message": "商品を読み込めませんでした" },
+  "errorPickChannel": { "message": "チャンネルを選択してください" },
+  "errorUpdateProduct": { "message": "商品を更新できませんでした" }
+}

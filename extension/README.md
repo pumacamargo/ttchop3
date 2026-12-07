@@ -65,20 +65,31 @@ por campo. `firestore.rules` valida que cada escritura traiga el documento compl
 
 ## Archivos
 
-| Archivo                   | Rol                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| `manifest.json`           | Manifest V3: permisos, service worker de tipo módulo, content script                         |
-| `background.js`           | Service worker: sesión (login/refresh/logout), lista de canales, escritura del producto      |
-| `product-doc.js`          | Forma del documento y traducción a la API REST de Firestore (probado con `node --test`)      |
-| `content.js`              | Botón en la página del producto, lectura del producto, selector de canal, avisos             |
-| `content.css`             | Estilos del botón, del selector y de los avisos (`all: initial`, no hereda el CSS de TikTok) |
-| `popup.html` / `popup.js` | Inicio de sesión y lista de canales                                                          |
-| `firebase-config.js`      | Configuración web pública del proyecto `ttchop3`                                             |
+| Archivo                         | Rol                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `_locales/<lang>/messages.json` | Textos de la interfaz en inglés, español y japonés                                           |
+| `manifest.json`                 | Manifest V3: permisos, service worker de tipo módulo, content script                         |
+| `background.js`                 | Service worker: sesión (login/refresh/logout), lista de canales, escritura del producto      |
+| `product-doc.js`                | Forma del documento y traducción a la API REST de Firestore (probado con `node --test`)      |
+| `content.js`                    | Botón en la página del producto, lectura del producto, selector de canal, avisos             |
+| `content.css`                   | Estilos del botón, del selector y de los avisos (`all: initial`, no hereda el CSS de TikTok) |
+| `popup.html` / `popup.js`       | Inicio de sesión y lista de canales                                                          |
+| `firebase-config.js`            | Configuración web pública del proyecto `ttchop3`                                             |
 
 `firebase-config.js` lleva solo la **apiKey web**, que es pública por diseño (viaja también en el
 bundle de la webapp). Se regenera desde el `.env` del repo con `npm run extension:config`, que no
 imprime el valor. No se agrega ninguna otra credencial: ni cuenta de servicio, ni token de
 administrador, ni la contraseña del usuario.
+
+## Idiomas
+
+La extensión está en **inglés, español y japonés**, con el mecanismo estándar de Chrome: los
+textos viven en `_locales/en|es|ja/messages.json` y el `manifest.json` declara
+`"default_locale": "en"`. El popup y el botón de la página toman cada cadena de
+`chrome.i18n.getMessage(...)` (no hay textos sueltos en el JS) y **Chrome elige el idioma
+según el navegador**: no hay selector propio. `tests/extension-i18n.test.js` comprueba que
+los tres `messages.json` existen, que tienen exactamente las mismas claves y que ninguna
+clave usada por el código falta en algún idioma.
 
 ## Limitaciones conocidas
 

@@ -1,0 +1,44 @@
+{
+  "extName": { "message": "TTChop3 — Import a TikTok Shop product" },
+  "extDescription": {
+    "message": "Save a TikTok Shop product to the ttchop3 channel you pick, with its top products list and video ideas."
+  },
+  "popupHelp": {
+    "message": "Sign in with your ttchop3 account. On the product page you choose which channel it is saved to. The extension stores the token, never your password."
+  },
+  "emailLabel": { "message": "Email" },
+  "passwordLabel": { "message": "Password" },
+  "loginButton": { "message": "Sign in" },
+  "signedInAs": { "message": "Signed in as" },
+  "channelsLabel": { "message": "Your channels" },
+  "refreshButton": { "message": "Reload channels" },
+  "logoutButton": { "message": "Sign out" },
+  "statusReadingChannels": { "message": "Reading your channels…" },
+  "errorReadChannels": { "message": "Could not read your channels." },
+  "statusNoChannels": { "message": "You don't have any channels in ttchop3 yet." },
+  "errorCredentialsRequired": { "message": "Enter your email and password." },
+  "statusSigningIn": { "message": "Signing in…" },
+  "errorSignIn": { "message": "Could not sign in." },
+  "statusSignedOut": { "message": "Signed out." },
+  "pickerTitle": { "message": "Save to channel…" },
+  "cancelButton": { "message": "Cancel" },
+  "saveButton": { "message": "Save product" },
+  "importButton": { "message": "+ Save to TTChop3" },
+  "errorScrape": { "message": "Could not read the product on this page." },
+  "errorNotSignedIn": { "message": "Sign in from the TTChop3 extension icon." },
+  "errorNoChannels": {
+    "message": "You don't have any channels in ttchop3. Create one in the webapp first."
+  },
+  "statusSaving": { "message": "Saving…" },
+  "toastSaved": { "message": "\"$1\" saved to $2." },
+  "toastUpdated": { "message": "\"$1\" updated in $2." },
+  "errorSaveProduct": { "message": "Could not save the product." },
+  "errorExtensionUpdated": {
+    "message": "The extension was updated: reload this page and try again."
+  },
+  "errorSignInFailed": { "message": "Could not sign in" },
+  "errorRefreshSession": { "message": "Could not refresh the session" },
+  "errorReadProducts": { "message": "Could not read the products" },
+  "errorPickChannel": { "message": "Pick a channel" },
+  "errorUpdateProduct": { "message": "Could not update the product" }
+}

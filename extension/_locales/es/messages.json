@@ -1,0 +1,44 @@
+{
+  "extName": { "message": "TTChop3 — Importar producto de TikTok Shop" },
+  "extDescription": {
+    "message": "Guarda un producto de TikTok Shop en el canal de ttchop3 que elijas, con su lista de productos top e ideas de videos."
+  },
+  "popupHelp": {
+    "message": "Inicia sesión con tu cuenta de ttchop3. En la página del producto eliges a qué canal se guarda. La extensión guarda el token, nunca tu contraseña."
+  },
+  "emailLabel": { "message": "Correo" },
+  "passwordLabel": { "message": "Contraseña" },
+  "loginButton": { "message": "Iniciar sesión" },
+  "signedInAs": { "message": "Sesión iniciada como" },
+  "channelsLabel": { "message": "Tus canales" },
+  "refreshButton": { "message": "Recargar canales" },
+  "logoutButton": { "message": "Cerrar sesión" },
+  "statusReadingChannels": { "message": "Leyendo tus canales…" },
+  "errorReadChannels": { "message": "No se pudieron leer tus canales." },
+  "statusNoChannels": { "message": "Todavía no tienes canales en ttchop3." },
+  "errorCredentialsRequired": { "message": "Escribe tu correo y tu contraseña." },
+  "statusSigningIn": { "message": "Iniciando sesión…" },
+  "errorSignIn": { "message": "No se pudo iniciar sesión." },
+  "statusSignedOut": { "message": "Sesión cerrada." },
+  "pickerTitle": { "message": "Guardar en el canal…" },
+  "cancelButton": { "message": "Cancelar" },
+  "saveButton": { "message": "Guardar producto" },
+  "importButton": { "message": "+ Guardar en TTChop3" },
+  "errorScrape": { "message": "No se pudo leer el producto de esta página." },
+  "errorNotSignedIn": { "message": "Inicia sesión desde el icono de la extensión TTChop3." },
+  "errorNoChannels": {
+    "message": "Todavía no tienes canales en ttchop3. Crea uno en la webapp primero."
+  },
+  "statusSaving": { "message": "Guardando…" },
+  "toastSaved": { "message": "\"$1\" guardado en $2." },
+  "toastUpdated": { "message": "\"$1\" actualizado en $2." },
+  "errorSaveProduct": { "message": "No se pudo guardar el producto." },
+  "errorExtensionUpdated": {
+    "message": "La extensión se actualizó: recarga esta página e inténtalo de nuevo."
+  },
+  "errorSignInFailed": { "message": "No se pudo iniciar sesión" },
+  "errorRefreshSession": { "message": "No se pudo refrescar la sesión" },
+  "errorReadProducts": { "message": "No se pudieron leer los productos" },
+  "errorPickChannel": { "message": "Elige un canal" },
+  "errorUpdateProduct": { "message": "No se pudo actualizar el producto" }
+}
