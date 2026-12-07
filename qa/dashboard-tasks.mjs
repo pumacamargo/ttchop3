@@ -1,0 +1,295 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { chromium } from '@playwright/test'
+import { deleteAllChannels } from './session.mjs'
+
+const directory = process.env.QA_DASHBOARD_TASKS_DIR || '/root/.cache/ttchop3-dashboard-tasks'
+const base = process.env.QA_URL || 'https://ttchop3.web.app'
+const documents =
+  'https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents'
+
+// The dashboard `Tasks`: the top level, so it must gather the checklist of EVERY
+// channel, grouped by channel, and tick them from there against the same document
+// the channel screen writes. This runs in a real browser at 375x667: it creates the
+// two carousel tasks of Totocha and of Hamaca Azul through the channel screen,
+// opens the dashboard, proves Tasks sits above Analytics, ticks a task from the
+// dashboard and confirms it stayed ticked on the channel screen, then reads the
+// copy in the three languages. The screenshots it leaves behind are the evidence.
+//
+// Nothing here is generated, published or automated: only a disposable account
+// (deleted at the end of the CLI entry below) and its two disposable channels.
+
+// The two channels of the run, each with its two daily carousel tasks. Same names
+// as Arturo's real channels so the evidence reads like the real thing.
+export const channelPlan = [
+  {
+    name: 'Totocha',
+    tasks: [
+      ['Carrusel de la mañana', 'morning'],
+      ['Carrusel de la tarde', 'afternoon'],
+    ],
+  },
+  {
+    name: 'Hamaca Azul',
+    tasks: [
+      ['Carrusel de la mañana', 'morning'],
+      ['Carrusel de la tarde', 'afternoon'],
+    ],
+  },
+]
+
+export async function verifyDashboardTasks(page, channels) {
+  await mkdir(directory, { recursive: true })
+  const origin = new URL(page.url()).origin
+  const view = await page.context().newPage()
+  const errors = []
+  view.on('pageerror', (error) => errors.push(error.message))
+  view.on('dialog', (dialog) => dialog.accept())
+  await view.setViewportSize({ width: 375, height: 667 })
+  const group = (name) => view.locator('.task-group').filter({ hasText: name })
+  const entry = (name, title) => group(name).locator('.task-entry').filter({ hasText: title })
+  const toggle = (name, title) => entry(name, title).locator('.task-toggle')
+  async function addTask(channel, title, slot) {
+    await view.goto(`${origin}/channel/${channel.id}/tasks`)
+    await view.locator('section#tasks').waitFor()
+    if (!(await view.locator('.task-form:not(.task-edit)').count()))
+      await view.getByRole('button', { name: 'New task', exact: true }).click()
+    const form = view.locator('.task-form:not(.task-edit)')
+    await form.getByLabel('Task', { exact: true }).fill(title)
+    await form.getByLabel('When', { exact: true }).selectOption(slot)
+    const before = await view.locator('.task-entry').count()
+    await form.getByRole('button', { name: 'Save task', exact: true }).click()
+    await view.waitForFunction(
+      (expected) => document.querySelectorAll('.task-entry').length === expected,
+      before + 1,
+      { timeout: 20000 },
+    )
+    const alerts = await view.locator('main > [role="alert"]').allTextContents()
+    if (alerts.length) throw new Error(`Tasks save failed: ${alerts.join('; ')}`)
+  }
+  async function ticked(name, title, expected) {
+    await view.waitForFunction(
+      ([channelName, taskTitle, want]) => {
+        const group = [...document.querySelectorAll('.task-group')].find((element) =>
+          element.textContent.includes(channelName),
+        )
+        const row = [...(group?.querySelectorAll('.task-entry') ?? [])].find((element) =>
+          element.textContent.includes(taskTitle),
+        )
+        return row?.querySelector('.task-toggle')?.getAttribute('aria-pressed') === String(want)
+      },
+      [name, title, expected],
+      { timeout: 20000 },
+    )
+  }
+  async function checkLayout(where) {
+    const layout = await view.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      wide: [...document.querySelectorAll('#tasks button, #tasks input, #tasks select')].every(
+        (element) => {
+          const box = element.getBoundingClientRect()
+          return box.x >= 0 && box.right <= innerWidth + 1
+        },
+      ),
+      tall: [...document.querySelectorAll('#tasks .task-toggle')].every(
+        (element) => element.getBoundingClientRect().height >= 44,
+      ),
+      order:
+        document
+          .querySelector('#tasks')
+          .compareDocumentPosition(document.querySelector('#analytics')) & 4, // DOCUMENT_POSITION_FOLLOWING: analytics comes after tasks
+    }))
+    assert.equal(layout.overflow, false, `${where}: no horizontal overflow at 375px`)
+    assert.equal(layout.wide, true, `${where}: no task control is clipped`)
+    assert.equal(layout.tall, true, `${where}: every tick is a 44px touch target`)
+    assert.ok(layout.order, `${where}: the Tasks card is rendered above Analytics`)
+  }
+  try {
+    // Seed the two channels through their own Tasks screen (the app writes them).
+    for (const channel of channels)
+      for (const [title, slot] of channel.tasks) await addTask(channel, title, slot)
+
+    // The dashboard brings them together: one group per channel, all four rows.
+    await view.goto(`${origin}/`)
+    await view.locator('#tasks').waitFor()
+    assert.equal(
+      await view.locator('.task-group').count(),
+      channels.length,
+      'one group per channel',
+    )
+    for (const channel of channels) {
+      assert.ok(
+        (await group(channel.name).locator('.task-group-head').innerText()).includes(channel.name),
+        `${channel.name} heads its own group`,
+      )
+      assert.equal(
+        await group(channel.name).locator('.task-entry').count(),
+        2,
+        `${channel.name} shows its two tasks`,
+      )
+    }
+    assert.equal(await view.locator('.task-entry').count(), 4, 'four tasks across two channels')
+    await view.evaluate(() => window.scrollTo(0, 0))
+    await checkLayout('dashboard')
+    await view.screenshot({ path: `${directory}/dashboard-tasks-375x667.png` })
+
+    // Tick Totocha's morning carousel from the dashboard; it must read done there.
+    await toggle('Totocha', 'Carrusel de la mañana').click()
+    await ticked('Totocha', 'Carrusel de la mañana', true)
+    assert.ok(
+      await entry('Totocha', 'Carrusel de la mañana').evaluate((el) =>
+        el.classList.contains('is-done'),
+      ),
+      'the dashboard row is marked done',
+    )
+    const state = await entry('Totocha', 'Carrusel de la mañana').locator('.task-state').innerText()
+    assert.match(state, /^Done today · /)
+    await view.evaluate(() => window.scrollTo(0, 0))
+    await view.screenshot({ path: `${directory}/dashboard-tasks-done-375x667.png` })
+
+    // The same document, seen from the channel screen: the tick carried over.
+    await view.goto(`${origin}/channel/${channels[0].id}/tasks`)
+    await view.locator('section#tasks').waitFor()
+    await view.waitForFunction(
+      () =>
+        [...document.querySelectorAll('.task-entry')].some((element) =>
+          element.textContent.includes('Carrusel de la mañana'),
+        ),
+      null,
+      { timeout: 20000 },
+    )
+    assert.ok(
+      await view
+        .locator('.task-entry')
+        .filter({ hasText: 'Carrusel de la mañana' })
+        .first()
+        .evaluate((el) => el.classList.contains('is-done')),
+      'the tick from the dashboard shows on the channel screen',
+    )
+    // Untick from the channel and read it back on the dashboard: the reverse link.
+    await view
+      .locator('.task-entry')
+      .filter({ hasText: 'Carrusel de la mañana' })
+      .first()
+      .locator('.task-toggle')
+      .click()
+    await view.waitForFunction(
+      () =>
+        [...document.querySelectorAll('.task-entry')].every(
+          (element) =>
+            !element.textContent.includes('Carrusel de la mañana') ||
+            element.querySelector('.task-toggle')?.getAttribute('aria-pressed') === 'false',
+        ),
+      null,
+      { timeout: 20000 },
+    )
+    await view.goto(`${origin}/`)
+    await view.locator('#tasks').waitFor()
+    await ticked('Totocha', 'Carrusel de la mañana', false)
+
+    // The copy, not the user's titles, in the three languages.
+    const language = view.getByRole('combobox', { name: 'Language', exact: true })
+    for (const [code, heading] of [
+      ['es', 'Tareas'],
+      ['ja', 'タスク'],
+      ['en', 'Tasks'],
+    ]) {
+      await language.selectOption(code)
+      await view.waitForFunction(
+        (word) => document.querySelector('#tasks h2')?.textContent.includes(word),
+        heading,
+        { timeout: 10000 },
+      )
+      assert.equal(await view.locator('.task-group').count(), channels.length)
+    }
+
+    assert.deepEqual(errors, [], 'no page error while using the dashboard Tasks view')
+    console.log(
+      'PASS live dashboard tasks: 2 channels grouped, 4 tasks, Tasks above Analytics, tick from the dashboard visible on the channel screen and back, copy in en/es/ja, 375x667 without overflow',
+    )
+  } finally {
+    await view.close()
+  }
+}
+
+// `node qa/dashboard-tasks.mjs` runs the whole check on its own: it creates a
+// disposable account and two disposable channels, runs the view, then deletes
+// everything. Credentials stay in memory only.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const apiKey = readFileSync(
+    new URL('../extension/firebase-config.js', import.meta.url),
+    'utf8',
+  ).match(/apiKey: '([^']+)'/)?.[1]
+  if (!apiKey) throw new Error('extension/firebase-config.js has no apiKey')
+  const identityToolkit = (path) =>
+    `https://identitytoolkit.googleapis.com/v1/accounts:${path}?key=${apiKey}`
+  const email = `ttchop3-qa-${randomUUID()}@example.com`
+  const password = `Qa-${randomUUID()}!`
+  const account = await fetch(identityToolkit('signUp'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  }).then(async (response) => {
+    if (!response.ok) throw new Error(`Could not create the QA account (${response.status})`)
+    return await response.json()
+  })
+  const channels = channelPlan.map((channel) => ({
+    ...channel,
+    id: `qa-dash-${randomUUID().slice(0, 8)}`,
+  }))
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${account.idToken}`,
+  }
+  try {
+    await page.goto(base)
+    await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor()
+    await page.getByLabel('Email', { exact: true }).fill(email)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Dashboard navigation' }).waitFor()
+    for (const channel of channels) {
+      const created = await fetch(`${documents}/users/${account.localId}/channels/${channel.id}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          fields: {
+            name: { stringValue: channel.name },
+            platform: { stringValue: 'tiktok' },
+            identity: { mapValue: { fields: {} } },
+          },
+        }),
+      })
+      if (!created.ok) throw new Error(`Could not create the QA channel (${created.status})`)
+    }
+    await verifyDashboardTasks(page, channels)
+    assert.deepEqual(errors, [])
+  } finally {
+    try {
+      await deleteAllChannels(page)
+      await fetch(`${documents}/users/${account.localId}`, { method: 'DELETE', headers })
+      const publicHeaders = { 'Content-Type': 'application/json' }
+      const deleted = await fetch(identityToolkit('delete'), {
+        method: 'POST',
+        headers: publicHeaders,
+        body: JSON.stringify({ idToken: account.idToken }),
+      })
+      const gone = await fetch(identityToolkit('lookup'), {
+        method: 'POST',
+        headers: publicHeaders,
+        body: JSON.stringify({ idToken: account.idToken }),
+      }).then(async (response) => (response.ok ? !(await response.json()).users?.length : true))
+      assert.equal(deleted.ok && gone, true, 'the disposable account is gone')
+      console.log('PASS cleanup: disposable channels, tasks and Firebase Auth user deleted')
+    } finally {
+      await browser.close()
+    }
+  }
+}

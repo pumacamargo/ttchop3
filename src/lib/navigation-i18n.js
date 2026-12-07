@@ -17,7 +17,7 @@ export const navigationMessages = {
     productsHelp:
       'Channel products: saved by the TikTok Shop extension or added by hand. The top list and the video ideas live here.',
     tasksHelp:
-      'Every channel has its own checklist under Tasks. The combined dashboard list across channels is coming later.',
+      'Every channel keeps its own checklist under Tasks, and the dashboard gathers all of them, grouped by channel, so you can tick any task from the top level.',
   },
   es: {
     dashboard: 'Dashboard',
@@ -37,7 +37,7 @@ export const navigationMessages = {
     productsHelp:
       'Productos del canal: los guarda la extensión de TikTok Shop o se agregan a mano. Aquí viven la lista de top y las ideas de videos.',
     tasksHelp:
-      'Cada canal tiene su propia lista de tareas en Tareas. La lista conjunta del dashboard llegará después.',
+      'Cada canal tiene su propia lista de tareas en Tareas, y el dashboard las reúne todas, agrupadas por canal, para marcar cualquier tarea desde el nivel de arriba.',
   },
   ja: {
     dashboard: 'ダッシュボード',
@@ -56,6 +56,7 @@ export const navigationMessages = {
     channelHelp: 'チャンネルを選択し、ブランド、参考アカウント、投稿を管理します。',
     productsHelp:
       'チャンネルの商品です。TikTok Shopの拡張機能で保存するか、手動で追加します。トップ商品と動画アイデアはここにあります。',
-    tasksHelp: 'タスクはチャンネルごとにあります。ダッシュボードの統合リストは今後追加されます。',
+    tasksHelp:
+      '各チャンネルはタスクに自分のリストを持ち、ダッシュボードはそれらをチャンネルごとにまとめて表示するので、上の階層からどのタスクもチェックできます。',
   },
 }

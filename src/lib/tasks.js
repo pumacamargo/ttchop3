@@ -89,6 +89,14 @@ export function pendingCount(tasks = [], now = new Date()) {
   return tasks.filter((task) => !doneToday(task, now)).length
 }
 
+// The dashboard list: every channel with its own tasks, in the order the channels
+// were handed in. A channel with no tasks keeps its (empty) group, so the top
+// level always shows the same channels the user has. The tasks themselves are the
+// same documents the channel screen reads, so nothing is copied or re-shaped.
+export function groupTasks(channels = [], tasksByChannel = {}) {
+  return channels.map((channel) => ({ channel, tasks: tasksByChannel?.[channel.id] || [] }))
+}
+
 export const taskMessages = {
   en: {
     title: 'Tasks',
@@ -114,6 +122,10 @@ export const taskMessages = {
     lastDone: 'Last done',
     never: 'never',
     pendingToday: 'pending today',
+    dashboardHelp:
+      "Every channel's checklist in one place, grouped by channel. Tick a task here and it is ticked in its channel too; a daily task is pending again the next day.",
+    dashboardEmpty: 'No channels yet. Create a channel to start its checklist.',
+    groupEmpty: 'This channel has no tasks yet.',
   },
   es: {
     title: 'Tareas',
@@ -139,6 +151,10 @@ export const taskMessages = {
     lastDone: 'Última vez',
     never: 'nunca',
     pendingToday: 'pendientes hoy',
+    dashboardHelp:
+      'Las listas de todos tus canales en un solo lugar, agrupadas por canal. Marca una tarea aquí y queda marcada también en su canal; una tarea diaria vuelve a estar pendiente al día siguiente.',
+    dashboardEmpty: 'Todavía no hay canales. Crea un canal para empezar su lista.',
+    groupEmpty: 'Este canal todavía no tiene tareas.',
   },
   ja: {
     title: 'タスク',
@@ -164,5 +180,9 @@ export const taskMessages = {
     lastDone: '前回',
     never: 'なし',
     pendingToday: '今日の未完了',
+    dashboardHelp:
+      '全チャンネルのやることリストをチャンネルごとにまとめました。ここでチェックするとそのチャンネルでも完了になり、毎日のタスクは翌日また未完了に戻ります。',
+    dashboardEmpty: 'チャンネルがまだありません。チャンネルを作成してリストを始めましょう。',
+    groupEmpty: 'このチャンネルにはまだタスクがありません。',
   },
 }

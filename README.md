@@ -15,10 +15,12 @@ Sitio: https://ttchop3.web.app
   TikTok Shop, la lista de **productos top** (marcar, ordenar y rotar el foco) y las
   **ideas de videos** de cada producto. Ver `docs/products.md`. La extensión de Chrome
   del repo (`extension/`) importa el producto desde su página y elige el canal destino.
-- Tareas por canal: la sección `Tasks` (antes `SOON`) es una lista de pendientes que
-  Arturo marca a mano —título, cuándo toca (mañana / tarde / diaria) y el estado del día
-  con su fecha—. Una tarea diaria vuelve a estar pendiente al día siguiente. Ver
-  `docs/tasks.md`. No genera, edita ni publica nada.
+- Tareas: la sección `Tasks` (antes `SOON`) es una lista de pendientes que Arturo marca a
+  mano —título, cuándo toca (mañana / tarde / diaria) y el estado del día con su fecha—. Ya no
+  es un `SOON` en ningún nivel: funciona en el canal y, en el dashboard, reúne las listas de
+  todos los canales agrupadas por canal y **arriba de `Analytics`**, marcando contra la misma
+  fuente. Una tarea diaria vuelve a estar pendiente al día siguiente. Ver `docs/tasks.md`. No
+  genera, edita ni publica nada.
 - Inglés por defecto; selector persistente de español y japonés en toda la interfaz nueva.
 - No genera, descarga, edita ni publica media; solo registra metadatos y trabajo existente.
   No integra Kalodata ni llama servicios de generación. Los videos permanecen en el NAS.
@@ -55,10 +57,12 @@ npx playwright install chromium
 npm run test:live
 ```
 
-La sección de productos y la extensión tienen además su propia prueba en vivo, ejecutable
-sola: `node qa/products.mjs` (sección de productos a 375×667), `node qa/tasks.mjs` (sección de
-tareas a 375×667, incluida una tarea marcada como hecha) y `node qa/extension.mjs` (carga la
-extensión descomprimida en un Chromium real, entra por el popup y guarda un producto).
+La sección de productos, la de tareas y la extensión tienen además su propia prueba en vivo,
+ejecutable sola: `node qa/products.mjs` (sección de productos a 375×667), `node qa/tasks.mjs`
+(tareas del canal a 375×667, incluida una tarea marcada como hecha) y
+`node qa/dashboard-tasks.mjs` (tareas del dashboard agrupadas por canal, arriba de `Analytics`, a
+375×667) y `node qa/extension.mjs` (carga la extensión descomprimida en un Chromium real, entra
+por el popup y guarda un producto).
 
 `qa/live.mjs` mantiene contraseñas y tokens solo en memoria; no guarda sesiones ni traces.
 Las capturas de escritorio/móvil se escriben fuera del repo en `/root/.cache/ttchop3-*-qa.png`

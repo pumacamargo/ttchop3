@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   dayKey,
   doneToday,
+  groupTasks,
   mergeTask,
   pendingCount,
   slotOrder,
@@ -137,4 +138,54 @@ test('the tasks copy exists in three languages with the same keys', () => {
   assert.equal(taskMessages.es.morning, 'Mañana')
   assert.equal(taskMessages.es.afternoon, 'Tarde')
   assert.equal(taskMessages.es.daily, 'Diaria')
+})
+
+test('the dashboard groups every channel with its own tasks, empty channels included', () => {
+  const channels = [
+    { id: 'c1', name: 'Totocha' },
+    { id: 'c2', name: 'Hamaca Azul' },
+  ]
+  const tasks = { c1: [task({ id: 't1' }), task({ id: 't2' })] }
+  const groups = groupTasks(channels, tasks)
+  assert.deepEqual(
+    groups.map((group) => group.channel.id),
+    ['c1', 'c2'],
+    'the channels keep the order they were handed in',
+  )
+  assert.deepEqual(
+    groups.map((group) => group.tasks.map((item) => item.id)),
+    [['t1', 't2'], []],
+    'a channel with no tasks keeps an empty group',
+  )
+  assert.deepEqual(groupTasks([], {}), [])
+  assert.deepEqual(groupTasks(channels), [
+    { channel: channels[0], tasks: [] },
+    { channel: channels[1], tasks: [] },
+  ])
+})
+
+test('the dashboard copy exists in three languages with the same keys', () => {
+  for (const language of ['en', 'es', 'ja']) {
+    for (const key of ['dashboardHelp', 'dashboardEmpty', 'groupEmpty']) {
+      assert.equal(typeof taskMessages[language][key], 'string', `${language}.${key}`)
+      assert.ok(taskMessages[language][key].trim(), `${language}.${key} is not empty`)
+    }
+  }
+})
+
+test('the dashboard Tasks view sits above Analytics and reuses the channel row', () => {
+  const workspace = read('src/pages/Workspace.jsx')
+  // Position: the dashboard renders the Tasks card before the Analytics card.
+  assert.ok(workspace.includes('<TasksOverview'), 'the dashboard renders TasksOverview')
+  assert.ok(
+    workspace.indexOf('<TasksOverview') < workspace.indexOf('id="analytics"'),
+    'Tasks comes before Analytics in the dashboard body',
+  )
+  // The dashboard menu entry is real now, not a `soon` placeholder.
+  assert.ok(workspace.includes("['tasks', n.tasks],"), 'the dashboard Tasks entry is enabled')
+  assert.ok(!workspace.includes("['tasks', n.tasks, true]"), 'the Tasks entry is no longer soon')
+  assert.ok(!workspace.includes("section === 'tasks' && !channel"), 'Tasks is never a placeholder')
+  // Both screens paint the very same row component.
+  for (const file of ['src/components/TasksOverview.jsx', 'src/components/TasksSection.jsx'])
+    assert.ok(read(file).includes('TaskEntry'), `${file} reuses the shared TaskEntry`)
 })

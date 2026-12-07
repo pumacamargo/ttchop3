@@ -113,6 +113,20 @@
 .task-edit {
   margin: 0;
 }
+/* The dashboard list stacks one group per channel under its name. It reuses the
+ * same rows as the channel screen, only grouped, and stays one column on a
+ * phone so a 375px viewport never scrolls sideways. */
+.task-group + .task-group {
+  margin-top: 16px;
+}
+.task-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 @media (min-width: 900px) {
   .task-form {
     grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;

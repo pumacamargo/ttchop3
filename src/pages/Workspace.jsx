@@ -33,6 +33,7 @@ import { ScriptReferenceComparison } from '../components/ScriptReferenceComparis
 import { ReferenceFilter } from '../components/ReferenceFilter.jsx'
 import { ProductsSection } from '../components/ProductsSection.jsx'
 import { TasksSection } from '../components/TasksSection.jsx'
+import { TasksOverview } from '../components/TasksOverview.jsx'
 import { TopProductsStrip } from '../components/TopProductsStrip.jsx'
 import {
   addIdea,
@@ -44,7 +45,7 @@ import {
   setTop,
   updateIdea,
 } from '../lib/products.js'
-import { mergeTask, taskRecord, toggleDone } from '../lib/tasks.js'
+import { groupTasks, mergeTask, taskRecord, toggleDone } from '../lib/tasks.js'
 import {
   addBlacklistEntry,
   removeBlacklistEntry,
@@ -234,6 +235,10 @@ export default function Workspace({ user, lang, onLogout }) {
     [publications, setPublications] = useState([]),
     [products, setProducts] = useState([]),
     [tasks, setTasks] = useState([])
+  // The dashboard Tasks view is the top level: it shows every channel's list at
+  // once, keyed by channel id, then groups it with `groupTasks` below. The channel
+  // screens keep their own single `tasks` list, watched in the effect further down.
+  const [taskMap, setTaskMap] = useState({})
   // Visual-only toggles for the publication page. Persisted per publication in
   // localStorage; they never touch Firestore or the module state.
   const [enabledModules, setEnabledModules] = useState(() => readToggles(selected))
@@ -421,6 +426,27 @@ export default function Workspace({ user, lang, onLogout }) {
       d()
     }
   }, [user.uid, channel])
+  // At the dashboard level there is no single channel selected, so watch every
+  // channel's `tasks` sub-collection and keep them keyed by channel id. The effect
+  // keys off the channel id list (not the array identity) so a metadata-only
+  // channels snapshot does not tear down and rebuild every listener.
+  const channelIdList = channels.map((c) => c.id).join(',')
+  useEffect(() => {
+    setTaskMap({})
+    if (channel || !channelIdList) return
+    const stops = channelIdList
+      .split(',')
+      .map((id) =>
+        watch(
+          user.uid,
+          id,
+          'tasks',
+          (items) => setTaskMap((map) => ({ ...map, [id]: items })),
+          fail,
+        ),
+      )
+    return () => stops.forEach((stop) => stop())
+  }, [user.uid, channel, channelIdList])
   async function run(fn) {
     setBusy(true)
     setError('')
@@ -533,6 +559,11 @@ export default function Workspace({ user, lang, onLogout }) {
   async function toggleTask(task) {
     await run(() => save(user.uid, channel, 'tasks', task.id, toggleDone(task)))
   }
+  // The dashboard tick writes the very same channel task document the channel
+  // screen writes — same path, same record — so one view always reflects the other.
+  async function toggleDashboardTask(channelId, task) {
+    await run(() => save(user.uid, channelId, 'tasks', task.id, toggleDone(task)))
+  }
   async function removeTask(task) {
     await run(() => remove(user.uid, channel, 'tasks', task.id))
   }
@@ -576,9 +607,9 @@ export default function Workspace({ user, lang, onLogout }) {
     (selected && !project) ||
     route.invalid
   const identityEdit = channelEdit || (section === 'identity' && !selected ? currentChannel : null)
-  // `tasks` is a real channel screen now; it stays a placeholder at the dashboard
-  // level, where the combined list across channels is not defined yet.
-  const soon = !selected && (section === 'settings' || (section === 'tasks' && !channel))
+  // `tasks` is real at both levels now — the channel checklist and the dashboard
+  // list grouped by channel — so only `settings` is still a placeholder.
+  const soon = !selected && section === 'settings'
   // Each channel menu entry renders its own panel instead of stacking every card on
   // one page. `main` keeps the publications list; `references`, `products`, `tasks`
   // and `identity` open their own screen; `soon` shows the shared placeholder.
@@ -590,6 +621,9 @@ export default function Workspace({ user, lang, onLogout }) {
           ? section
           : 'main'
       : null
+  // What the dashboard Tasks view paints: a group per channel, each list read
+  // straight from the same documents the channel screen watches.
+  const taskGroups = groupTasks(channels, taskMap)
   const isActive = (target) =>
     !project &&
     (section === target ||
@@ -664,7 +698,7 @@ export default function Workspace({ user, lang, onLogout }) {
                   ]
                 : [
                     ['dashboard', n.dashboard],
-                    ['tasks', n.tasks, true],
+                    ['tasks', n.tasks],
                     ['analytics', n.analytics],
                     ['settings', n.settings, true],
                   ]
@@ -871,18 +905,18 @@ export default function Workspace({ user, lang, onLogout }) {
               </div>
               {!channels.length && <p>{t.empty}</p>}
             </section>
+            <TasksOverview
+              groups={taskGroups}
+              lang={lang}
+              busy={busy}
+              onToggle={toggleDashboardTask}
+            />
             <section id="analytics" className="card glass-card analytics-placeholder">
               <ChartNoAxesCombined size={32} />
               <h2>
                 {n.analytics} <span className="badge">{n.soon}</span>
               </h2>
               <p>{n.analyticsHelp}</p>
-            </section>
-            <section className="card glass-card">
-              <h2>
-                {n.tasks} <span className="badge">{n.soon}</span>
-              </h2>
-              <p>{n.tasksHelp}</p>
             </section>
           </>
         ) : (
