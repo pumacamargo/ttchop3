@@ -122,6 +122,7 @@ export const taskMessages = {
     lastDone: 'Last done',
     never: 'never',
     pendingToday: 'pending today',
+    of: 'of',
     dashboardHelp:
       "Every channel's checklist in one place, grouped by channel. Tick a task here and it is ticked in its channel too; a daily task is pending again the next day.",
     dashboardEmpty: 'No channels yet. Create a channel to start its checklist.',
@@ -151,6 +152,7 @@ export const taskMessages = {
     lastDone: 'Última vez',
     never: 'nunca',
     pendingToday: 'pendientes hoy',
+    of: 'de',
     dashboardHelp:
       'Las listas de todos tus canales en un solo lugar, agrupadas por canal. Marca una tarea aquí y queda marcada también en su canal; una tarea diaria vuelve a estar pendiente al día siguiente.',
     dashboardEmpty: 'Todavía no hay canales. Crea un canal para empezar su lista.',
@@ -180,6 +182,7 @@ export const taskMessages = {
     lastDone: '前回',
     never: 'なし',
     pendingToday: '今日の未完了',
+    of: '/',
     dashboardHelp:
       '全チャンネルのやることリストをチャンネルごとにまとめました。ここでチェックするとそのチャンネルでも完了になり、毎日のタスクは翌日また未完了に戻ります。',
     dashboardEmpty: 'チャンネルがまだありません。チャンネルを作成してリストを始めましょう。',

@@ -48,9 +48,13 @@ export async function verifyDashboardTasks(page, channels) {
   view.on('pageerror', (error) => errors.push(error.message))
   view.on('dialog', (dialog) => dialog.accept())
   await view.setViewportSize({ width: 375, height: 667 })
-  const group = (name) => view.locator('.task-group').filter({ hasText: name })
-  const entry = (name, title) => group(name).locator('.task-entry').filter({ hasText: title })
-  const toggle = (name, title) => entry(name, title).locator('.task-toggle')
+  // The dashboard is a flat compact list: each row carries its channel as a small
+  // prefix, so a row is found by its channel text and then by its title.
+  const row = (name, title) =>
+    view.locator('#tasks .task-compact-entry').filter({ hasText: name }).filter({ hasText: title })
+  const toggle = (name, title) => row(name, title).locator('.task-compact-toggle')
+  const heading = async () =>
+    (await view.locator('#tasks .task-compact-head').textContent()).replace(/\s+/g, ' ').trim()
   // How many of a channel's tasks the server already holds. The channel's own
   // listener paints a write the moment it is made locally; a full navigation right
   // after can tear the page down before Firestore flushes, so every seed confirms
@@ -109,13 +113,14 @@ export async function verifyDashboardTasks(page, channels) {
   async function ticked(name, title, expected) {
     await view.waitForFunction(
       ([channelName, taskTitle, want]) => {
-        const group = [...document.querySelectorAll('.task-group')].find((element) =>
-          element.textContent.includes(channelName),
+        const matches = [...document.querySelectorAll('#tasks .task-compact-entry')].find(
+          (element) =>
+            element.textContent.includes(channelName) && element.textContent.includes(taskTitle),
         )
-        const row = [...(group?.querySelectorAll('.task-entry') ?? [])].find((element) =>
-          element.textContent.includes(taskTitle),
+        return (
+          matches?.querySelector('.task-compact-toggle')?.getAttribute('aria-pressed') ===
+          String(want)
         )
-        return row?.querySelector('.task-toggle')?.getAttribute('aria-pressed') === String(want)
       },
       [name, title, expected],
       { timeout: 20000 },
@@ -130,8 +135,8 @@ export async function verifyDashboardTasks(page, channels) {
           return box.x >= 0 && box.right <= innerWidth + 1
         },
       ),
-      tall: [...document.querySelectorAll('#tasks .task-toggle')].every(
-        (element) => element.getBoundingClientRect().height >= 44,
+      dense: [...document.querySelectorAll('#tasks .task-compact-entry')].every(
+        (element) => element.getBoundingClientRect().height <= 30,
       ),
       order:
         document
@@ -140,7 +145,7 @@ export async function verifyDashboardTasks(page, channels) {
     }))
     assert.equal(layout.overflow, false, `${where}: no horizontal overflow at 375px`)
     assert.equal(layout.wide, true, `${where}: no task control is clipped`)
-    assert.equal(layout.tall, true, `${where}: every tick is a 44px touch target`)
+    assert.equal(layout.dense, true, `${where}: every compact row is one tight line (<=30px)`)
     assert.ok(layout.order, `${where}: the Tasks card is rendered above Analytics`)
   }
   try {
@@ -148,33 +153,33 @@ export async function verifyDashboardTasks(page, channels) {
     for (const channel of channels)
       for (const [title, slot] of channel.tasks) await addTask(channel, title, slot)
 
-    // The dashboard brings them together: one group per channel, all four rows.
+    // The dashboard brings them together as one compact flat list: four tight
+    // rows, each carrying its channel as a prefix, and no per-channel headings.
     await view.goto(`${origin}/`)
     await view.locator('#tasks').waitFor()
     // The per-channel task listeners paint a commit after the channels themselves,
-    // so wait for every row before asserting the grouping.
+    // so wait for every row before asserting the list.
     await view.waitForFunction(
-      (expected) => document.querySelectorAll('#tasks .task-entry').length === expected,
+      (expected) => document.querySelectorAll('#tasks .task-compact-entry').length === expected,
       channels.length * 2,
       { timeout: 20000 },
     )
     assert.equal(
-      await view.locator('.task-group').count(),
-      channels.length,
-      'one group per channel',
+      await view.locator('#tasks .task-compact-entry').count(),
+      4,
+      'four tasks across two channels',
     )
+    assert.equal(await view.locator('.task-group').count(), 0, 'no per-channel headings')
     for (const channel of channels) {
+      const rows = view.locator('#tasks .task-compact-entry').filter({ hasText: channel.name })
+      assert.equal(await rows.count(), 2, `${channel.name} shows its two tasks`)
       assert.ok(
-        (await group(channel.name).locator('.task-group-head').innerText()).includes(channel.name),
-        `${channel.name} heads its own group`,
-      )
-      assert.equal(
-        await group(channel.name).locator('.task-entry').count(),
-        2,
-        `${channel.name} shows its two tasks`,
+        (await rows.first().locator('.task-compact-channel').textContent()).includes(channel.name),
+        `${channel.name} rides on the row as a prefix`,
       )
     }
-    assert.equal(await view.locator('.task-entry').count(), 4, 'four tasks across two channels')
+    // The one-line heading carries the count of what is still pending, of the total.
+    assert.match(await heading(), /^Tasks · 4 of 4$/)
     await view.evaluate(() => window.scrollTo(0, 0))
     await checkLayout('dashboard')
     await view.screenshot({ path: `${directory}/dashboard-tasks-375x667.png` })
@@ -187,13 +192,13 @@ export async function verifyDashboardTasks(page, channels) {
     await toggle('Totocha', 'Carrusel de la mañana').click()
     await ticked('Totocha', 'Carrusel de la mañana', true)
     assert.ok(
-      await entry('Totocha', 'Carrusel de la mañana').evaluate((el) =>
+      await row('Totocha', 'Carrusel de la mañana').evaluate((el) =>
         el.classList.contains('is-done'),
       ),
       'the dashboard row is marked done',
     )
-    const state = await entry('Totocha', 'Carrusel de la mañana').locator('.task-state').innerText()
-    assert.match(state, /^Done today · /)
+    // Done and pending are both counted: three of the four are still pending.
+    assert.match(await heading(), /^Tasks · 3 of 4$/)
     // The tick must be on the server before the channel screen is opened.
     await waitServerState(channels[0].id, 'Carrusel de la mañana', (value) => value !== '')
     await view.evaluate(() => window.scrollTo(0, 0))
@@ -241,25 +246,27 @@ export async function verifyDashboardTasks(page, channels) {
     await view.locator('#tasks').waitFor()
     await ticked('Totocha', 'Carrusel de la mañana', false)
 
-    // The copy, not the user's titles, in the three languages.
+    // The copy, not the user's titles, in the three languages, including the
+    // compact count phrase (`of` / `de` / `/`).
     const language = view.getByRole('combobox', { name: 'Language', exact: true })
-    for (const [code, heading] of [
-      ['es', 'Tareas'],
-      ['ja', 'タスク'],
-      ['en', 'Tasks'],
+    for (const [code, word, count] of [
+      ['es', 'Tareas', /^Tareas · 4 de 4$/],
+      ['ja', 'タスク', /^タスク · 4 \/ 4$/],
+      ['en', 'Tasks', /^Tasks · 4 of 4$/],
     ]) {
       await language.selectOption(code)
       await view.waitForFunction(
-        (word) => document.querySelector('#tasks h2')?.textContent.includes(word),
-        heading,
+        (text) => document.querySelector('#tasks h2')?.textContent.includes(text),
+        word,
         { timeout: 10000 },
       )
-      assert.equal(await view.locator('.task-group').count(), channels.length)
+      assert.match(await heading(), count)
+      assert.equal(await view.locator('#tasks .task-compact-entry').count(), 4)
     }
 
     assert.deepEqual(errors, [], 'no page error while using the dashboard Tasks view')
     console.log(
-      'PASS live dashboard tasks: 2 channels grouped, 4 tasks, Tasks above Analytics, tick from the dashboard visible on the channel screen and back, copy in en/es/ja, 375x667 without overflow',
+      'PASS live dashboard tasks: a compact flat list of 4 tasks over 2 channels, Tasks above Analytics, tick from the dashboard visible on the channel screen and back, count copy in en/es/ja, 375x667 without overflow',
     )
   } finally {
     await view.close()

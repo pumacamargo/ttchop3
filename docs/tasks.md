@@ -2,9 +2,10 @@
 
 La sección `Tasks` dejó de ser un `SOON` **en los dos niveles**. En el **canal** es la lista de
 pendientes que Arturo marca a mano; en el **dashboard** (el nivel de arriba) es esa misma lista
-**reunida de todos los canales y agrupada por canal**. Cada tarea tiene un **título**, **cuándo
-toca** (mañana, tarde o diaria) y su **estado del día** con la fecha. Las tareas viven **en el
-canal**, no en una colección global; el dashboard solo las lee todas juntas.
+**reunida de todos los canales en una lista compacta**: un renglón por tarea, con el canal como
+prefijo. Cada tarea tiene un **título**, **cuándo toca** (mañana, tarde o diaria) y su **estado
+del día** con la fecha. Las tareas viven **en el canal**, no en una colección global; el dashboard
+solo las lee todas juntas.
 
 Esto es solo un checklist. Ninguna de las dos pantallas **genera carruseles, automatiza nada ni
 conecta ningún agente**: registrar una tarea no dispara ningún trabajo, y marcarla como hecha solo
@@ -15,7 +16,7 @@ escribe una fecha.
 | Dirección | Pantalla |
 | --- | --- |
 | `/channel/<id>/tasks` | Sección `Tasks` del canal |
-| `/tasks` | Sección `Tasks` del dashboard (todos los canales, agrupados) |
+| `/tasks` | Sección `Tasks` del dashboard (todos los canales, lista compacta) |
 
 El menú del canal lista `Tasks` y abre su propia pantalla, igual que `Reference accounts`,
 `Products` e `Identity`. El menú del dashboard lista `Tasks` **arriba de `Analytics`** y abre la
@@ -24,14 +25,21 @@ ancho y áreas tocables de 44 px.
 
 ## El nivel del dashboard
 
-- Muestra **una tarjeta por canal**, en el orden de los canales, con su nombre, su badge de
-  **pendientes hoy** y sus tareas.
+Es una **lista chiquita y densa**, pensada para no comerse la pantalla (pedido de Arturo,
+2026-12-06: «tiene que ser una lista muy minimalista y chiquita… siempre optimiza el espacio»).
+
+- **Un renglón por tarea** (~26 px): una casilla, el **canal como prefijo** en texto pequeño y el
+  título en una sola línea. Sin tarjetas, sin encabezados por canal, sin aire de sobra.
+- El **encabezado es una línea** con el conteo: `Tasks · 3 of 9` (pendientes de total), en en/es/ja.
+- **Hechas y pendientes conviven**: las hechas se quedan en su renglón, atenuadas y tachadas; las
+  pendientes normales. De un vistazo se ve qué falta, sin dar clic.
 - Es la **misma fuente**: lee y escribe `users/{uid}/channels/{cid}/tasks/{tid}` con el mismo
-  registro que la pantalla del canal. Marcar desde el dashboard se ve en el canal y viceversa.
-- Solo deja **marcar/desmarcar**. Crear, editar y borrar una tarea se quedan en el canal que la
-  posee, para que el nivel de arriba no tenga que elegir un canal destino.
-- Reusa la **misma fila** (`src/components/TaskEntry.jsx`) y la misma lógica (`src/lib/tasks.js`):
-  no se duplica nada entre las dos pantallas.
+  registro que la pantalla del canal. Marcar desde el dashboard se ve en el canal y viceversa. La
+  fila compacta la pinta el mismo `TaskEntry` (`compact`), con la misma lógica (`src/lib/tasks.js`).
+- Solo deja **marcar/desmarcar**. Crear, editar y borrar una tarea se quedan en el canal que la posee.
+- **Alto medido**: con **nueve** tareas sobre tres canales, el bloque completo mide **287 px** a
+  375×667 (menos de la mitad de la pantalla). Antes —la versión de `3e5a1f8`, una tarjeta por canal
+  con filas de 66–81 px— medía **932 px**.
 
 ## Forma del documento
 
@@ -80,9 +88,11 @@ En el **dashboard**:
 - **Marcar/desmarcar hecha** cualquier tarea de cualquier canal; la escritura es la misma que la
   del canal y se refleja en el instante en las dos pantallas.
 
-En ambas la lista se pinta por slot —mañana, tarde, diaria— y dentro de cada slot por fecha de
-creación, así que una tarea nueva cae al final de su grupo. El badge del encabezado cuenta las que
-siguen **pendientes hoy** (en el dashboard, el total de todos los canales).
+En el canal la lista se pinta por slot —mañana, tarde, diaria— y dentro de cada slot por fecha de
+creación, así que una tarea nueva cae al final de su grupo. En el dashboard la lista es plana:
+primero por canal (en el orden de los canales), y dentro de cada canal por slot y fecha de
+creación. El badge del canal cuenta las que siguen **pendientes hoy**; el encabezado del
+dashboard, `N of M` —pendientes sobre el total—.
 
 ## Las primeras tareas (pedido de Arturo, 2026-12-06)
 
@@ -118,15 +128,22 @@ texto) y deja leer, escribir y borrar solo a su propietario, igual que el resto 
   recarga, desmarca, edita título y cuándo, agrega y borra una tarea y lee el copy en en/es/ja.
   Deja las capturas en `/root/.cache/ttchop3-tasks/`.
 - `node qa/dashboard-tasks.mjs` — navegador real a 375×667: crea las tareas de dos canales por su
-  pantalla, abre el dashboard, comprueba que `Tasks` va **arriba de `Analytics`** y agrupa los dos
-  canales, marca una tarea desde el dashboard y la ve marcada en el canal (y al revés), y lee el
-  copy en en/es/ja. Deja las capturas en `/root/.cache/ttchop3-dashboard-tasks/`.
+  pantalla, abre el dashboard, comprueba que `Tasks` va **arriba de `Analytics`** y que es una
+  **lista compacta** (un renglón por tarea, el canal como prefijo, sin encabezados por canal),
+  marca una tarea desde el dashboard y la ve marcada en el canal (y al revés), y lee el copy —con
+  el conteo `of`/`de`/`/`— en en/es/ja. Deja las capturas en `/root/.cache/ttchop3-dashboard-tasks/`.
+- `node qa/tasks-compact.mjs` — navegador real a 375×667 con tres canales desechables y **nueve**
+  tareas: mide el alto del bloque `#tasks`, comprueba que cada renglón es una línea de ~26 px y
+  que no hay scroll horizontal, y deja la captura por defecto y la recortada del bloque. Es la
+  prueba del criterio de aceptación (bloque < ~330 px con nueve tareas).
 
 ## Decisiones de esta entrega
 
-- **Lista plana con pastilla de slot** en el canal, **agrupada por canal** en el dashboard: la fila
-  dice su cuándo sin depender de dónde está, y el nivel de arriba deja claro de qué canal es cada
-  tarea.
+- **Lista plana con pastilla de slot** en el canal, **lista plana densa** en el dashboard: en el
+  canal la fila dice su cuándo sin depender de dónde está; en el nivel de arriba cada renglón lleva
+  el canal como prefijo, para que quepa en el mínimo espacio sin encabezados por canal.
+- **El dashboard es a propósito chiquito** (~26 px por tarea): el espacio manda, así que se mide y
+  se mantiene bajo la mitad de una pantalla de 375×667 aun con nueve tareas.
 - **El dashboard solo marca/desmarca**: crear, editar y borrar se quedan en el canal, para que el
   nivel de arriba no tenga que elegir un canal destino ni dudar dónde escribe.
 - **Una sola fila compartida** (`TaskEntry`) y una sola lógica (`tasks.js`) entre las dos pantallas:

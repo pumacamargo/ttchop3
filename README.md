@@ -18,7 +18,8 @@ Sitio: https://ttchop3.web.app
 - Tareas: la sección `Tasks` (antes `SOON`) es una lista de pendientes que Arturo marca a
   mano —título, cuándo toca (mañana / tarde / diaria) y el estado del día con su fecha—. Ya no
   es un `SOON` en ningún nivel: funciona en el canal y, en el dashboard, reúne las listas de
-  todos los canales agrupadas por canal y **arriba de `Analytics`**, marcando contra la misma
+  todos los canales en una **lista compacta** —un renglón por tarea, el canal como prefijo, las
+  hechas tachadas y atenuadas— **arriba de `Analytics`**, marcando contra la misma
   fuente. Una tarea diaria vuelve a estar pendiente al día siguiente. Ver `docs/tasks.md`. No
   genera, edita ni publica nada.
 - Inglés por defecto; selector persistente de español y japonés en toda la interfaz nueva.
@@ -60,8 +61,9 @@ npm run test:live
 La sección de productos, la de tareas y la extensión tienen además su propia prueba en vivo,
 ejecutable sola: `node qa/products.mjs` (sección de productos a 375×667), `node qa/tasks.mjs`
 (tareas del canal a 375×667, incluida una tarea marcada como hecha) y
-`node qa/dashboard-tasks.mjs` (tareas del dashboard agrupadas por canal, arriba de `Analytics`, a
-375×667) y `node qa/extension.mjs` (carga la extensión descomprimida en un Chromium real, entra
+`node qa/dashboard-tasks.mjs` (tareas del dashboard como lista compacta, arriba de `Analytics`, a
+375×667), `node qa/tasks-compact.mjs` (mide el alto del bloque a 375×667 con nueve tareas) y
+`node qa/extension.mjs` (carga la extensión descomprimida en un Chromium real, entra
 por el popup y guarda un producto).
 
 `qa/live.mjs` mantiene contraseñas y tokens solo en memoria; no guarda sesiones ni traces.

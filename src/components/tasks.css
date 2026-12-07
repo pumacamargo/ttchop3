@@ -113,19 +113,96 @@
 .task-edit {
   margin: 0;
 }
-/* The dashboard list stacks one group per channel under its name. It reuses the
- * same rows as the channel screen, only grouped, and stays one column on a
- * phone so a 375px viewport never scrolls sideways. */
-.task-group + .task-group {
-  margin-top: 16px;
+/* The dashboard `Tasks` is the compact one: a cross-channel list that must not eat
+ * the screen. It trades the channel screen's tall cards for one tight line per
+ * task — a small box, the channel as a prefix and the title on a single clipped
+ * line — and a one-line heading carrying the count. Nine tasks stay a small slice
+ * of a 375x667 phone. The channel screen keeps the roomy `.task-*` rows above. */
+.task-compact {
+  padding: 10px 12px 12px;
 }
-.task-group-head {
+.task-compact-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.task-compact-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.task-compact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* One line per task. The rule between rows is the only separator: no borders, no
+ * cards, no vertical air beyond the row itself. */
+.task-compact-entry + .task-compact-entry {
+  border-top: 1px solid var(--border);
+}
+.task-compact-toggle {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 14px 0 0;
-  font-size: 14px;
-  overflow-wrap: anywhere;
+  gap: 6px;
+  width: 100%;
+  min-height: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  justify-content: flex-start;
+  color: inherit;
+}
+.task-compact-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: transparent;
+}
+.task-compact-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+.task-compact-entry.is-done .task-compact-mark {
+  color: var(--accent);
+}
+/* The channel, small and quiet, ahead of the title. It clips rather than wrap so
+ * every task really is one line. */
+.task-compact-channel {
+  flex: 0 0 auto;
+  max-width: 38%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  opacity: 0.85;
+}
+.task-compact-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+/* Done: dimmed and struck through, so what is still pending reads at a glance. */
+.task-compact-entry.is-done {
+  opacity: 0.7;
+}
+.task-compact-entry.is-done .task-compact-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
 }
 @media (min-width: 900px) {
   .task-form {

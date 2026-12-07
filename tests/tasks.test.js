@@ -189,3 +189,30 @@ test('the dashboard Tasks view sits above Analytics and reuses the channel row',
   for (const file of ['src/components/TasksOverview.jsx', 'src/components/TasksSection.jsx'])
     assert.ok(read(file).includes('TaskEntry'), `${file} reuses the shared TaskEntry`)
 })
+
+test('the dashboard Tasks is a compact one-line-per-task list', () => {
+  const overview = read('src/components/TasksOverview.jsx')
+  const entry = read('src/components/TaskEntry.jsx')
+  const css = read('src/components/tasks.css')
+  // Flat and dense: one line per task, no per-channel headings, no cards. The
+  // channel rides on the row as a small prefix instead of owning a header.
+  assert.ok(overview.includes('task-compact-list'), 'the dashboard paints the compact list')
+  assert.ok(overview.includes('compact'), 'it asks the shared row for the compact shape')
+  assert.ok(!overview.includes('task-group'), 'no per-channel headings in the compact block')
+  assert.ok(
+    overview.includes('channelName={channel.name}'),
+    'the channel is passed as a prefix on the row',
+  )
+  assert.ok(entry.includes('task-compact-channel'), 'the compact row paints the channel prefix')
+  // The one-line heading carries the count as `pending of total`.
+  assert.ok(overview.includes('text.of'), 'the heading reads the `of` copy')
+  for (const language of ['en', 'es', 'ja']) {
+    assert.equal(typeof taskMessages[language].of, 'string', `${language}.of`)
+    assert.ok(taskMessages[language].of.trim(), `${language}.of is not empty`)
+  }
+  // The row is small on purpose: ~26px per line, one clipped line, never wrapping.
+  assert.match(css, /\.task-compact-toggle\s*\{[^}]*height:\s*26px/s)
+  assert.match(css, /\.task-compact-title\s*\{[^}]*white-space:\s*nowrap/s)
+  // Done rows stay where they are and only dim, never vanish.
+  assert.match(css, /\.task-compact-entry\.is-done \.task-compact-title\s*\{[^}]*line-through/s)
+})

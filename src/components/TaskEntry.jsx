@@ -2,19 +2,55 @@ import { useState } from 'react'
 import { Check, Circle } from 'lucide-react'
 import { doneToday, taskMessages, taskSlots, taskTitleLimit } from '../lib/tasks.js'
 
-// One task row, shared by the channel checklist and the dashboard list. It always
-// paints the tick (the control that matters here), the title, the slot and the day
-// state read from `doneToday`; the edit and delete controls only appear when the
-// screen owns those writes, so the dashboard reuses the very same row and just
-// omits them. Every write is delegated to the parent, which holds the Firestore
-// save — this component never touches the database itself.
-export function TaskEntry({ task, lang, busy, onToggle, onUpdate, onRemove }) {
+// One task row. The channel `Tasks` screen paints the full row — the tick, the
+// title, the slot and the day state — and adds the edit/delete controls when the
+// screen owns those writes. The dashboard asks for `compact`: the same document
+// (and the same `onToggle` write) drawn as one tight line, with the channel name as
+// a small prefix and the whole line as the tap target, so a cross-channel list of
+// nine tasks stays a few rows tall instead of a stack of cards. Every write is
+// delegated to the parent, which holds the Firestore save — this component never
+// touches the database itself.
+export function TaskEntry({
+  task,
+  lang,
+  busy,
+  onToggle,
+  onUpdate,
+  onRemove,
+  compact,
+  channelName,
+}) {
   const text = taskMessages[lang]
   const [editing, setEditing] = useState(false)
   const now = new Date()
   const done = doneToday(task, now)
   const canEdit = typeof onUpdate === 'function'
   const canRemove = typeof onRemove === 'function'
+
+  // The dashboard row: one line, checkbox + channel prefix + title. The button
+  // spans the whole line (a wide tap target) while the visible mark stays tiny, so
+  // the block reads as a dense list and not as a form.
+  if (compact) {
+    return (
+      <li className={`task-compact-entry ${done ? 'is-done' : ''}`}>
+        <button
+          type="button"
+          className="task-compact-toggle"
+          aria-pressed={done}
+          aria-label={`${done ? text.markPending : text.markDone}: ${task.title}`}
+          disabled={busy}
+          onClick={() => onToggle(task)}
+        >
+          <span className="task-compact-mark" aria-hidden="true">
+            {done ? <Check size={13} /> : <Circle size={13} />}
+          </span>
+          {channelName ? <span className="task-compact-channel">{channelName}</span> : null}
+          <span className="task-compact-title">{task.title}</span>
+        </button>
+      </li>
+    )
+  }
+
   return (
     <li className={`task-entry ${done ? 'is-done' : ''}`}>
       <button
