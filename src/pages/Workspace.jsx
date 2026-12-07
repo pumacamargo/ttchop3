@@ -54,6 +54,7 @@ import {
   avatarSource,
   thumbnailFromFile,
   thumbnailFromUrl,
+  thumbnailPath,
   thumbnailContentType,
 } from '../lib/thumbnail.js'
 import { MediaGallery } from '../components/MediaGallery.jsx'
@@ -355,20 +356,26 @@ export default function Workspace({ user, lang, onLogout }) {
     for (const item of channels) {
       const logo = item.identity?.assets?.logo
       if (logo?.status !== 'ready' || !logo.downloadUrl || logo.thumbUrl) continue
-      if (!logo.thumbStoragePath || thumbnailsHealed.current.has(item.id)) continue
+      // Older assets predate `thumbStoragePath`; derive the sibling path from the
+      // original object path they already carry.
+      const path = logo.thumbStoragePath || thumbnailPath(logo.storagePath)
+      if (!path || path === logo.storagePath || thumbnailsHealed.current.has(item.id)) continue
       thumbnailsHealed.current.add(item.id)
       ;(async () => {
         try {
           const blob = await thumbnailFromUrl(logo.downloadUrl)
           if (!blob) throw new Error('thumbnail')
           const { downloadUrl } = await uploadIdentityImage(
-            { storagePath: logo.thumbStoragePath, contentType: thumbnailContentType },
+            { storagePath: path, contentType: thumbnailContentType },
             blob,
           )
           await save(user.uid, null, null, item.id, {
             ...item,
             identity: {
-              assets: { ...item.identity.assets, logo: { ...logo, thumbUrl: downloadUrl } },
+              assets: {
+                ...item.identity.assets,
+                logo: { ...logo, thumbStoragePath: path, thumbUrl: downloadUrl },
+              },
             },
           })
         } catch {
