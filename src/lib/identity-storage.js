@@ -6,6 +6,9 @@ export const identityStorageEnabled =
   import.meta.env.VITE_FIREBASE_STORAGE_ENABLED === 'true' &&
   Boolean(firebaseApp.options.storageBucket)
 
+// Generic alias: module 4 uploads the breakdown HTML through the same opt-in gate.
+export const storageEnabled = identityStorageEnabled
+
 // Reads an object back with the owner's credentials (the public download URL is
 // cross-origin blocked for fetch), used to build a thumbnail for logos stored
 // before thumbnails existed.
@@ -14,7 +17,9 @@ export function downloadIdentityBlob(storagePath) {
   return getBlob(ref(storage, storagePath))
 }
 
-export function uploadIdentityImage(asset, file) {
+// Uploads resumable with a 30s cap. Used for identity images and, now, the module 4
+// breakdown HTML (contentType comes from the asset, so any allowed type works).
+export function uploadStorageAsset(asset, file) {
   return new Promise((resolve, reject) => {
     const storage = getStorage(firebaseApp)
     storage.maxOperationRetryTime = 15000
@@ -39,3 +44,6 @@ export function uploadIdentityImage(asset, file) {
     )
   })
 }
+
+// Backward-compatible name: the identity form still imports it.
+export const uploadIdentityImage = uploadStorageAsset

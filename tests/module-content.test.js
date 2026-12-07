@@ -238,3 +238,36 @@ test('carousel slide labels are localized in the three languages', () => {
   assert.ok(moduleSummary(4, project, 'es').text[0].includes('Original:'))
   assert.ok(moduleSummary(4, project, 'ja').text[0].includes('原文:'))
 })
+
+// The breakdown HTML (uploaded or pasted) is surfaced by module 4 so ModuleSection can
+// paint a visible link next to the shots strip. Without it the summary exposes nothing.
+test('module 4 exposes the breakdown HTML link for the standard view', () => {
+  const project = withData(4, {
+    shots: [{ number: 1, frames: ['https://storage.example.com/f1.mp4'] }],
+    html: {
+      url: 'https://storage.example.com/desmenuzado.html',
+      name: 'desmenuzado.html',
+      size: 1234,
+    },
+  })
+  project.modules['3'] = { status: 'complete', data: { type: 'video' } }
+  const summary = moduleSummary(4, project)
+  assert.deepEqual(summary.html, {
+    url: 'https://storage.example.com/desmenuzado.html',
+    name: 'desmenuzado.html',
+    size: 1234,
+  })
+  assert.ok(summary.media.length > 0, 'the shots strip is still there')
+
+  // A carousel breakdown carries the same link.
+  const carousel = withData(4, {
+    carousel: carouselFixture(),
+    html: { url: 'https://storage.example.com/carrusel.html', name: '', size: 0 },
+  })
+  carousel.modules['3'] = { status: 'complete', data: { type: 'carousel' } }
+  assert.equal(moduleSummary(4, carousel).html.url, 'https://storage.example.com/carrusel.html')
+
+  // No HTML recorded: nothing to paint (no empty holes).
+  const bare = withData(4, { shots: [{ number: 1, frames: ['https://x.test/f.png'] }] })
+  assert.equal(moduleSummary(4, bare).html, null)
+})

@@ -171,3 +171,91 @@
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   }
 }
+/* Module 4 keeps the shots strip and the breakdown-HTML link together. On mobile the
+ * link stacks under the strip; from 640px it sits beside it. No empty holes: the
+ * link only renders when the module actually stores an HTML URL. */
+.module-media-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.module-html-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-input, #1b1b20);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.module-html-link:hover,
+.module-html-link:focus-visible {
+  border-color: var(--accent, #6ea8fe);
+}
+@media (min-width: 640px) {
+  .module-media-row {
+    flex-direction: row;
+    align-items: center;
+  }
+  .module-media-row .module-media-strip {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .module-media-row .module-html-link {
+    flex: 0 0 auto;
+  }
+}
+/* Module 4 HTML attachment widget inside the advanced editor. */
+.module-html-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.module-html-field legend {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.module-html-help {
+  color: var(--muted);
+}
+.module-html-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.module-html-current a {
+  overflow-wrap: anywhere;
+}
+.module-html-size {
+  font-size: 11px;
+  color: var(--muted);
+}
+.module-html-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.module-html-link-row label {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.module-html-error {
+  color: #ff8f8f;
+}

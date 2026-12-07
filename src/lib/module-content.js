@@ -4,6 +4,7 @@
 // shape it for the compact default list. They never mutate the project, never
 // call the network, and never read notes/paths that are not media URLs.
 import { isMediaFile } from './media.js'
+import { breakdownHtml } from './module-html.js'
 
 const extensions = {
   video: ['mp4', 'webm', 'mov', 'm4v', 'mkv', 'avi', 'ogv'],
@@ -150,6 +151,8 @@ export function moduleSummary(n, project, lang = 'en') {
   if (n === 4) {
     const carousel = data.carousel
     const mediaType = text(project?.modules?.['3']?.data?.type)
+    // The breakdown HTML rides along with both shapes (carousel and video).
+    const html = breakdownHtml(project)
     // Carrusel cuando el módulo 3 lo declara, o cuando existe el análisis y el tipo
     // no es video/otro (publicaciones antiguas sin tipo). La forma video manda cuando
     // el tipo es video/otro, aunque quede un análisis carrusel oculto de un cambio previo.
@@ -180,6 +183,7 @@ export function moduleSummary(n, project, lang = 'en') {
           ['arcClosing', text(arc.closing)],
         ]),
         text: slides.map((slide) => carouselSlideLine(slide, t)).filter(Boolean),
+        html,
       }
     }
     const shots = Array.isArray(data.shots) ? data.shots : []
@@ -196,6 +200,7 @@ export function moduleSummary(n, project, lang = 'en') {
         ),
       ),
       text: [text(data.transcription) || linesText(data)].filter(Boolean),
+      html,
     }
   }
   if (n === 5) return { media: collectMedia({ recordings: data.recordings }) }
@@ -258,6 +263,7 @@ export const moduleViewMessages = {
     arcClosing: 'Closing',
     original: 'Original',
     translation: 'Translation',
+    breakdownHtml: 'View breakdown',
   },
   es: {
     advanced: 'Avanzado',
@@ -280,6 +286,7 @@ export const moduleViewMessages = {
     arcClosing: 'Cierre',
     original: 'Original',
     translation: 'Traducción',
+    breakdownHtml: 'Ver el desmenuzado',
   },
   ja: {
     advanced: '詳細',
@@ -302,5 +309,6 @@ export const moduleViewMessages = {
     arcClosing: '締め',
     original: '原文',
     translation: '翻訳',
+    breakdownHtml: '分析を見る',
   },
 }

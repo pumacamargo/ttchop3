@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { ChannelIdentityForm } from '../components/ChannelIdentityForm.jsx'
 import { ReferenceClosenessField } from '../components/ReferenceClosenessField.jsx'
+import { ModuleHtmlField } from '../components/ModuleHtmlField.jsx'
 import { ImageGenerationInputs } from '../components/ImageGenerationInputs.jsx'
 import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
@@ -1045,6 +1046,7 @@ export default function Workspace({ user, lang, onLogout }) {
                         key={`${project.id}-${n}-${editorVersion}`}
                         {...{ project, module: n, lang, busy }}
                         channel={currentChannel}
+                        uid={user.uid}
                         onSave={async (data, status, meta, revision) => {
                           await run(async () => {
                             const next = await actions.updateModule(
@@ -1175,7 +1177,7 @@ export default function Workspace({ user, lang, onLogout }) {
     </div>
   )
 }
-function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
+function ModuleEditor({ project, channel, uid, module, lang, busy, onSave }) {
   const t = workspaceMessages[lang],
     index = { en: 1, es: 2, ja: 3 }[lang]
   const editorFields = fieldsForModule(module, project.modules?.[3]?.data?.type)
@@ -1272,6 +1274,22 @@ function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
           onChange={(value) => setData({ ...data, videoModel: value })}
           lang={lang}
           scope="content"
+        />
+      )}
+      {module === 4 && (
+        <ModuleHtmlField
+          project={project}
+          channel={channel}
+          uid={uid}
+          lang={lang}
+          data={data}
+          busy={busy}
+          onChange={(html) => {
+            const next = { ...data }
+            if (html) next.html = html
+            else delete next.html
+            setData(next)
+          }}
         />
       )}
       {editorFields.map((field) => {

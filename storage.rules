@@ -7,11 +7,14 @@ service firebase.storage {
       allow read: if request.auth != null && request.auth.uid == uid;
 
       // Subir y reemplazar: ademas de ser tuyo, limite de tamaño y de tipo.
+      // `text/html` lo necesita el modulo 4 (Desmenuzar) para guardar el HTML del
+      // desmenuzado; sigue siendo solo tu carpeta y con el mismo limite de tamaño.
       allow create, update: if request.auth != null
                             && request.auth.uid == uid
                             && request.resource.size < 200 * 1024 * 1024
                             && (request.resource.contentType.matches('image/.*')
-                                || request.resource.contentType.matches('video/.*'));
+                                || request.resource.contentType.matches('video/.*')
+                                || request.resource.contentType == 'text/html');
 
       // Borrar: solo que sea tuyo. OJO: al borrar, request.resource es null,
       // asi que las comprobaciones de tamaño y tipo NO pueden ir aqui.
