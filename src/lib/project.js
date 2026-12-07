@@ -38,8 +38,9 @@ export function duplicatePublication(source, suffix = 'copy', now = new Date().t
     metrics: [],
     costs: [],
   })
+  if (!copy.modules) copy.modules = {}
   for (const n of ['16', '17']) copy.modules[n] = { status: 'pending', data: {} }
-  if (copy.modules['3'].data.name) copy.modules['3'].data.name = copy.name
+  if (copy.modules['3']?.data?.name) copy.modules['3'].data.name = copy.name
   return copy
 }
 const present = (value) =>
@@ -65,7 +66,7 @@ function hasOutput(n, data, project) {
   if (n === 2)
     return present(data.path) || (Array.isArray(data.files) && data.files.some(isMediaFile))
   if (n === 4) {
-    if (project.modules['3']?.data.type === 'carousel')
+    if (project.modules?.['3']?.data?.type === 'carousel')
       return (
         Array.isArray(data.carousel?.slides) &&
         data.carousel.slides.some((slide) => present(slide?.text?.original))
@@ -92,8 +93,8 @@ function hasOutput(n, data, project) {
   return present(data[keys[n]])
 }
 export function missingInputs(project, n) {
-  const d = (i) => project.modules[String(i)]?.data || {}
-  if (project.modules[String(n)]?.status === 'skipped' && hasOutput(n, d(n), project)) return []
+  const d = (i) => project.modules?.[String(i)]?.data || {}
+  if (project.modules?.[String(n)]?.status === 'skipped' && hasOutput(n, d(n), project)) return []
   const reference =
     hasOutput(2, d(2), project) || present(d(3).reference) || hasOutput(1, d(1), project)
   const script = hasOutput(8, d(8), project) || present(d(3).script)
@@ -122,7 +123,7 @@ export function missingInputs(project, n) {
     14: [[present(d(13).path), 'finalMedia']],
     15: [
       [present(d(15).title), 'title'],
-      ...(project.modules['3']?.data.type === 'video'
+      ...(project.modules?.['3']?.data?.type === 'video'
         ? []
         : [[present(d(15).description), 'description']]),
     ],
@@ -143,6 +144,7 @@ export function moduleAction(project, n, data, status = 'pending') {
   if (n === 3 && 'referenceClosenessPercent' in data)
     referenceCloseness(data.referenceClosenessPercent)
   const next = structuredClone(project)
+  if (!next.modules) next.modules = {}
   // Legacy documents may predate the newest module; add empty placeholders for any
   // missing key so an edit upgrades the record instead of failing validation.
   for (let i = 1; i <= 17; i += 1) {

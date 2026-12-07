@@ -54,6 +54,7 @@ import { MediaGallery } from '../components/MediaGallery.jsx'
 import { ModuleSection } from '../components/ModuleSection.jsx'
 import { readToggles, writeToggles, toggleModule } from '../lib/module-toggles.js'
 import { publicationMedia } from '../lib/media.js'
+import { publicationBadge, publicationProgress } from '../lib/publication-grid.js'
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
 import { messages } from '../lib/i18n.js'
@@ -657,7 +658,7 @@ export default function Workspace({ user, lang, onLogout }) {
                           {requiredModules.includes(n)
                             ? { en: 'Required', es: 'Obligatorio', ja: '必須' }[lang]
                             : { en: 'Optional', es: 'Opcional', ja: '任意' }[lang]}
-                          {` · ${t[project.modules[n]?.status] || t.pending}`}
+                          {` · ${t[project.modules?.[n]?.status] || t.pending}`}
                         </small>
                         {i >= 8 && <span className="badge side-panel-badge">{ui.metadata}</span>}
                         {missing.length > 0 && (
@@ -967,9 +968,7 @@ export default function Workspace({ user, lang, onLogout }) {
                           />
                         ) : null}
                         <CirclePlay className="cover-placeholder" size={46} strokeWidth={1} />
-                        <span className="badge cover-badge">
-                          {item.modules['3'].data.type || 'MEDIA'}
-                        </span>
+                        <span className="badge cover-badge">{publicationBadge(item)}</span>
                         <span className="open-project">
                           <ArrowUpRight size={18} />
                         </span>
@@ -981,15 +980,10 @@ export default function Workspace({ user, lang, onLogout }) {
                         </small>
                         <h3>{item.name}</h3>
                         <div className="progress-track">
-                          <span
-                            style={{
-                              width: `${(Object.values(item.modules).filter((m) => m.status !== 'pending').length / 17) * 100}%`,
-                            }}
-                          />
+                          <span style={{ width: `${publicationProgress(item).percent}%` }} />
                         </div>
                         <small>
-                          {Object.values(item.modules).filter((m) => m.status !== 'pending').length}{' '}
-                          / 17
+                          {publicationProgress(item).complete} / {publicationProgress(item).total}
                         </small>
                       </div>
                     </button>
@@ -1061,10 +1055,10 @@ export default function Workspace({ user, lang, onLogout }) {
 function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
   const t = workspaceMessages[lang],
     index = { en: 1, es: 2, ja: 3 }[lang]
-  const editorFields = fieldsForModule(module, project.modules[3]?.data.type)
-  const [data, setData] = useState(project.modules[module]?.data || {})
+  const editorFields = fieldsForModule(module, project.modules?.[3]?.data?.type)
+  const [data, setData] = useState(project.modules?.[module]?.data || {})
   const [baseRevision] = useState(project.updatedAt)
-  const [status, setStatus] = useState(project.modules[module]?.status || 'pending')
+  const [status, setStatus] = useState(project.modules?.[module]?.status || 'pending')
   const [jsonError, setJsonError] = useState(false)
   const [raw, setRaw] = useState({})
   const missing = missingInputs(
@@ -1113,7 +1107,7 @@ function ModuleEditor({ project, channel, module, lang, busy, onSave }) {
           {t.blocked}: {missing.map((k) => inputLabels[lang][k]).join(', ')}
         </p>
       )}
-      {module === 4 && project.modules[3]?.data.type === 'carousel' && (
+      {module === 4 && project.modules?.[3]?.data?.type === 'carousel' && (
         <p className="muted">
           {
             {
