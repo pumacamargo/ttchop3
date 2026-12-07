@@ -4,15 +4,16 @@ import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { chromium } from '@playwright/test'
 
-// Measures the dashboard `Tasks` block at 375x667 with nine tasks spread over
+// Measures the dashboard `Tasks` block at 375x667 with twelve tasks spread over
 // three channels and grouped into the three moments (morning, afternoon, evening),
-// then leaves screenshots behind. It is version agnostic: it reads the same
-// `#tasks` block that both the old and the compact layout paint, so the same run
-// measures the "before" and the "after" of any density change, and it reports how
-// much the moment headings cost.
+// then leaves screenshots behind. The twelve tasks match Arturo's real load — three
+// in the morning, six in the afternoon and three at night. It is version agnostic:
+// it reads the same `#tasks` block that both the old and the compact layout paint,
+// so the same run measures the "before" and the "after" of any density change, and
+// it reports how much the moment headings cost.
 //
 // Nothing here is generated or published: a disposable account, three disposable
-// channels and their nine tasks, all deleted at the end of the CLI entry below.
+// channels and their twelve tasks, all deleted at the end of the CLI entry below.
 
 const directory = process.env.QA_TASKS_COMPACT_DIR || '/root/.cache/ttchop3-tasks-compact'
 const base = process.env.QA_URL || 'https://ttchop3.web.app'
@@ -20,16 +21,18 @@ const label = process.env.QA_LABEL || 'after'
 const documents =
   'https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents'
 
-// Three channels, three tasks each: nine tasks total, one in each moment per
-// channel, so the measured block always shows all three groups. One task per
-// channel is already ticked today, so the block always shows done and pending.
+// Three channels, twelve tasks total: three in the morning, six in the afternoon
+// and three at night, so the measured block always shows all three groups with
+// Arturo's real load. A few tasks are already ticked today, so the block always
+// shows done and pending.
 export const channelPlan = [
   {
     name: 'Totocha',
     tasks: [
       { title: 'Carrusel de la mañana', slot: 'morning', done: true },
+      { title: 'Responder comentarios en la mañana', slot: 'morning', done: false },
       { title: 'Carrusel de la tarde', slot: 'afternoon', done: false },
-      { title: 'Responder comentarios', slot: 'evening', done: false },
+      { title: 'Responder comentarios de la tarde', slot: 'afternoon', done: true },
     ],
   },
   {
@@ -37,15 +40,17 @@ export const channelPlan = [
     tasks: [
       { title: 'Guion del reel', slot: 'morning', done: false },
       { title: 'Editar el carrusel', slot: 'afternoon', done: true },
-      { title: 'Publicar la historia', slot: 'evening', done: false },
+      { title: 'Publicar la historia', slot: 'afternoon', done: false },
+      { title: 'Revisar el alcance', slot: 'afternoon', done: false },
     ],
   },
   {
     name: 'Cacho Studio',
     tasks: [
-      { title: 'Elegir la portada', slot: 'morning', done: false },
       { title: 'Subir el borrador', slot: 'afternoon', done: false },
       { title: 'Revisar métricas', slot: 'evening', done: true },
+      { title: 'Responder la comunidad', slot: 'evening', done: false },
+      { title: 'Programar la historia', slot: 'evening', done: false },
     ],
   },
 ]
@@ -63,7 +68,7 @@ export async function measureDashboardTasks(page, { channels }) {
       (expected) =>
         document.querySelectorAll('#tasks .task-entry, #tasks .task-compact-entry').length ===
         expected,
-      9,
+      12,
       { timeout: 30000 },
     )
     await view.evaluate(() => window.scrollTo(0, 0))
@@ -92,16 +97,22 @@ export async function measureDashboardTasks(page, { channels }) {
     const viewport = `${directory}/${label}-viewport-375x667.png`
     await view.screenshot({ path: viewport })
     console.log(
-      `MEASURE ${label}: #tasks height=${measure.height}px (9 tasks, ${measure.done} done, ` +
+      `MEASURE ${label}: #tasks height=${measure.height}px (12 tasks, ${measure.done} done, ` +
         `rows=${measure.rows}, groups=${measure.groups}, ` +
         `groupHeights=${JSON.stringify(measure.groupHeights)}, ` +
         `rowHeights=${JSON.stringify(measure.rowHeights)}, overflow=${measure.overflow})`,
     )
     console.log(`SHOT ${label}: ${clipped}`)
     console.log(`SHOT ${label}: ${viewport}`)
-    assert.equal(measure.rows, 9, 'nine task rows are on screen')
-    assert.equal(measure.groups, 3, 'the nine tasks are grouped into the three moments')
+    assert.equal(measure.rows, 12, 'twelve task rows are on screen')
+    assert.equal(measure.groups, 3, 'the twelve tasks are grouped into the three moments')
     assert.equal(measure.overflow, false, 'no horizontal overflow at 375px')
+    // The compact floor: a task row stays a 24-28px single line, the channel label
+    // at the end does not change the row's height.
+    assert.ok(
+      measure.rowHeights.every((height) => height >= 24 && height <= 28),
+      `every compact row stays 24-28px tall: ${JSON.stringify(measure.rowHeights)}`,
+    )
     assert.deepEqual(errors, [], 'no page error while measuring the dashboard Tasks block')
     return measure
   } finally {

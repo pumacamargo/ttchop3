@@ -20,15 +20,15 @@ import './tasks.css'
 // It stays deliberately small: one heading line with the count ("Tasks · 3 of 9"),
 // then the tasks grouped by moment — morning, afternoon, evening, then the ones
 // with no moment — under the cheapest possible heading (a small, quiet line with
-// the count, "Morning · 3"), one tight line per task with the channel as a prefix
-// and a tiny moment picker. No cards, so the whole list fits in a slice of a
-// 375px phone. It still sits above Analytics.
+// the count, "Morning · 3"), one tight line per task with the channel as a small
+// trailing label and a tiny moment picker. No cards, so the whole list fits in a
+// slice of a 375px phone. It still sits above Analytics.
 export function TasksOverview({ groups = [], lang, busy, onToggle, onUpdateSlot }) {
   const text = taskMessages[lang]
   const now = new Date()
   // One flat list: every channel in order, each channel's tasks in moment order,
-  // carrying the channel as a prefix on the row. Then grouped by moment across
-  // channels, so the top level reads as morning / afternoon / evening.
+  // carrying the channel as a small trailing label on the row. Then grouped by
+  // moment across channels, so the top level reads as morning / afternoon / evening.
   const rows = groups.flatMap((group) =>
     sortTasks(group.tasks).map((task) => ({ channel: group.channel, task })),
   )

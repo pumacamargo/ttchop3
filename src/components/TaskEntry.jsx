@@ -13,10 +13,10 @@ import {
 // title, the moment and the day state — and adds the edit/delete controls when the
 // screen owns those writes; editing the moment is a `<select>` in the row's form.
 // The dashboard asks for `compact`: the same document drawn as one tight line,
-// with the channel name as a small prefix, the whole line as the tap target and a
-// tiny moment `<select>` at the end so a task can be moved between moments from
-// the top level too. Every write is delegated to the parent, which holds the
-// Firestore save — this component never touches the database itself.
+// with the channel name as a small trailing label, the whole line as the tap
+// target and a tiny moment `<select>` at the end so a task can be moved between
+// moments from the top level too. Every write is delegated to the parent, which
+// holds the Firestore save — this component never touches the database itself.
 export function TaskEntry({
   task,
   lang,
@@ -44,9 +44,10 @@ export function TaskEntry({
     </option>
   ))
 
-  // The dashboard row: one line, checkbox + channel prefix + title, and the
-  // moment picker. The button spans the line (a wide tap target) while the visible
-  // mark stays tiny, so the block reads as a dense list and not as a form.
+  // The dashboard row: one line, checkbox + title + the channel as a small trailing
+  // label, and the moment picker. The button spans the line (a wide tap target)
+  // while the visible mark stays tiny, so the block reads as a dense list and not
+  // as a form.
   if (compact) {
     return (
       <li className={`task-compact-entry ${done ? 'is-done' : ''}`}>
@@ -61,8 +62,8 @@ export function TaskEntry({
           <span className="task-compact-mark" aria-hidden="true">
             {done ? <Check size={13} /> : <Circle size={13} />}
           </span>
-          {channelName ? <span className="task-compact-channel">{channelName}</span> : null}
           <span className="task-compact-title">{task.title}</span>
+          {channelName ? <span className="task-compact-channel">{channelName}</span> : null}
         </button>
         {canMove ? (
           <select

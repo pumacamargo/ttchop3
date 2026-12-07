@@ -64,7 +64,7 @@ ejecutable sola: `node qa/products.mjs` (sección de productos a 375×667), `nod
 (tareas del canal a 375×667, incluida una tarea marcada como hecha) y
 `node qa/dashboard-tasks.mjs` (tareas del dashboard como lista compacta agrupada por momento,
 arriba de `Analytics`, a 375×667), `node qa/tasks-compact.mjs` (mide el alto del bloque a 375×667
-con nueve tareas en los tres momentos) y
+con doce tareas (3 de mañana, 6 de tarde, 3 de noche) en los tres momentos) y
 `node qa/extension.mjs` (carga la extensión descomprimida en un Chromium real, entra
 por el popup y guarda un producto).
 

@@ -303,15 +303,21 @@ test('the dashboard Tasks is a compact one-line-per-task list', () => {
   const entry = read('src/components/TaskEntry.jsx')
   const css = read('src/components/tasks.css')
   // Flat and dense: one line per task, no cards. The channel rides on the row as
-  // a small prefix instead of owning a header; the moment owns the (tiny) heading.
+  // a small trailing label instead of owning a header; the moment owns the (tiny)
+  // heading.
   assert.ok(overview.includes('task-compact-list'), 'the dashboard paints the compact list')
   assert.ok(overview.includes('compact'), 'it asks the shared row for the compact shape')
   assert.ok(overview.includes('task-compact-group'), 'the compact block groups its rows by moment')
   assert.ok(
     overview.includes('channelName={channel.name}'),
-    'the channel is passed as a prefix on the row',
+    'the channel is passed to the row as its trailing label',
   )
-  assert.ok(entry.includes('task-compact-channel'), 'the compact row paints the channel prefix')
+  assert.ok(entry.includes('task-compact-channel'), 'the compact row paints the channel label')
+  // The label is at the END of the row: painted AFTER the title, never before it.
+  assert.ok(
+    entry.indexOf('task-compact-title') < entry.indexOf('task-compact-channel'),
+    'the channel label comes after the title on the compact row',
+  )
   // The one-line heading carries the count as `pending of total`.
   assert.ok(overview.includes('text.of'), 'the heading reads the `of` copy')
   for (const language of ['en', 'es', 'ja']) {
@@ -323,4 +329,19 @@ test('the dashboard Tasks is a compact one-line-per-task list', () => {
   assert.match(css, /\.task-compact-title\s*\{[^}]*white-space:\s*nowrap/s)
   // Done rows stay where they are and only dim, never vanish.
   assert.match(css, /\.task-compact-entry\.is-done \.task-compact-title\s*\{[^}]*line-through/s)
+})
+
+test('the compact channel label is small, trailing, and absent from the channel screen', () => {
+  const css = read('src/components/tasks.css')
+  const entry = read('src/components/TaskEntry.jsx')
+  const section = read('src/components/TasksSection.jsx')
+  // Trailing: the title grows first and pushes the channel to the end of the line.
+  assert.match(css, /\.task-compact-title\s*\{[^}]*flex:\s*1 1 auto/s)
+  // Small and quiet: 10px, clipped with an ellipsis, at the end of the row.
+  assert.match(css, /\.task-compact-channel\s*\{[^}]*font-size:\s*10px/s)
+  assert.match(css, /\.task-compact-channel\s*\{[^}]*text-overflow:\s*ellipsis/s)
+  assert.ok(entry.indexOf('task-compact-title') < entry.indexOf('task-compact-channel'))
+  // The channel screen never paints the channel name: there it is redundant.
+  assert.ok(!section.includes('channelName'), 'the channel screen passes no channel name')
+  assert.ok(!section.includes('task-compact-channel'))
 })

@@ -129,11 +129,11 @@
 }
 /* The dashboard `Tasks` is the compact one: a cross-channel list that must not eat
  * the screen. It trades the channel screen's tall cards for one tight line per
- * task — a small box, the channel as a prefix and the title on a single clipped
- * line — and a one-line heading carrying the count. The tasks are grouped by
- * moment under the cheapest heading possible: a 10px, muted line of the same
- * small type as the row's own labels, with the group's count. Nine tasks grouped
- * into three moments stay under a third of a 375x667 phone. */
+ * task — a small box, the title on a single clipped line and the channel as a
+ * small trailing label — and a one-line heading carrying the count. The tasks are
+ * grouped by moment under the cheapest heading possible: a 10px, muted line of the
+ * same small type as the row's own labels, with the group's count. One 26px line
+ * per task, measured by `qa/tasks-compact.mjs` with Arturo's twelve tasks. */
 .task-compact {
   padding: 10px 12px 10px;
 }
@@ -212,11 +212,13 @@
 .task-compact-entry.is-done .task-compact-mark {
   color: var(--accent);
 }
-/* The channel, small and quiet, ahead of the title. It clips rather than wrap so
- * every task really is one line. */
+/* The channel, small and quiet, at the END of the row — a discreet label after the
+ * title, never a prefix. The title grows first and pushes it to the right; it clips
+ * rather than wrap so every task really is one line. */
 .task-compact-channel {
-  flex: 0 0 auto;
-  max-width: 34%;
+  flex: 0 1 auto;
+  max-width: 40%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
