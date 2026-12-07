@@ -7,7 +7,24 @@ Ahora también tiene `identity.assets.{logo,colors,style,typography}`. Cada refe
 - `storagePath`: ruta prevista `users/{uid}/channels/{channelId}/identity/{slot}/{uuid}.{ext}`.
 - `status`: `storage-unavailable`, `pending`, `ready` o `error`.
 - `downloadUrl`: vacío hasta que Firebase confirme la subida y devuelva una URL.
+- `thumbStoragePath` y `thumbUrl`: solo en el slot `logo`. Ruta y URL de la miniatura
+  cuadrada de 128 px (`.../{uuid}-thumb.webp`) que pinta el avatar en las listas.
 - `errorCode`: código técnico si falla una subida habilitada.
+
+## Miniaturas de avatar (lista de canales)
+
+La lista de canales y el encabezado pintan el logo a 40–96 px, pero antes cargaban el
+original (hasta 5 MiB) solo para el avatar. Al guardar, el navegador reduce el logo con
+un `canvas` a 128×128 WebP centrado (`src/lib/thumbnail.js`, sin backend) y sube esa
+miniatura junto al original; la lista usa `thumbUrl` y cae a `downloadUrl` si falta o
+falló, así que un avatar nunca queda vacío. Los logos subidos antes de este cambio se
+completan la primera vez que se ven: la app lee el original con el SDK de Storage (lectura
+autenticada del propietario) y guarda su miniatura una sola vez por sesión.
+
+Leer el original en el navegador requiere CORS en el bucket. La configuración vive en
+`storage.cors.json` y NO la gestiona `firebase deploy`; se aplica aparte (API JSON de
+Storage o `gsutil cors set`). Sin ella, la lectura cross-origin del original falla y la
+miniatura no se puede generar en el navegador.
 
 La selección y la vista previa son locales hasta pulsar Guardar. PNG, JPEG y WebP,
 no vacíos, máximo 5 MiB por imagen; SVG no se acepta. El formulario permite cambiar y
