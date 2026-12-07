@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { productMessages, topProducts } from '../lib/products.js'
+import { productMessages, shortTitle, topProducts } from '../lib/products.js'
 import './products.css'
 
 // The channel's `Products` screen. It is mobile first: one column, wrapping
@@ -90,7 +90,7 @@ export function ProductsSection({
             {top.map((product, index) => (
               <li className="top-entry" key={product.id}>
                 <span className="top-position">{index + 1}</span>
-                <span className="top-name">{product.name}</span>
+                <ProductTitle name={product.name} text={text} Tag="span" className="top-name" />
                 <span className="top-actions">
                   <button
                     type="button"
@@ -176,7 +176,7 @@ function ProductCard({
           <span className="product-image product-image-empty" aria-hidden="true" />
         )}
         <div className="product-info">
-          <h3>{product.name}</h3>
+          <ProductTitle name={product.name} text={text} />
           {product.price && <p className="product-price">{product.price}</p>}
           <small>
             {text.savedAt}: {formatDate(product.savedAt, lang)}
@@ -322,6 +322,35 @@ function ProductCard({
         )}
       </div>
     </article>
+  )
+}
+
+// TikTok Shop product names are search text: the real ones run past 150
+// characters. The headline (the top list and the card) shows `shortTitle` and CSS
+// clamps it to two lines on top of that, so a long name can neither widen the
+// card nor push the buttons off a 375px screen. Nothing is lost: the whole name
+// stays in the element's `title` (desktop tooltip, and the accessible label), and
+// a shortened headline is itself the button that reveals it on tap.
+function ProductTitle({ name, text, className, Tag = 'h3' }) {
+  const short = shortTitle(name)
+  const [open, setOpen] = useState(false)
+  const long = short !== name
+  return (
+    <Tag className={className} title={name}>
+      {long ? (
+        <button
+          type="button"
+          className={open ? 'product-title is-open' : 'product-title is-folded'}
+          aria-expanded={open}
+          aria-label={open ? text.lessName : text.moreName}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? name : short}
+        </button>
+      ) : (
+        <span className="product-title">{short}</span>
+      )}
+    </Tag>
   )
 }
 

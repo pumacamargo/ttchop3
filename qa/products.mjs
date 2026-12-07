@@ -3,16 +3,19 @@ import { mkdir } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { chromium } from '@playwright/test'
+import { shortTitle, titleLimit } from '../src/lib/products.js'
 import { currentChannelId, deleteAllChannels } from './session.mjs'
 
 const directory = process.env.QA_PRODUCTS_DIR || '/root/.cache/ttchop3-products'
 const base = process.env.QA_URL || 'https://ttchop3.web.app'
 
-// Live check of the channel's `Products` screen: add two products, mark both as
-// top, reorder and rotate them, reload to prove the order persisted, then write,
-// edit and delete a video idea. It runs in its own 375x667 page (same context, so
-// the session is shared) to keep the main QA flow's viewport untouched; that page
-// also yields the 375x667 screenshot.
+// Live check of the channel's `Products` screen: add three products (the third
+// one named with a real 128-character TikTok Shop title), mark them as top,
+// reorder and rotate them, reload to prove the order persisted, write, edit and
+// delete a video idea, and check the shortened headline of the long name at
+// 375x667 and 1280x578. It runs in its own page (same context, so the session is
+// shared) to keep the main QA flow's viewport untouched; that page also yields
+// the screenshots.
 //
 // Every save is awaited twice: on this page's own "Saved" notice (never on the
 // main QA page) and on the DOM effect the Firestore snapshot produces, which is
@@ -22,7 +25,16 @@ export async function verifyProducts(page) {
   const channel = currentChannelId(page)
   const origin = new URL(page.url()).origin
   const view = await page.context().newPage()
-  const names = ['QA product alpha', 'QA product beta']
+  // The third name is a real TikTok Shop title: 128 characters, mostly Japanese.
+  // It is what the shortened headline has to survive.
+  const names = [
+    'QA product alpha',
+    'QA product beta',
+    'XREAL xbx a01+ 最新ARグラス、62g最軽量クラス、HDR10、スマートグラス、ゲーミングモニター、120Hz対応、3D映画、147インチ、50°広視野角、iPhone 17/16/15／Switch／Mac／Steam Deck／ROG対応',
+  ]
+  // The first two are the plain ones; the third carries the 128-char name and is
+  // marked as top only at the end, so the existing order checks stay exact.
+  const named = names.slice(0, 2)
   async function saved() {
     await view.waitForFunction(
       () =>
@@ -74,7 +86,7 @@ export async function verifyProducts(page) {
       )
     }
     const order = () => section.locator('.top-entry .top-name').allInnerTexts()
-    assert.deepEqual(await order(), names, 'top list keeps the mark order')
+    assert.deepEqual(await order(), named, 'top list keeps the mark order')
 
     // Rotate the focus: the first one goes to the end, nothing is deleted.
     await section.getByRole('button', { name: 'Rotate focus', exact: true }).click()
@@ -84,7 +96,11 @@ export async function verifyProducts(page) {
       names[0],
     )
     assert.deepEqual(await order(), [names[1], names[0]], 'rotate moves the focus on')
-    assert.equal(await section.locator('.product-card').count(), 2, 'rotate deletes nothing')
+    assert.equal(
+      await section.locator('.product-card').count(),
+      names.length,
+      'rotate deletes nothing',
+    )
 
     // Move it back up with the explicit order control.
     await section
@@ -97,13 +113,13 @@ export async function verifyProducts(page) {
       (first) => document.querySelector('.top-entry .top-name')?.textContent === first,
       names[0],
     )
-    assert.deepEqual(await order(), names, 'move up restores the order')
+    assert.deepEqual(await order(), named, 'move up restores the order')
 
     // The order is stored: it survives a reload.
     await view.reload()
     await section.waitFor()
     await view.waitForFunction(() => document.querySelectorAll('.top-entry').length === 2)
-    assert.deepEqual(await order(), names, 'top order persisted')
+    assert.deepEqual(await order(), named, 'top order persisted')
 
     // A video idea: write it, read it back with its date, edit it, delete it.
     const ideas = alpha.locator('.ideas')
@@ -158,13 +174,86 @@ export async function verifyProducts(page) {
     await beta.getByRole('button', { name: 'Remove from top', exact: true }).click()
     await saved()
     await view.waitForFunction(() => document.querySelectorAll('.top-entry').length === 1)
-    assert.equal(await section.locator('.product-card').count(), 2, 'unmarking deletes nothing')
+    assert.equal(
+      await section.locator('.product-card').count(),
+      names.length,
+      'unmarking deletes nothing',
+    )
     assert.deepEqual(await order(), [names[0]], 'the remaining top product is the focused one')
+
+    // A real TikTok Shop name (128 characters of Japanese search text) must not
+    // change the shape of the screen: the top list and the card show a shortened
+    // headline clamped to two lines, the controls stay inside 375px and the whole
+    // name is one tap away — plus `title` for the desktop tooltip.
+    const long = names[2]
+    const folded = shortTitle(long)
+    assert.ok(folded.length <= titleLimit + 1)
+    const longCard = section.locator('.product-card', { hasText: 'XREAL' })
+    const longEntry = section.locator('.top-entry', { hasText: 'XREAL' })
+    await longCard.getByRole('button', { name: 'Mark as top', exact: true }).click()
+    await saved()
+    await view.waitForFunction(() => document.querySelectorAll('.top-entry').length === 2)
+    assert.equal(await longEntry.locator('.top-name').evaluate((el) => el.textContent), folded)
+    for (const element of [longEntry.locator('.top-name'), longCard.locator('h3')])
+      assert.equal(await element.getAttribute('title'), long, 'the whole name stays in the element')
+    const headline = longCard.locator('h3 .product-title')
+    assert.equal(await headline.evaluate((el) => el.textContent), folded)
+    assert.equal(await headline.getAttribute('aria-expanded'), 'false')
+    assert.equal(await headline.getAttribute('aria-label'), 'Show full name')
+    const expanded = (state) =>
+      view.waitForFunction(
+        ({ name, value }) =>
+          [...document.querySelectorAll('h3')].some(
+            (heading) =>
+              heading.title === name &&
+              heading.querySelector('.product-title')?.getAttribute('aria-expanded') === value,
+          ),
+        { name: long, value: state },
+      )
+    // Two 15px lines is the budget: a 128-character name must not grow past it,
+    // and the action buttons keep their place inside the mobile column.
+    const headlineBox = await headline.boundingBox()
+    const actionsBox = await longCard.locator('.product-actions').boundingBox()
+    assert.ok(headlineBox.height <= 56, `the headline stays at two lines (${headlineBox.height})`)
+    assert.ok(
+      actionsBox.x >= 0 && actionsBox.x + actionsBox.width <= 375,
+      `the controls stay on screen (${actionsBox.x} + ${actionsBox.width})`,
+    )
+    assert.equal(
+      await view.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      true,
+      'the long name adds no horizontal scroll at 375px',
+    )
+    // 375x667 evidence: the top list first, then the card with the same name.
+    await longEntry.scrollIntoViewIfNeeded()
+    await view.waitForTimeout(200)
+    await view.screenshot({ path: `${directory}/products-long-title-375x667.png` })
+    await longCard.scrollIntoViewIfNeeded()
+    await view.waitForTimeout(200)
+    await view.screenshot({ path: `${directory}/products-long-title-card-375x667.png` })
+    // One tap unfolds the whole name and the page still does not overflow.
+    await headline.click()
+    await expanded('true')
+    assert.equal(await headline.evaluate((el) => el.textContent), long)
+    assert.equal(await headline.getAttribute('aria-label'), 'Hide full name')
+    assert.ok((await headline.boundingBox()).height > headlineBox.height)
+    await longCard.scrollIntoViewIfNeeded()
+    await view.waitForTimeout(200)
+    await view.screenshot({ path: `${directory}/products-long-title-expanded-375x667.png` })
+    await headline.click()
+    await expanded('false')
+    assert.equal(await headline.evaluate((el) => el.textContent), folded)
+    assert.equal(await headline.getAttribute('aria-label'), 'Show full name')
+    // 1280x578 evidence: same card, same shortened headline, wider layout.
+    await view.setViewportSize({ width: 1280, height: 578 })
+    await longCard.scrollIntoViewIfNeeded()
+    await view.waitForTimeout(200)
+    await view.screenshot({ path: `${directory}/products-long-title-1280x578.png` })
   } finally {
     await view.close()
   }
   console.log(
-    'PASS live products: two products, top marks, reorder, rotate, persisted order after reload, idea write/edit/delete, 375x667 no overflow',
+    'PASS live products: two products, top marks, reorder, rotate, persisted order after reload, idea write/edit/delete, 128-character Japanese name shortened and unfoldable, 375x667 no overflow',
   )
 }
 

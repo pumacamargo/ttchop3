@@ -25,6 +25,71 @@ export const productFields = [
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 
+// TikTok Shop writes a product name for its search index, not for a 375px card:
+// the real ones run past 150 characters. Every headline in the section (the top
+// focus list and the product cards) shows this shortened form and CSS clamps it
+// to two lines on top of it, so a long name can never push the buttons off the
+// screen. The full name is never lost: it stays in the element's `title` and one
+// tap on the shortened headline reveals it.
+export const titleLimit = 60
+
+// A separator means "here a Japanese/English label ends". When one appears close
+// enough to the character budget the title is cut there instead of mid-token, so
+// the ellipsis never lands in the middle of a word ("…ARグラス、" reads broken).
+const titleBreaks = new Set([
+  ' ',
+  '\n',
+  '\t',
+  '、',
+  '。',
+  '，',
+  ',',
+  '・',
+  '／',
+  '/',
+  '｜',
+  '|',
+  '（',
+  '(',
+  '）',
+  ')',
+  '【',
+  '】',
+  '「',
+  '」',
+  '『',
+  '』',
+  '：',
+  ':',
+  ';',
+  '；',
+  '！',
+  '!',
+  '？',
+  '?',
+  '〜',
+  '～',
+  '~',
+  '-',
+])
+
+export function shortTitle(name, max = titleLimit) {
+  const value = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : ''
+  if (value.length <= max) return value
+  const head = value.slice(0, max)
+  let cut = -1
+  for (let index = head.length - 1; index >= 0; index -= 1) {
+    if (titleBreaks.has(head[index])) {
+      cut = index
+      break
+    }
+  }
+  // The separator only wins when it still leaves a usable headline; a title made
+  // of one endless token falls back to the hard limit.
+  const end = cut >= Math.floor(max / 2) ? cut : max
+  return `${head.slice(0, end).trimEnd()}…`
+}
+
 // Numeric product id, stable regardless of the link format: it appears in the
 // canonical URL (.../pdp/{id}), in the rendered URL (.../product/{id}) and in
 // the product_id query parameter of shared links.
@@ -173,7 +238,7 @@ export function rotateTop(products) {
 export const productMessages = {
   en: {
     title: 'Products',
-    help: 'Products saved from the TikTok Shop extension, or added here by pasting the product link. Nothing is generated or published.',
+    help: 'Products saved from the TikTok Shop extension, or added here by pasting the product link. Nothing is generated or published. Long names are shortened; tap one to read it whole.',
     newProduct: 'Add product',
     productUrl: 'Product URL',
     productName: 'Product name',
@@ -207,11 +272,13 @@ export const productMessages = {
     savedAt: 'Saved',
     savedBy: 'Saved by',
     id: 'Product ID',
+    moreName: 'Show full name',
+    lessName: 'Hide full name',
     nameRequired: 'Write a product name and an http(s) link.',
   },
   es: {
     title: 'Productos',
-    help: 'Productos guardados desde la extensión de TikTok Shop, o agregados aquí pegando el enlace del producto. No se genera ni se publica nada.',
+    help: 'Productos guardados desde la extensión de TikTok Shop, o agregados aquí pegando el enlace del producto. No se genera ni se publica nada. Los nombres largos se acortan; toca uno para leerlo completo.',
     newProduct: 'Agregar producto',
     productUrl: 'URL del producto',
     productName: 'Nombre del producto',
@@ -245,11 +312,13 @@ export const productMessages = {
     savedAt: 'Guardado',
     savedBy: 'Guardado por',
     id: 'ID del producto',
+    moreName: 'Ver nombre completo',
+    lessName: 'Ocultar nombre completo',
     nameRequired: 'Escribe un nombre de producto y un enlace http(s).',
   },
   ja: {
     title: '商品',
-    help: 'TikTok Shopの拡張機能で保存した商品、または商品リンクを貼ってここで追加した商品です。生成や投稿は行いません。',
+    help: 'TikTok Shopの拡張機能で保存した商品、または商品リンクを貼ってここで追加した商品です。生成や投稿は行いません。長い商品名は省略されます。タップすると全文を表示します。',
     newProduct: '商品を追加',
     productUrl: '商品URL',
     productName: '商品名',
@@ -282,6 +351,8 @@ export const productMessages = {
     savedAt: '保存日',
     savedBy: '保存者',
     id: '商品ID',
+    moreName: '商品名をすべて表示',
+    lessName: '商品名を折りたたむ',
     nameRequired: '商品名とhttp(s)のリンクを入力してください。',
   },
 }

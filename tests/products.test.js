@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import {
   productFields,
   productMessages,
+  shortTitle,
+  titleLimit,
   productRecord,
   parseProductId,
   normalizeIdea,
@@ -228,6 +230,30 @@ test('the channel strip shuffles only the top products and never the input', () 
     randomTopProducts(single, () => 0).map((item) => item.id),
     ['solo'],
   )
+})
+
+test('a long TikTok Shop name is shortened on a separator, never mid-token', () => {
+  const long =
+    'XREAL xbx a01+ 最新ARグラス、62g最軽量クラス、HDR10、スマートグラス、ゲーミングモニター、120Hz対応、3D映画、147インチ、50°広視野角、iPhone 17/16/15／Switch／Mac／Steam Deck／ROG対応'
+  assert.ok(long.length > titleLimit, 'the sample is really longer than the budget')
+  const short = shortTitle(long)
+  // The cut lands on the last `、` inside the budget and the name keeps its head.
+  assert.equal(
+    short,
+    'XREAL xbx a01+ 最新ARグラス、62g最軽量クラス、HDR10、スマートグラス、ゲーミングモニター…',
+  )
+  assert.ok(short.length <= titleLimit + 1)
+  assert.ok(long.startsWith(short.slice(0, -1)))
+  // The ellipsis never sits right after a separator nor in the middle of a token.
+  assert.doesNotMatch(short, /[、。，,・／/（）【】「」\s]…$/)
+  // A name that fits comes back untouched: no ellipsis, nothing trimmed.
+  assert.equal(shortTitle('Hamaca de viaje'), 'Hamaca de viaje')
+  assert.equal(shortTitle('a'.repeat(titleLimit)), 'a'.repeat(titleLimit))
+  // One endless token has no separator to cut at, so the hard budget applies.
+  assert.equal(shortTitle('x'.repeat(120)), `${'x'.repeat(titleLimit)}…`)
+  // Collapsed whitespace: a scraped name never carries a newline into the card.
+  assert.equal(shortTitle('  a\n b  '), 'a b')
+  for (const empty of [null, undefined, 42, {}, '', '   ']) assert.equal(shortTitle(empty), '')
 })
 
 test('every product label exists in the three languages', () => {

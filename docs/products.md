@@ -61,6 +61,37 @@ Las listas se escriben completas: al marcar, ordenar o rotar solo se reescriben 
 producto entero** partiendo del documento guardado, para no perder su url, precio, imagen ni su
 marca de top.
 
+## Nombres largos y espacio en móvil
+
+Los nombres de TikTok Shop son texto de búsqueda, no un titular: el de la base de ttchop
+(`XREAL xbx a01+ … ROG対応`) mide **128 caracteres**. La lista de top y las tarjetas muestran un
+titular recortado y **nunca pierden el nombre completo**.
+
+- `shortTitle(name, max = titleLimit)` en `src/lib/products.js` recorta a `titleLimit = 60`
+  caracteres. El corte cae en el último separador dentro del presupuesto (`、`, `。`, `，`, `／`,
+  `,`, espacio, `（`, `）`, `「`, `」`, `・`, `-`…), para no partir una palabra japonesa por la
+  mitad; si el nombre es un solo token sin separadores se aplica el límite duro. La elipsis es `…`.
+- Sobre ese recorte, CSS limita el titular a **dos líneas** (`-webkit-line-clamp: 2` con
+  `overflow-wrap: anywhere`), que es lo que de verdad decide el tamaño a 375 px: sesenta
+  caracteres de japonés no caben en dos líneas, así que el presupuesto de caracteres es el techo
+  del DOM y las dos líneas, el del dibujo.
+- **El nombre completo no se pierde**: el titular lleva `title` (tooltip en escritorio) y, cuando
+  está recortado, *es* un botón de 44 px: al tocarlo se despliega el nombre entero y se cierra con
+  otro toque (`aria-expanded`, `aria-label` con «Ver nombre completo» / «Show full name» /
+  「商品名をすべて表示」). El texto ayuda de la sección lo dice en los tres idiomas.
+
+Decisiones tomadas aquí (no venían en el pedido):
+
+| Decisión | Por qué |
+| --- | --- |
+| Dos líneas en la lista de top y en las tarjetas (en vez de una sola línea con elipsis) | El nombre completo queda a un toque y dos líneas se leen mejor que una; el alto extra no desborda ni empuja los controles |
+| Botón de 44 px para desplegar | Es la medida de todos los controles táctiles del repo; el titular desplegado no necesita un icono extra |
+| Recorte en el DOM **y** `line-clamp` en CSS | El recorte es verificable en `npm test` y el `line-clamp` garantiza las dos líneas aunque el dominio (japonés) cambie |
+
+Medido en vivo a 375×667 con el nombre de 128 caracteres: alto del titular ≤ 56 px (dos líneas),
+botones de acción dentro del ancho, `documentElement.scrollWidth <= innerWidth` y, al desplegar,
+el nombre completo sin desbordes.
+
 ## Extensión de Chrome
 
 Ver `extension/README.md`. Resumen:
@@ -99,12 +130,14 @@ firebase deploy --project ttchop3 --only hosting,firestore:rules --non-interacti
 
 | Comando | Qué comprueba |
 | --- | --- |
-| `npm test` | `tests/products.test.js`: la forma del documento, las ideas, el top y la coincidencia app/extensión |
+| `npm test` | `tests/products.test.js`: la forma del documento, las ideas, el top, el recorte de nombres largos (`shortTitle`) y la coincidencia app/extensión |
 | `npm run test:rules` | Emulador: la regla de `products/` acepta el documento completo y rechaza lo incompleto, y aísla a otros usuarios |
-| `node qa/products.mjs` | En vivo contra el hosting: alta, top (marcar/ordenar/rotar), orden persistido tras recargar, ideas (escribir/editar/borrar) y 375×667 sin desbordes |
+| `node qa/products.mjs` | En vivo contra el hosting: alta (dos productos y uno con un nombre japonés de 128 caracteres), top (marcar/ordenar/rotar), orden persistido tras recargar, ideas (escribir/editar/borrar), titular recortado de dos líneas y desplegable, y 375×667 sin desbordes (más una captura a 1280×578) |
 | `node qa/extension.mjs` | En vivo: la extensión se carga descomprimida, el popup inicia sesión (sin guardar la contraseña), lee los canales, guarda el producto con los diez campos, reimporta conservando top/ideas y el content script guarda desde la página |
 | `npm run test:live` | La regresión completa del workspace, que incluye `verifyProducts` |
 
 Las capturas de `node qa/products.mjs` quedan fuera del repo, en
-`/root/.cache/ttchop3-products/products-375x667.png` y
-`/root/.cache/ttchop3-products/products-ideas-375x667.png` (en vps-projects).
+`/root/.cache/ttchop3-products/` (en vps-projects): `products-375x667.png` y
+`products-ideas-375x667.png`, más las del nombre largo `products-long-title-375x667.png` (lista de
+top), `products-long-title-card-375x667.png` (tarjeta), `products-long-title-expanded-375x667.png`
+(desplegado) y `products-long-title-1280x578.png` (escritorio).
