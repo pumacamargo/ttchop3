@@ -177,10 +177,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } finally {
     try {
       for (const channel of channels) {
-        await fetch(`${documents}/users/${account.localId}/channels/${channel.id}`, {
-          method: 'DELETE',
-          headers: authHeaders,
-        })
+        // Firestore has no cascade delete: clear the channel's sub-collections
+        // (the tasks this run wrote) before removing the channel document itself.
+        const base = `${documents}/users/${account.localId}/channels/${channel.id}`
+        for (const sub of ['publications', 'references', 'products', 'tasks']) {
+          const listed = await fetch(`${base}/${sub}`, { headers: authHeaders })
+          if (!listed.ok) continue
+          for (const document of (await listed.json()).documents || []) {
+            await fetch(`https://firestore.googleapis.com/v1/${document.name}`, {
+              method: 'DELETE',
+              headers: authHeaders,
+            })
+          }
+        }
+        await fetch(base, { method: 'DELETE', headers: authHeaders })
       }
       await fetch(`${documents}/users/${account.localId}`, {
         method: 'DELETE',
