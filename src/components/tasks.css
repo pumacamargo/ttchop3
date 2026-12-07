@@ -1,0 +1,124 @@
+/* Channel `Tasks`: a hand-kept checklist. Mobile first: one column, wrapping
+ * rows, full-width fields, 44px touch targets and no horizontal overflow at
+ * 375px. A done task keeps its row and only changes its mark and its state, so
+ * ticking something never moves it away from where the eye left it. */
+.task-section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The section header reuses the shared `.channel-new` pill, which is 34px tall
+ * for the desktop dashboard. On a phone every control in the checklist has to be
+ * a 44px touch target, this one included. */
+.task-section .channel-new {
+  min-height: 44px;
+}
+.task-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.task-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.task-form input,
+.task-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.task-form button {
+  min-height: 44px;
+}
+.task-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.task-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+}
+.task-entry.is-done {
+  border-left-color: var(--primary);
+  opacity: 0.72;
+}
+.task-entry.is-done .task-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
+}
+/* The tick is the primary control: 44x44 whatever the label says, so it is the
+ * same target on a phone as every other button in the app. */
+.task-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+}
+.task-entry.is-done .task-toggle {
+  color: var(--accent);
+}
+.task-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.task-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.task-meta {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+.task-slot {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-weight: 600;
+}
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.task-actions button {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.task-edit {
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .task-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto;
+    align-items: end;
+  }
+  .task-edit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto auto;
+  }
+}

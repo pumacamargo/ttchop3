@@ -57,6 +57,25 @@ service cloud.firestore {
        && request.resource.data.topOrder is int
        && request.resource.data.ideas is list && request.resource.data.ideas.size() <= 500;
     }
+    // Channel tasks: the hand-kept checklist. The document is small and fully
+    // validated here, so a task can never be stored half written and `slot` can
+    // never hold an unknown value.
+    match /tasks/{tid} {
+     allow read, delete: if owner(uid);
+     allow create, update: if owner(uid) && channelExists(uid,cid)
+       && request.resource.data.title is string
+       && request.resource.data.title.size() > 0
+       && request.resource.data.title.size() <= 200
+       && request.resource.data.slot in ['morning','afternoon','daily']
+       && request.resource.data.lastDoneAt is string
+       && request.resource.data.lastDoneAt.size() <= 40
+       && request.resource.data.createdAt is string
+       && request.resource.data.createdAt.size() > 0
+       && request.resource.data.createdAt.size() <= 40
+       && request.resource.data.updatedAt is string
+       && request.resource.data.updatedAt.size() > 0
+       && request.resource.data.updatedAt.size() <= 40;
+    }
     match /publications/{pid} {
      match /revisions/{revision} {
       allow read, delete: if owner(uid);

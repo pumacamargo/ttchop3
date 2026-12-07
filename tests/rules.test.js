@@ -80,7 +80,12 @@ test(
           await assertFails(deleteDoc(doc(db, path)))
         }
       }
-      for (const path of ['users/alice/channels', `${base}/references`, `${base}/publications`]) {
+      for (const path of [
+        'users/alice/channels',
+        `${base}/references`,
+        `${base}/publications`,
+        `${base}/tasks`,
+      ]) {
         await assertSucceeds(getDocs(collection(a, path)))
         for (const db of [b, anon]) await assertFails(getDocs(collection(db, path)))
       }
@@ -129,7 +134,37 @@ test(
         await assertFails(setDoc(doc(db, `${base}/products/prod-1`), product))
         await assertFails(deleteDoc(doc(db, `${base}/products/prod-1`)))
       }
+      // Tasks: the whole checklist document is validated, and only its owner
+      // reaches it.
+      const task = {
+        title: 'Carrusel de la mañana',
+        slot: 'morning',
+        lastDoneAt: '2026-12-06T09:00:00.000Z',
+        createdAt: '2026-12-06T00:00:00.000Z',
+        updatedAt: '2026-12-06T09:00:00.000Z',
+      }
+      await assertSucceeds(setDoc(doc(a, `${base}/tasks/task-1`), task))
+      await assertSucceeds(getDoc(doc(a, `${base}/tasks/task-1`)))
+      await assertSucceeds(setDoc(doc(a, `${base}/tasks/task-1`), { ...task, lastDoneAt: '' }))
+      for (const broken of [
+        { ...task, slot: 'midnight' },
+        { ...task, title: '' },
+        { ...task, lastDoneAt: 0 },
+        { ...task, createdAt: '' },
+        { ...task, updatedAt: '' },
+      ])
+        await assertFails(setDoc(doc(a, `${base}/tasks/bad`), broken))
+      const withoutSlot = { ...task }
+      delete withoutSlot.slot
+      await assertFails(setDoc(doc(a, `${base}/tasks/bad`), withoutSlot))
+      await assertFails(setDoc(doc(a, 'users/alice/channels/missing/tasks/task-1'), task))
+      for (const db of [b, anon]) {
+        await assertFails(getDoc(doc(db, `${base}/tasks/task-1`)))
+        await assertFails(setDoc(doc(db, `${base}/tasks/task-1`), task))
+        await assertFails(deleteDoc(doc(db, `${base}/tasks/task-1`)))
+      }
       await assertSucceeds(deleteDoc(doc(a, `${base}/products/prod-1`)))
+      await assertSucceeds(deleteDoc(doc(a, `${base}/tasks/task-1`)))
       await assertSucceeds(deleteDoc(doc(a, `${base}/references/ref`)))
       await assertSucceeds(deleteDoc(doc(a, `${base}/publications/pub`)))
       await assertSucceeds(deleteDoc(doc(a, base)))

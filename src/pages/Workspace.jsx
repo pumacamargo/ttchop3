@@ -32,6 +32,7 @@ import { VideoModelField } from '../components/ModelPreferenceFields.jsx'
 import { ScriptReferenceComparison } from '../components/ScriptReferenceComparison.jsx'
 import { ReferenceFilter } from '../components/ReferenceFilter.jsx'
 import { ProductsSection } from '../components/ProductsSection.jsx'
+import { TasksSection } from '../components/TasksSection.jsx'
 import { TopProductsStrip } from '../components/TopProductsStrip.jsx'
 import {
   addIdea,
@@ -43,6 +44,7 @@ import {
   setTop,
   updateIdea,
 } from '../lib/products.js'
+import { mergeTask, taskRecord, toggleDone } from '../lib/tasks.js'
 import {
   addBlacklistEntry,
   removeBlacklistEntry,
@@ -230,7 +232,8 @@ export default function Workspace({ user, lang, onLogout }) {
   const [channels, setChannels] = useState([])
   const [references, setReferences] = useState([]),
     [publications, setPublications] = useState([]),
-    [products, setProducts] = useState([])
+    [products, setProducts] = useState([]),
+    [tasks, setTasks] = useState([])
   // Visual-only toggles for the publication page. Persisted per publication in
   // localStorage; they never touch Firestore or the module state.
   const [enabledModules, setEnabledModules] = useState(() => readToggles(selected))
@@ -393,12 +396,14 @@ export default function Workspace({ user, lang, onLogout }) {
     setReferences([])
     setPublications([])
     setProducts([])
+    setTasks([])
     setPublicationsReady('')
     setReferenceEdit(null)
     setChannelEdit(null)
     if (!channel) return
     const a = watch(user.uid, channel, 'references', setReferences, fail)
     const c = watch(user.uid, channel, 'products', setProducts, fail)
+    const d = watch(user.uid, channel, 'tasks', setTasks, fail)
     const b = watch(
       user.uid,
       channel,
@@ -413,6 +418,7 @@ export default function Workspace({ user, lang, onLogout }) {
       a()
       b()
       c()
+      d()
     }
   }, [user.uid, channel])
   async function run(fn) {
@@ -514,6 +520,22 @@ export default function Workspace({ user, lang, onLogout }) {
   async function removeProduct(product) {
     await run(() => remove(user.uid, channel, 'products', product.id))
   }
+  // Tasks live in the channel's `tasks` sub-collection and every write goes
+  // through src/lib/tasks.js, so the document the app saves is the same one
+  // firestore.rules validates. Ticking rewrites only `lastDoneAt`, and because
+  // "done" is read as a calendar day, tomorrow the same row is pending again.
+  async function addTask(input) {
+    await run(() => save(user.uid, channel, 'tasks', null, taskRecord(input)))
+  }
+  async function updateTask(task, patch) {
+    await run(() => save(user.uid, channel, 'tasks', task.id, mergeTask(task, patch)))
+  }
+  async function toggleTask(task) {
+    await run(() => save(user.uid, channel, 'tasks', task.id, toggleDone(task)))
+  }
+  async function removeTask(task) {
+    await run(() => remove(user.uid, channel, 'tasks', task.id))
+  }
   // The focus list is rewritten as a whole; only the products whose mark or
   // order really changed are written back.
   async function persistTop(next) {
@@ -554,15 +576,17 @@ export default function Workspace({ user, lang, onLogout }) {
     (selected && !project) ||
     route.invalid
   const identityEdit = channelEdit || (section === 'identity' && !selected ? currentChannel : null)
-  const soon = !selected && ['tasks', 'settings'].includes(section)
+  // `tasks` is a real channel screen now; it stays a placeholder at the dashboard
+  // level, where the combined list across channels is not defined yet.
+  const soon = !selected && (section === 'settings' || (section === 'tasks' && !channel))
   // Each channel menu entry renders its own panel instead of stacking every card on
-  // one page. `main` keeps the publications list; `references`, `products` and
-  // `identity` open their own screen; `soon` shows the shared placeholder.
+  // one page. `main` keeps the publications list; `references`, `products`, `tasks`
+  // and `identity` open their own screen; `soon` shows the shared placeholder.
   const channelPanel =
     currentChannel && !selected
       ? soon
         ? 'soon'
-        : ['references', 'identity', 'products'].includes(section)
+        : ['references', 'identity', 'products', 'tasks'].includes(section)
           ? section
           : 'main'
       : null
@@ -635,7 +659,7 @@ export default function Workspace({ user, lang, onLogout }) {
                     ['references', t.references],
                     ['identity', t.identity],
                     ['products', n.products],
-                    ['tasks', n.tasks, true],
+                    ['tasks', n.tasks],
                     ['settings', n.settings, true],
                   ]
                 : [
@@ -966,6 +990,17 @@ export default function Workspace({ user, lang, onLogout }) {
                   onRemoveIdea={(product, index) =>
                     saveIdeas(product, removeIdea(product.ideas, index))
                   }
+                />
+              )}
+              {!project && channelPanel === 'tasks' && (
+                <TasksSection
+                  tasks={tasks}
+                  lang={lang}
+                  busy={busy}
+                  onCreate={addTask}
+                  onUpdate={updateTask}
+                  onToggle={toggleTask}
+                  onRemove={removeTask}
                 />
               )}
               {project && (

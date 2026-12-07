@@ -15,6 +15,10 @@ Sitio: https://ttchop3.web.app
   TikTok Shop, la lista de **productos top** (marcar, ordenar y rotar el foco) y las
   **ideas de videos** de cada producto. Ver `docs/products.md`. La extensión de Chrome
   del repo (`extension/`) importa el producto desde su página y elige el canal destino.
+- Tareas por canal: la sección `Tasks` (antes `SOON`) es una lista de pendientes que
+  Arturo marca a mano —título, cuándo toca (mañana / tarde / diaria) y el estado del día
+  con su fecha—. Una tarea diaria vuelve a estar pendiente al día siguiente. Ver
+  `docs/tasks.md`. No genera, edita ni publica nada.
 - Inglés por defecto; selector persistente de español y japonés en toda la interfaz nueva.
 - No genera, descarga, edita ni publica media; solo registra metadatos y trabajo existente.
   No integra Kalodata ni llama servicios de generación. Los videos permanecen en el NAS.
@@ -52,8 +56,9 @@ npm run test:live
 ```
 
 La sección de productos y la extensión tienen además su propia prueba en vivo, ejecutable
-sola: `node qa/products.mjs` (sección de productos a 375×667) y `node qa/extension.mjs` (carga
-la extensión descomprimida en un Chromium real, entra por el popup y guarda un producto).
+sola: `node qa/products.mjs` (sección de productos a 375×667), `node qa/tasks.mjs` (sección de
+tareas a 375×667, incluida una tarea marcada como hecha) y `node qa/extension.mjs` (carga la
+extensión descomprimida en un Chromium real, entra por el popup y guarda un producto).
 
 `qa/live.mjs` mantiene contraseñas y tokens solo en memoria; no guarda sesiones ni traces.
 Las capturas de escritorio/móvil se escriben fuera del repo en `/root/.cache/ttchop3-*-qa.png`
@@ -67,6 +72,7 @@ exclusivas `ttchop3-qa-<uuid>@example.com`.
 users/{uid}
   channels/{channelId}                    name, platform, imageTextMode, identity {assets {logo, colors, style, typography}}
     references/{referenceId}              url, platform, tags[]
+    tasks/{taskId}                        title, slot (morning|afternoon|daily), lastDoneAt, createdAt, updatedAt
     products/{productId}                  url, productId, name, price, image, savedAt, savedBy, top, topOrder, ideas[]
     publications/{publicationId}          schemaVersion=1, datos generales y modules['1'..'17']
       revisions/{revisionId}              snapshot, actorUid, savedAt
@@ -121,8 +127,9 @@ publicación de módulos 16/17. No arrastra el historial del proyecto de origen.
 ## Seguridad y despliegue
 
 Firestore permite únicamente al usuario autenticado leer y escribir su árbol `users/{uid}`.
-Valida también plataformas, nombres y estructura/estados de los 17 módulos y, en `products/`,
-el documento completo del producto; las rutas no reconocidas se deniegan. Las reglas no
+Valida también plataformas, nombres y estructura/estados de los 17 módulos y, en `products/`
+y `tasks/`, el documento completo (el producto y la tarea respectivamente); las rutas no
+reconocidas se deniegan. Las reglas no
 sustituyen la validación semántica de los módulos, que comparten la UI y las acciones. No hay
 roles ni acceso compartido.
 
@@ -146,7 +153,8 @@ npm run build
 firebase deploy --project ttchop3 --only hosting --non-interactive
 ```
 
-Cuando la entrega toca `firestore.rules` (por ejemplo, la subcolección `products/`), el
+Cuando la entrega toca `firestore.rules` (por ejemplo, las subcolecciones `products/` y
+`tasks/`), el
 despliegue va en el mismo paso para no dejar hosting y reglas desincronizados:
 `firebase deploy --project ttchop3 --only hosting,firestore:rules --non-interactive`.
 
