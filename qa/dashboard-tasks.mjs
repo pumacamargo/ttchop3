@@ -11,12 +11,15 @@ const documents =
   'https://firestore.googleapis.com/v1/projects/ttchop3/databases/(default)/documents'
 
 // The dashboard `Tasks`: the top level, so it must gather the checklist of EVERY
-// channel, grouped by channel, and tick them from there against the same document
+// channel, grouped by moment, and tick them from there against the same document
 // the channel screen writes. This runs in a real browser at 375x667: it creates the
 // two carousel tasks of Totocha and of Hamaca Azul through the channel screen,
 // opens the dashboard, proves Tasks sits above Analytics, ticks a task from the
 // dashboard and confirms it stayed ticked on the channel screen, then reads the
-// copy in the three languages. The screenshots it leaves behind are the evidence.
+// copy in the three languages. The dashboard never moves a task between moments —
+// that stays in the channel — so the run also proves the compact rows carry no
+// moment selector and that a move made in the channel shows up on the dashboard.
+// The screenshots it leaves behind are the evidence.
 //
 // Nothing here is generated, published or automated: only a disposable account
 // (deleted at the end of the CLI entry below) and its two disposable channels.
@@ -272,26 +275,34 @@ export async function verifyDashboardTasks(page, channels) {
     await view.locator('#tasks').waitFor()
     await ticked('Totocha', 'Carrusel de la mañana', false)
 
-    // The moment is editable from the dashboard: move Totocha's afternoon task to
-    // the evening straight from its row and watch the groups change, then prove the
-    // new moment reached the server.
+    // The dashboard is read-only about the moment: no row carries a picker.
+    assert.equal(
+      await view.locator('#tasks .task-compact-entry select').count(),
+      0,
+      'the dashboard rows carry no moment selector',
+    )
+    // Moving a task between moments lives in the channel now: do it there, then read
+    // the new moment back on the dashboard.
+    await view.goto(`${origin}/channel/${channels[0].id}/tasks`)
+    await view.locator('section#tasks').waitFor()
     await view
-      .locator('#tasks .task-compact-entry')
-      .filter({ hasText: 'Totocha' })
+      .locator('.task-entry')
       .filter({ hasText: 'Carrusel de la tarde' })
-      .locator('.task-compact-slot')
-      .selectOption('evening')
+      .getByRole('button', { name: 'Edit', exact: true })
+      .click()
+    await view.locator('.task-edit').getByLabel('When', { exact: true }).selectOption('evening')
+    await view
+      .locator('.task-edit')
+      .getByRole('button', { name: 'Save change', exact: true })
+      .click()
+    await waitServerSlot(channels[0].id, 'Carrusel de la tarde', (value) => value === 'evening')
+    await view.goto(`${origin}/`)
+    await view.locator('#tasks').waitFor()
     await view.waitForFunction(
-      () => {
-        const heads = [...document.querySelectorAll('#tasks .task-compact-group')].map(
-          (element) => element.textContent,
-        )
-        return heads.includes('Evening · 1') && heads.includes('Afternoon · 1')
-      },
+      () => document.querySelectorAll('#tasks .task-compact-group').length === 3,
       null,
       { timeout: 20000 },
     )
-    await waitServerSlot(channels[0].id, 'Carrusel de la tarde', (value) => value === 'evening')
     assert.deepEqual(await view.locator('#tasks .task-compact-group').allInnerTexts(), [
       'Morning · 2',
       'Afternoon · 1',
@@ -320,7 +331,7 @@ export async function verifyDashboardTasks(page, channels) {
 
     assert.deepEqual(errors, [], 'no page error while using the dashboard Tasks view')
     console.log(
-      'PASS live dashboard tasks: a compact list of 4 tasks over 2 channels grouped by moment (morning/afternoon/evening), Tasks above Analytics, tick from the dashboard visible on the channel screen and back, a task moved between moments from the dashboard, count copy in en/es/ja, 375x667 without overflow',
+      'PASS live dashboard tasks: a compact read-only list of 4 tasks over 2 channels grouped by moment (morning/afternoon/evening) with no per-row moment selector, Tasks above Analytics, tick from the dashboard visible on the channel screen and back, a task moved between moments from the channel and seen on the dashboard, count copy in en/es/ja, 375x667 without overflow',
     )
   } finally {
     await view.close()

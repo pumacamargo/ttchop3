@@ -11,19 +11,19 @@ import { TaskEntry } from './TaskEntry.jsx'
 import './tasks.css'
 
 // The dashboard `Tasks`: the top level, so it gathers every channel's checklist in
-// one place. It reads and writes the exact same documents as the channel screen —
+// one place. It reads — and ticks — the exact same documents as the channel screen —
 // users/{uid}/channels/{cid}/tasks/{tid} — so a tick here and a tick there are the
-// same write and the two views always agree. Ticking, and moving a task between
-// moments, are both offered at this level; adding, editing a title and deleting a
-// task stay in the channel that owns it.
+// same write and the two views always agree. The dashboard is read-only about the
+// moment: adding, editing a title, moving a task between moments and deleting a task
+// all stay in the channel that owns it.
 //
 // It stays deliberately small: one heading line with the count ("Tasks · 3 of 9"),
 // then the tasks grouped by moment — morning, afternoon, evening, then the ones
 // with no moment — under the cheapest possible heading (a small, quiet line with
 // the count, "Morning · 3"), one tight line per task with the channel as a small
-// trailing label and a tiny moment picker. No cards, so the whole list fits in a
-// slice of a 375px phone. It still sits above Analytics.
-export function TasksOverview({ groups = [], lang, busy, onToggle, onUpdateSlot }) {
+// trailing label. No cards, so the whole list fits in a slice of a 375px phone. It
+// still sits above Analytics.
+export function TasksOverview({ groups = [], lang, busy, onToggle }) {
   const text = taskMessages[lang]
   const now = new Date()
   // One flat list: every channel in order, each channel's tasks in moment order,
@@ -65,7 +65,6 @@ export function TasksOverview({ groups = [], lang, busy, onToggle, onUpdateSlot 
                   lang={lang}
                   busy={busy}
                   onToggle={(item) => onToggle(channel.id, item)}
-                  onUpdateSlot={(item, slot) => onUpdateSlot(channel.id, item, slot)}
                 />
               ))}
             </Fragment>

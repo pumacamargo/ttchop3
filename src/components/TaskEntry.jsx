@@ -11,11 +11,12 @@ import {
 
 // One task row. The channel `Tasks` screen paints the full row — the tick, the
 // title, the moment and the day state — and adds the edit/delete controls when the
-// screen owns those writes; editing the moment is a `<select>` in the row's form.
-// The dashboard asks for `compact`: the same document drawn as one tight line,
-// with the channel name as a small trailing label, the whole line as the tap
-// target and a tiny moment `<select>` at the end so a task can be moved between
-// moments from the top level too. Every write is delegated to the parent, which
+// screen owns those writes; editing the moment is a `<select>` in the row's form,
+// which is the one place a task is moved between moments. The dashboard asks for
+// `compact`: the same document drawn as one tight line, with the channel name as a
+// small trailing label and the whole line as the tap target. The dashboard is
+// deliberately read-only about the moment — no picker — so moving a task always
+// happens in the channel that owns it. Every write is delegated to the parent, which
 // holds the Firestore save — this component never touches the database itself.
 export function TaskEntry({
   task,
@@ -24,7 +25,6 @@ export function TaskEntry({
   onToggle,
   onUpdate,
   onRemove,
-  onUpdateSlot,
   compact,
   channelName,
 }) {
@@ -35,9 +35,9 @@ export function TaskEntry({
   const slot = taskSlot(task)
   const canEdit = typeof onUpdate === 'function'
   const canRemove = typeof onRemove === 'function'
-  const canMove = typeof onUpdateSlot === 'function'
-  // The options every moment `<select>` offers: the three moments and "sin
-  // momento". `text[option]` is the label; '' falls back to the "sin momento" copy.
+  // The options the channel row's moment `<select>` offers: the three moments and
+  // "sin momento". `text[option]` is the label; '' falls back to the "sin momento"
+  // copy.
   const options = taskSlotOptions.map((option) => (
     <option key={option || 'none'} value={option}>
       {slotLabel(text, option)}
@@ -45,9 +45,9 @@ export function TaskEntry({
   ))
 
   // The dashboard row: one line, checkbox + title + the channel as a small trailing
-  // label, and the moment picker. The button spans the line (a wide tap target)
-  // while the visible mark stays tiny, so the block reads as a dense list and not
-  // as a form.
+  // label. The button spans the line (a wide tap target) while the visible mark stays
+  // tiny, so the block reads as a dense list and not as a form. No moment picker: the
+  // dashboard never moves a task between moments.
   if (compact) {
     return (
       <li className={`task-compact-entry ${done ? 'is-done' : ''}`}>
@@ -65,17 +65,6 @@ export function TaskEntry({
           <span className="task-compact-title">{task.title}</span>
           {channelName ? <span className="task-compact-channel">{channelName}</span> : null}
         </button>
-        {canMove ? (
-          <select
-            className={`task-compact-slot slot-${slot || 'none'}`}
-            aria-label={text.when}
-            value={slot}
-            disabled={busy}
-            onChange={(event) => onUpdateSlot(task, event.target.value)}
-          >
-            {options}
-          </select>
-        ) : null}
       </li>
     )
   }

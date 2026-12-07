@@ -277,25 +277,33 @@ test('both task lists group the rows by moment under the same tiny heading', () 
   assert.match(css, /\.task-compact-list \.task-group-head\s*\{[^}]*height:\s*14px/s)
 })
 
-test('the moment is editable from the channel row and from the dashboard row', () => {
+test('the moment is editable from the channel row only, never from the dashboard', () => {
   const entry = read('src/components/TaskEntry.jsx')
   const overview = read('src/components/TasksOverview.jsx')
-  // The shared row offers a moment `<select>` in both shapes: its own edit form on
-  // the channel, and a tiny inline picker on the compact dashboard row.
+  const section = read('src/components/TasksSection.jsx')
+  // The channel row is the one place a task changes its moment: the shared row
+  // offers every moment in its own edit form (`name="slot"`), and the channel screen
+  // owns that write through `onUpdate`.
   assert.ok(entry.includes('taskSlotOptions'), 'the row offers every moment option')
-  assert.ok(entry.includes('task-compact-slot'), 'the compact row carries a moment picker')
-  assert.ok(entry.includes('onUpdateSlot'), 'the compact picker writes the new moment')
+  assert.ok(entry.includes('name="slot"'), 'the channel edit form carries the moment field')
   assert.ok(
-    overview.includes('onUpdateSlot={(item, slot) => onUpdateSlot(channel.id, item, slot)}'),
-    'the dashboard passes the channel id so the move writes the right document',
+    entry.includes("onUpdate(task, { title: data.get('title'), slot: data.get('slot') })"),
+    'saving the edit writes the title and the new moment',
   )
-  // The workspace owns the dashboard move write.
+  assert.ok(section.includes('<TaskEntry'), 'the channel paints the shared row')
+  assert.ok(section.includes('onUpdate={onUpdate}'), 'the channel owns the moment write')
+  // The dashboard is read-only about the moment: it passes no moment writer, the
+  // shared row has no dashboard moment writer, and the compact row paints no picker.
+  assert.ok(!overview.includes('onUpdateSlot'), 'the dashboard passes no moment writer')
+  assert.ok(!entry.includes('onUpdateSlot'), 'the shared row has no dashboard moment writer')
+  assert.ok(!entry.includes('task-compact-slot'), 'the compact row carries no moment picker')
+  // The workspace keeps the channel's writer and drops the dashboard one.
   const workspace = read('src/pages/Workspace.jsx')
-  assert.ok(workspace.includes('updateDashboardTask'), 'the dashboard move has a writer')
   assert.ok(
-    workspace.includes('onUpdateSlot={updateDashboardTask}'),
-    'the writer is wired to the dashboard Tasks view',
+    workspace.includes('async function updateTask(task, patch)'),
+    'the channel writes a task',
   )
+  assert.ok(!workspace.includes('updateDashboardTask'), 'the dashboard has no moment writer')
 })
 
 test('the dashboard Tasks is a compact one-line-per-task list', () => {

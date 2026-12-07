@@ -214,10 +214,12 @@
 }
 /* The channel, small and quiet, at the END of the row — a discreet label after the
  * title, never a prefix. The title grows first and pushes it to the right; it clips
- * rather than wrap so every task really is one line. */
+ * rather than wrap so every task really is one line. The dashboard carries no moment
+ * picker any more, so the label is free to take the width the picker used to hold:
+ * a long channel name reads whole whenever it fits, and only clips past 60%. */
 .task-compact-channel {
   flex: 0 1 auto;
-  max-width: 40%;
+  max-width: 60%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -235,27 +237,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-}
-/* The moment picker on the compact row: the same quiet 10px type, muted, with no
- * border or background so it reads as a label that happens to be editable. It is
- * the way a task is moved between moments from the dashboard. */
-.task-compact-slot {
-  flex: 0 0 auto;
-  max-width: 82px;
-  height: 22px;
-  min-height: 22px;
-  margin: 0;
-  padding: 0 1px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 10px;
-  opacity: 0.85;
-}
-.task-compact-slot:hover:not(:disabled) {
-  color: var(--text-primary);
 }
 /* Done: dimmed and struck through, so what is still pending reads at a glance. */
 .task-compact-entry.is-done {

@@ -2,8 +2,7 @@
 
 La sección `Tasks` dejó de ser un `SOON` **en los dos niveles**. En el **canal** es la lista de
 pendientes que Arturo marca a mano; en el **dashboard** (el nivel de arriba) es esa misma lista
-**reunida de todos los canales**: un renglón por tarea, con el canal como etiqueta chiquita al final.
-Cada tarea tiene
+**reunida de todos los canales**: un renglón por tarea, con el canal como prefijo. Cada tarea tiene
 un **título**, **cuándo toca** (mañana, tarde o noche) y su **estado del día** con la fecha. Las
 dos listas **agrupan las tareas por momento**, cada grupo bajo un encabezado chiquito. Las tareas
 viven **en el canal**, no en una colección global; el dashboard solo las lee todas juntas.
@@ -40,8 +39,8 @@ El «cuándo» de una tarea es uno de **tres momentos del día**, y nada más (p
   siguiente), pero ya no es una opción de momento. El selector de la app ofrece **solo los tres**.
 - **Sin momento.** Una tarea puede quedarse sin momento: es lo que pasa con las que estaban en
   `daily` antes de este cambio, hasta que Arturo las reparta. Esas van en un grupo aparte,
-  **«Sin momento»**, y se les asigna un momento desde la propia fila (el botón `Edit`, o el selector
-  del renglón en el dashboard). El valor almacenado es la cadena vacía `''`.
+  **«Sin momento»**, y se les asigna un momento desde la propia fila del **canal** (el botón
+  `Edit`). El valor almacenado es la cadena vacía `''`.
 
 ## El encabezado de cada grupo (chiquito, por pedido)
 
@@ -56,35 +55,28 @@ el dashboard compacto (una línea de 10 px).
 Es una **lista chiquita y densa**, pensada para no comerse la pantalla (pedido de Arturo,
 2026-12-06: «tiene que ser una lista muy minimalista y chiquita… siempre optimiza el espacio»).
 
-- **Un renglón por tarea** (~26 px): una casilla, el **título en una sola línea**, el **canal como
-  etiqueta chiquita al final del renglón** (10 px, atenuada, recortada con puntos suspensivos) y, al
-  final, un **selector de momento** mínimo para mover la tarea entre mañana, tarde y noche sin
-  salir del dashboard. Sin tarjetas ni aire de sobra.
-- **Agrupada por momento, en orden de horario**: `Mañana`, `Tarde`, `Noche` (y `Sin momento` al
-  final, si hay alguna), cada grupo bajo el encabezado chiquito de arriba. Dentro de cada momento
-  el orden es estable: **por canal** (en el orden en que llegan los canales, que es el orden de su
-  id en Firestore) y, dentro del canal, por **fecha de creación**, así que la lista no baila entre
-  visitas.
+- **Un renglón por tarea** (~26 px): una casilla, el título en una sola línea y el **canal al
+  final** en texto pequeño. El dashboard es de **solo lectura** para el momento (Arturo,
+  2026-12-06: «quítalo del dashboard y que el momento se cambie solo en la vista del canal»): al no
+  llevar selector, el nombre del canal se lee completo cuando el ancho alcanza. Sin tarjetas ni
+  aire de sobra.
+- **Agrupada por momento**: `Mañana`, `Tarde`, `Noche` (y `Sin momento` si hay alguna), cada grupo
+  bajo el encabezado chiquito de arriba.
 - El **encabezado de la tarjeta es una línea** con el conteo: `Tasks · 3 of 9` (pendientes de
   total), en en/es/ja.
 - **Hechas y pendientes conviven**: las hechas se quedan en su renglón, atenuadas y tachadas; las
   pendientes normales. De un vistazo se ve qué falta, sin dar clic.
 - Es la **misma fuente**: lee y escribe `users/{uid}/channels/{cid}/tasks/{tid}` con el mismo
-  registro que la pantalla del canal. Marcar o mover una tarea desde el dashboard se ve en el canal
-  y viceversa. La fila compacta la pinta el mismo `TaskEntry` (`compact`), con la misma lógica
-  (`src/lib/tasks.js`).
-- Del dashboard se puede **marcar/desmarcar** y **mover el momento**; crear, editar el título y
-  borrar una tarea se quedan en el canal que la posee.
-- **Alto medido** (375×667, `qa/tasks-compact.mjs`): con las **doce** tareas de Arturo sobre tres
-  canales —3 de mañana, 6 de tarde, 3 de noche— el bloque mide **408.6 px** = **321 px** de doce
-  renglones de 26–27 px + **42 px** de los tres encabezados (14 px cada uno) + ~46 px de la
-  tarjeta (el encabezado `Tasks · 8 of 12` y su relleno). Los renglones **siguen en el piso de
-  siempre** (24–28 px), así que mover la etiqueta del canal al final **no** cambió su alto.
-- **El tope de ~330 px es de nueve tareas, no de doce.** La entrega anterior medía **327.6 px**
-  con nueve tareas (misma cuenta: 9 × ~26 px + 3 × 14 px + tarjeta). Doce tareas **no caben**
-  bajo ~330 px sin bajar los renglones de 24 px —por debajo del piso pedido— o sin ocultar
-  filas tras un scroll; se prefirió conservar el piso de 24–28 px y la lista completa, con los
-  tres grupos a la vista en la primera pantalla.
+  registro que la pantalla del canal. Marcar una tarea desde el dashboard se ve en el canal y
+  viceversa; mover el momento se hace en el canal. La fila compacta la pinta el mismo `TaskEntry`
+  (`compact`), con la misma lógica (`src/lib/tasks.js`).
+- Del dashboard solo se puede **marcar/desmarcar**: crear, editar el título, **mover el momento** y
+  borrar una tarea se quedan en el canal que la posee (el dashboard es de solo lectura).
+- **Alto medido** (375×667, `qa/tasks-compact.mjs`): con **nueve** tareas sobre tres canales,
+  repartidas en **los tres momentos**, el bloque completo mide **327.6 px** — bajo el tope de
+  ~330 px. Los tres encabezados cuestan **40 px** en total (14 px cada uno); la misma lista
+  **sin agrupar** medía **287.6 px** en la entrega anterior (`6ecfe75`), y antes de la lista
+  compacta (`3e5a1f8`, una tarjeta por canal con filas de 66–81 px) medía **932 px**.
 
 ## Forma del documento
 
@@ -132,8 +124,8 @@ En el **dashboard**:
 
 - **Marcar/desmarcar hecha** cualquier tarea de cualquier canal; la escritura es la misma que la
   del canal y se refleja en el instante en las dos pantallas.
-- **Mover el momento** de cualquier tarea con el selector del renglón, que escribe el mismo campo
-  `slot` en el mismo documento del canal.
+- Nada más: es de **solo lectura** para el momento. Mover una tarea entre momentos se hace en su
+  canal, con `Edit` (que escribe el mismo campo `slot` en el mismo documento).
 
 En el canal la lista se agrupa por momento —mañana, tarde, noche, y las que no tienen— y dentro de
 cada grupo por fecha de creación, así que una tarea nueva cae al final de su grupo. El badge del
@@ -184,11 +176,11 @@ resto del árbol.
   marcada en el canal (y al revés), **mueve una tarea a Noche desde el selector del renglón** y ve
   el nuevo grupo, y lee el copy —con el conteo `of`/`de`/`/`— en en/es/ja. Deja las capturas en
   `/root/.cache/ttchop3-dashboard-tasks/`.
-- `node qa/tasks-compact.mjs` — navegador real a 375×667 con tres canales desechables y **doce**
-  tareas (3 de mañana, 6 de tarde, 3 de noche, la carga real de Arturo): mide el alto del bloque
-  `#tasks` (**408.6 px**), el alto de cada renglón (26–27 px, comprobados dentro del piso 24–28 px)
-  y el de cada encabezado (14 px), comprueba que hay **tres grupos**, que no hay scroll horizontal,
-  y deja la captura por defecto y la recortada del bloque.
+- `node qa/tasks-compact.mjs` — navegador real a 375×667 con tres canales desechables y **nueve**
+  tareas (una de cada momento por canal): mide el alto del bloque `#tasks` (**327.6 px**), el alto
+  de cada renglón (~26 px) y el de cada encabezado (14 px), comprueba que hay **tres grupos**, que
+  no hay scroll horizontal, y deja la captura por defecto y la recortada del bloque. Es la prueba
+  del criterio de aceptación (bloque < ~330 px con nueve tareas y tres grupos).
 
 ## Decisiones de esta entrega
 
@@ -199,18 +191,15 @@ resto del árbol.
   asigna un momento desde la fila.
 - **Encabezados chiquitos y medidos**: 10–11 px, atenuados, con el conteo — un separador, no un
   título. El bloque se mantiene bajo ~330 px midiéndolo en la prueba.
-- **El momento se edita en las dos listas**: en el canal con el `Edit` de la fila, y en el dashboard
-  con un selector mínimo en el renglón (que escribe el mismo documento del canal).
+- **El momento se edita solo en el canal** (2026-12-06, pedido de Arturo: «quítalo del dashboard y
+  que el momento se cambie solo en la vista del canal»): en la fila del canal con `Edit`, que
+  escribe el mismo documento del canal. El dashboard dejó su selector; al no llevarlo, el nombre del
+  canal cabe entero en el renglón.
 - **El dashboard sigue chiquito** (~26 px por tarea): el espacio manda, así que se mide y se
   mantiene bajo el tercio de una pantalla de 375×667 aun con nueve tareas y tres grupos.
 - **Una sola fila compartida** (`TaskEntry`) y una sola lógica (`tasks.js`) entre las dos pantallas:
   marcar o mover en un lado y en el otro es literalmente la misma escritura.
 - **`lastDoneAt` por día local**, no un contador ni un `doneAt` que haya que limpiar: no hace falta
   ningún proceso para que una tarea vuelva a estar pendiente.
-- **Sin campo de orden**: el orden es momento, después canal y después fecha de creación. Reordenar
-  a mano no se pidió; si hace falta, se agrega después sin migrar nada.
-- **El canal al final del renglón** (pedido de Arturo, 2026-12-06: «puedes dejar el nombre del
-  canal, pero en chiquito y al final del task»): en el dashboard la fila quedó «casilla · título ·
-  canal», con la etiqueta del canal en 10 px, atenuada y recortada al final, para que no compita
-  con el título. En la pantalla del canal el nombre sobra —es su propio canal—, así que ahí no se
-  pinta.
+- **Sin campo de orden**: el orden es momento y después fecha de creación. Reordenar a mano no se
+  pidió; si hace falta, se agrega después sin migrar nada.

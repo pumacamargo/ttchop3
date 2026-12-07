@@ -178,6 +178,10 @@ export async function verifyTasks(page, channels) {
       await edit.waitFor()
       await edit.getByLabel('Task', { exact: true }).fill('Carrusel de la tarde (QA)')
       await edit.getByLabel('When', { exact: true }).selectOption('evening')
+      // Acceptance evidence: the channel row is the one place a moment is changed
+      // now, so the open editor with its new moment is captured at 375x667.
+      await view.locator('.task-edit').scrollIntoViewIfNeeded()
+      await view.screenshot({ path: `${directory}/tasks-channel-moment-375x667.png` })
       await edit.getByRole('button', { name: 'Save change', exact: true }).click()
       await view.waitForFunction(
         () =>
