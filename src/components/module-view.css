@@ -171,33 +171,32 @@
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   }
 }
-/* Module 4 keeps the shots strip and the breakdown-HTML link together. On mobile the
- * link stacks under the strip; from 640px it sits beside it. No empty holes: the
- * link only renders when the module actually stores an HTML URL. */
+/* Module 4 keeps the shots strip on its own row. */
 .module-media-row {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
+/* The breakdown-HTML link rides with the readable text: a small, clickable line under
+ * the transcription (or the carousel slide lines), right where the breakdown is read.
+ * It only renders when the module stores an HTML URL, so there is never an empty hole. */
 .module-html-link {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-input, #1b1b20);
-  color: var(--text-primary);
-  font-size: 13px;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--accent, #a855f7);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
 }
 .module-html-link:hover,
 .module-html-link:focus-visible {
-  border-color: var(--accent, #6ea8fe);
+  color: var(--text-primary);
 }
 @media (min-width: 640px) {
   .module-media-row {
@@ -207,9 +206,6 @@
   .module-media-row .module-media-strip {
     flex: 1 1 auto;
     min-width: 0;
-  }
-  .module-media-row .module-html-link {
-    flex: 0 0 auto;
   }
 }
 /* Module 4 HTML attachment widget inside the advanced editor. */

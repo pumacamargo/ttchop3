@@ -143,6 +143,29 @@ async function shot(name) {
   results.push({ name, path, overflow })
 }
 
+// The breakdown-HTML link must be painted in the readable-text zone (inside the
+// module's default view, outside the shots row) and, when there is a transcription,
+// right under it. This is what Arturo asked for: the URL where the breakdown is read.
+async function assertLinkInTextZone(section, url) {
+  const link = section.locator('.module-html-link')
+  await link.waitFor()
+  assert.equal(await link.getAttribute('href'), url)
+  const inTextZone = await link.evaluate(
+    (element) =>
+      Boolean(element.closest('.module-default')) && !element.closest('.module-media-row'),
+  )
+  assert.ok(inTextZone, 'the breakdown link renders in the text zone, not the shots row')
+  const placement = await section.evaluate((sec) => {
+    const text = sec.querySelector('.module-text')
+    const link = sec.querySelector('.module-html-link')
+    if (!text || !link) return null
+    return text.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? 'after'
+      : 'before'
+  })
+  return placement
+}
+
 let created = false
 try {
   await page.goto(base)
@@ -180,6 +203,9 @@ try {
       2,
     ),
   )
+  await page
+    .getByLabel('Transcription', { exact: true })
+    .fill('Transcripción de QA: la rasuradora 2 en 1 en dos pasos.')
   const pastedLink = 'https://ttchop3.web.app/desmenuzado-ejemplo.html'
   await page.getByLabel('HTML link', { exact: true }).fill(pastedLink)
   await page.getByRole('button', { name: 'Use link', exact: true }).click()
@@ -192,15 +218,17 @@ try {
 
   await focusModule(page, 4)
   const aSection = page.locator('.module-section[data-module="4"]')
-  const aLink = aSection.locator('.module-html-link')
-  await aLink.waitFor()
-  assert.equal(await aLink.getAttribute('href'), pastedLink)
-  assert.ok((await aLink.textContent()).includes('View breakdown'))
   assert.ok((await aSection.locator('.module-media-thumb').count()) > 0, 'shots strip present')
+  assert.equal(
+    await assertLinkInTextZone(aSection, pastedLink),
+    'after',
+    'the breakdown link sits under the transcription, in the text zone',
+  )
+  assert.ok((await aSection.locator('.module-html-link').textContent()).includes('View breakdown'))
   await aSection.locator('details.module-advanced').evaluate((element) => {
     element.open = false
   })
-  await shot('view-link')
+  await shot('view-transcript-link')
 
   // ---- Case B: uploaded file ----
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -250,14 +278,17 @@ try {
 
   await focusModule(page, 4)
   const bSection = page.locator('.module-section[data-module="4"]')
-  const bLink = bSection.locator('.module-html-link')
-  await bLink.waitFor()
-  assert.equal(await bLink.getAttribute('href'), uploadUrl)
   assert.ok((await bSection.locator('.module-media-thumb').count()) > 0, 'shots strip present')
+  assert.equal(await bSection.locator('.module-text').count(), 0, 'no transcription in this case')
+  assert.equal(
+    await assertLinkInTextZone(bSection, uploadUrl),
+    null,
+    'with no transcription the link still renders in the text zone',
+  )
   await bSection.locator('details.module-advanced').evaluate((element) => {
     element.open = false
   })
-  await shot('view-upload')
+  await shot('view-no-transcript-link')
 
   // The uploaded document really exists at its URL.
   const fetched = await page.request.get(uploadUrl)
@@ -279,7 +310,7 @@ try {
     ),
   )
   console.log(
-    'PASS module 4 HTML: pasted link and uploaded .html are saved in the module data and shown next to the shots; 375x667 captures written',
+    'PASS module 4 HTML: the pasted link and the uploaded .html are saved in the module data and painted in the text zone (under the transcription, or alone when there is none); 375x667 captures written',
     JSON.stringify(results),
   )
 } finally {

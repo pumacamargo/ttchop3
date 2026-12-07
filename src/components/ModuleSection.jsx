@@ -3,8 +3,9 @@ import { moduleSummary, moduleViewMessages } from '../lib/module-content.js'
 import { ModuleMediaStrip } from './ModuleMedia.jsx'
 import './module-view.css'
 
-// The stored breakdown HTML (module 4) is shown as a visible, clickable link next to
-// the shots strip — never hidden in the notes and never an empty hole.
+// The stored breakdown HTML (module 4) is shown as a small, clickable line right where
+// the breakdown is read — under the transcription (or the carousel slide lines). It only
+// renders when the module actually stores an HTML URL, so there is never an empty hole.
 function BreakdownHtmlLink({ html, label }) {
   return (
     <a
@@ -39,10 +40,9 @@ export function ModuleSection({ n, project, lang, children }) {
         {n}. {moduleNames[lang][n - 1]}
       </h2>
       <div className="module-default">
-        {(media.length > 0 || html) && (
+        {media.length > 0 && (
           <div className="module-media-row">
-            {media.length > 0 && <ModuleMediaStrip files={media} lang={lang} />}
-            {html && <BreakdownHtmlLink html={html} label={t.breakdownHtml} />}
+            <ModuleMediaStrip files={media} lang={lang} />
           </div>
         )}
         {audio.map((file) => (
@@ -80,6 +80,7 @@ export function ModuleSection({ n, project, lang, children }) {
             {paragraph}
           </p>
         ))}
+        {html && <BreakdownHtmlLink html={html} label={t.breakdownHtml} />}
         {empty && <p className="module-empty">{t.empty}</p>}
       </div>
       <details className="module-advanced">

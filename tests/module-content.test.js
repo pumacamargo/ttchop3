@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   moduleSummary,
   collectMedia,
@@ -240,7 +241,8 @@ test('carousel slide labels are localized in the three languages', () => {
 })
 
 // The breakdown HTML (uploaded or pasted) is surfaced by module 4 so ModuleSection can
-// paint a visible link next to the shots strip. Without it the summary exposes nothing.
+// paint a visible link in the readable-text zone, under the transcription. Without it the
+// summary exposes nothing.
 test('module 4 exposes the breakdown HTML link for the standard view', () => {
   const project = withData(4, {
     shots: [{ number: 1, frames: ['https://storage.example.com/f1.mp4'] }],
@@ -270,4 +272,32 @@ test('module 4 exposes the breakdown HTML link for the standard view', () => {
   // No HTML recorded: nothing to paint (no empty holes).
   const bare = withData(4, { shots: [{ number: 1, frames: ['https://x.test/f.png'] }] })
   assert.equal(moduleSummary(4, bare).html, null)
+})
+
+// Where the link is actually painted. The standard view must render the breakdown-HTML
+// link in the readable-text zone — right after the transcription paragraph — and never
+// inside the shots row, and only when the summary carries an HTML URL (no empty holes).
+const moduleSection = readFileSync(
+  new URL('../src/components/ModuleSection.jsx', import.meta.url),
+  'utf8',
+)
+
+test('module 4 paints the breakdown-HTML link in the text zone, under the transcription', () => {
+  const linkIndex = moduleSection.indexOf('<BreakdownHtmlLink')
+  const textIndex = moduleSection.indexOf('className="module-text"')
+  assert.ok(linkIndex !== -1, 'the standard view renders the breakdown-HTML link')
+  assert.ok(textIndex !== -1, 'the transcription paragraph is still rendered')
+  assert.ok(
+    linkIndex > textIndex,
+    'the link renders after the transcription paragraph (the text zone)',
+  )
+  // Guarded by the HTML URL: no HTML stored, no anchor (no empty hole).
+  assert.ok(moduleSection.includes('{html && <BreakdownHtmlLink'))
+  // The shots row no longer paints the link.
+  const rowStart = moduleSection.indexOf('<div className="module-media-row">')
+  assert.ok(rowStart !== -1, 'the shots row wrapper is still there')
+  const row = moduleSection.slice(rowStart, moduleSection.indexOf('</div>', rowStart))
+  assert.ok(!row.includes('BreakdownHtmlLink'), 'the shots row does not paint the link')
+  // Exactly one anchor in the view, so it cannot be duplicated beside the shots.
+  assert.equal(moduleSection.split('<BreakdownHtmlLink').length - 1, 1)
 })
