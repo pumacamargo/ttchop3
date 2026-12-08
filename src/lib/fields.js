@@ -31,7 +31,7 @@ export const fields = {
       'Archivos de media',
       'メディアファイル',
       'json',
-      [{ url: '', name: '', kind: 'image', width: 0, height: 0, bytes: 0 }],
+      [{ url: '', name: '', kind: 'image', width: 0, height: 0, bytes: 0, tag: '' }],
     ],
     ['url', 'Source URL', 'URL origen', '元URL'],
     ['path', 'NAS path / file URL', 'Ruta NAS / URL del archivo', 'NASパス・ファイルURL'],
@@ -56,6 +56,15 @@ export const fields = {
     ],
     ['aspectRatio', 'Aspect ratio', 'Relación de aspecto', 'アスペクト比'],
     ['targetDuration', 'Target duration', 'Duración objetivo', '目標の長さ'],
+    // Un caso multiproducto graba TRES productos con el mismo video base (grabaciones
+    // A/B/C): el interruptor lo distingue en la lista sin abrir la publicación.
+    [
+      'multiproduct',
+      'Multiproduct video',
+      'Video multiproducto',
+      'マルチプロダクト動画',
+      'boolean',
+    ],
     ['reference', 'Reference URL / NAS path', 'URL / ruta NAS de referencia', '参照URL・NASパス'],
     ['script', 'Supplied script', 'Script aportado', '提供された台本', 'text'],
   ],
@@ -256,6 +265,7 @@ export const carouselNarrativeRoles = [
 export const defaults = {
   name: '',
   type: 'video',
+  multiproduct: false,
   resolution: '1080x1920',
   language: 'es',
   aspectRatio: '9:16',

@@ -133,7 +133,11 @@ export function ModuleRecordingsField({ project, channel, uid, lang, data, busy,
     setError('')
     setReplacing(current?.path || 'row')
     try {
-      const recording = await upload(file, { shot: current?.shot, variant: current?.variant })
+      const recording = await upload(file, {
+        shot: current?.shot,
+        variant: current?.variant,
+        tag: current?.tag,
+      })
       if (recording) {
         const next = [...list]
         next[index] = recording
@@ -150,6 +154,7 @@ export function ModuleRecordingsField({ project, channel, uid, lang, data, busy,
     const next = [...list]
     const row = { ...next[index] }
     if (key === 'shot') row.shot = value === '' ? '' : Number(value)
+    else if (key === 'tag') row.tag = String(value).slice(0, 80)
     else row.variant = String(value).toUpperCase().slice(0, 2)
     next[index] = row
     onChange(next)
@@ -176,7 +181,12 @@ export function ModuleRecordingsField({ project, channel, uid, lang, data, busy,
                 preload="metadata"
               />
               <div className="module-recordings-info">
-                <span className="module-recordings-name">{recording.name || recording.path}</span>
+                <span className="module-recordings-name">
+                  {recording.name || recording.path}
+                  {recording.tag ? (
+                    <em className="module-recordings-tag">{recording.tag}</em>
+                  ) : null}
+                </span>
                 <span className="module-recordings-meta">
                   {[
                     recording.resolution,
@@ -208,6 +218,18 @@ export function ModuleRecordingsField({ project, channel, uid, lang, data, busy,
                       value={recording.variant || ''}
                       disabled={busy || busyUpload}
                       onChange={(event) => updateField(index, 'variant', event.target.value)}
+                    />
+                  </label>
+                  <label className="module-recordings-tagfield">
+                    {t.tag}
+                    <input
+                      type="text"
+                      maxLength={80}
+                      placeholder={t.tagPlaceholder}
+                      aria-label={`${t.tag} ${index + 1}`}
+                      value={recording.tag || ''}
+                      disabled={busy || busyUpload}
+                      onChange={(event) => updateField(index, 'tag', event.target.value)}
                     />
                   </label>
                 </div>

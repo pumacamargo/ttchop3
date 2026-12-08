@@ -49,7 +49,16 @@ test('gallery collects only declared producers, preserves order and metadata, ne
 test('module 2 files are editable JSON, usable output and reference, with legacy path compatibility', () => {
   const template = fields[2].find((f) => f[0] === 'files')
   assert.equal(template[4], 'json')
-  assert.deepEqual(Object.keys(template[5][0]), ['url', 'name', 'kind', 'width', 'height', 'bytes'])
+  // El ejemplo documenta el `tag` del producto (a qué producto pertenece cada archivo).
+  assert.deepEqual(Object.keys(template[5][0]), [
+    'url',
+    'name',
+    'kind',
+    'width',
+    'height',
+    'bytes',
+    'tag',
+  ])
   const p = moduleAction(
     newPublication('Media'),
     2,

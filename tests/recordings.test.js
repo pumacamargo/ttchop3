@@ -77,6 +77,7 @@ test('buildRecording fills size, resolution, duration and date from the file its
     },
   )
   assert.deepEqual(recorded, {
+    tag: '',
     path: 'https://storage.example.com/modules/5/abc.mp4',
     name: '01A.mp4',
     shot: 1,
@@ -159,4 +160,18 @@ test('every recordings and mapping message exists in the three languages', () =>
       assert.ok(Object.values(messages[lang]).every(Boolean))
     }
   }
+})
+
+// Cada grabación lleva el tag del producto al que pertenece: con el mismo video base
+// (caso multiproducto) es lo que dice de qué producto es cada archivo.
+test('el tag del producto se guarda con la grabación', () => {
+  const recorded = buildRecording(file('03B.mp4', 'video/mp4', 1024), {
+    url: 'https://storage.example.com/modules/5/x.mp4',
+    shot: 3,
+    variant: 'b',
+    tag: '  rasuradora cromada  ',
+  })
+  assert.equal(recorded.tag, 'rasuradora cromada')
+  assert.equal(recorded.shot, 3)
+  assert.equal(recorded.variant, 'B')
 })

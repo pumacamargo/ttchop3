@@ -418,3 +418,21 @@
   flex: 1 1 110px;
   min-width: 0;
 }
+
+/* El tag del producto: chip discreto, igual que en el mapeo. Se pinta en cada
+   grabación (módulo 5) y en cada archivo de la tira de media (2/12/13). */
+.module-recordings-tag,
+.module-media-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-input);
+  font-size: 11px;
+  font-style: normal;
+  color: var(--muted);
+}
+.module-recordings-tagfield {
+  flex: 1 1 120px;
+}

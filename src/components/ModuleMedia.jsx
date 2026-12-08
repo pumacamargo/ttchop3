@@ -51,6 +51,7 @@ function Thumb({ file, label, onOpen }) {
         <Play className="module-media-play" size={18} aria-hidden="true" />
       )}
       {file.name && <span className="module-media-caption">{file.name}</span>}
+      {file.tag && <em className="module-media-tag">{file.tag}</em>}
     </button>
   )
 }

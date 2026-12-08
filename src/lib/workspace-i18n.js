@@ -39,6 +39,8 @@ const keys = [
   'accountUrl',
   'finished',
   'unfinished',
+  'multiproductHelp',
+  'tagHelp',
 ]
 const rows = {
   en: [
@@ -82,6 +84,8 @@ const rows = {
     'Account URL',
     'Finished',
     'Not finished yet',
+    'Same base footage, three different products (recordings A/B/C): tick it so the list shows it.',
+    'Product tag: which product each video belongs to.',
   ],
   es: [
     'Canales',
@@ -124,6 +128,8 @@ const rows = {
     'URL de la cuenta',
     'Terminados',
     'Sin terminar',
+    'Mismo video base, tres productos distintos (grabaciones A/B/C): márcalo para que se vea en la lista.',
+    'Tag del producto: a qué producto pertenece cada video.',
   ],
   ja: [
     'チャンネル',
@@ -166,6 +172,8 @@ const rows = {
     'アカウントURL',
     '完成',
     '未完成',
+    '同じベース映像で3商品（A/B/C撮影）: 一覧で分かるように印を付けます。',
+    '商品タグ: 各動画がどの商品かを示します。',
   ],
 }
 export const workspaceMessages = Object.fromEntries(

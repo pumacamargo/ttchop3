@@ -1420,6 +1420,16 @@ function ModuleEditor({ project, channel, uid, module, lang, busy, onSave }) {
                   <option key={v}>{v}</option>
                 ))}
               </select>
+            ) : type === 'boolean' ? (
+              <span className="field-boolean">
+                <input
+                  type="checkbox"
+                  aria-label={field[index]}
+                  checked={Boolean(data[key])}
+                  onChange={(e) => setData({ ...data, [key]: e.target.checked })}
+                />
+                <small>{t[`${key}Help`] || ''}</small>
+              </span>
             ) : type === 'text' ? (
               <textarea
                 aria-label={field[index]}
