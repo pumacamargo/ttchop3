@@ -46,6 +46,7 @@ const plan = [
     name: 'Hamaca Azul',
     tasks: [
       ['carousel-morning', 'Carrusel de la mañana', 'morning'],
+      ['review-comments', 'Revisar los comentarios', 'morning'],
       ['carousel-afternoon', 'Carrusel de la tarde', 'afternoon'],
     ],
   },
