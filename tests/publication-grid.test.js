@@ -5,6 +5,8 @@ import {
   publicationProgress,
   publicationCover,
   publicationReferenceMedia,
+  publicationFinished,
+  publicationGroups,
 } from '../src/lib/publication-grid.js'
 import { newPublication, moduleAction } from '../src/lib/project.js'
 import { createActions } from '../src/lib/actions.js'
@@ -149,4 +151,92 @@ test('updateModule nunca borra la portada con un `coverUrl` vacío', async () =>
     },
   )
   assert.equal(explicit.coverUrl, poster.url)
+})
+
+// --- Terminada / sin terminar (pedido de Arturo, 2026-12-08) ------------------
+// Terminada = tiene media (13/14 en video, 12 o las láminas del 4 en carrusel)
+// **y** copy (título o descripción del 15). Falta una de las dos: sin terminar.
+const videoUrl =
+  'https://firebasestorage.googleapis.com/v0/b/ttchop3.firebasestorage.app/o/v.mp4?alt=media'
+const imageUrl =
+  'https://firebasestorage.googleapis.com/v0/b/ttchop3.firebasestorage.app/o/s1.jpg?alt=media'
+const pub = (modules) => ({ id: 'p', modules })
+
+test('un video con montaje y título está terminado', () => {
+  const item = pub({
+    3: { data: { type: 'video' } },
+    13: { data: { path: videoUrl } },
+    15: { data: { title: '毛深い胸もこれ1台' } },
+  })
+  assert.equal(publicationFinished(item), true)
+})
+
+test('un video con montaje pero sin copy no está terminado', () => {
+  const item = pub({ 13: { data: { path: videoUrl } }, 15: { data: { title: '  ' } } })
+  assert.equal(publicationFinished(item), false)
+})
+
+test('un video con copy pero sin montaje no está terminado', () => {
+  const item = pub({ 13: { data: {} }, 15: { data: { description: 'texto' } } })
+  assert.equal(publicationFinished(item), false)
+})
+
+test('el post del módulo 14 también cuenta como media', () => {
+  const item = pub({ 14: { data: { path: videoUrl } }, 15: { data: { title: 't' } } })
+  assert.equal(publicationFinished(item), true)
+})
+
+test('un carrusel con imágenes y descripción está terminado', () => {
+  const item = pub({
+    3: { data: { type: 'carousel' } },
+    12: { data: { images: [imageUrl] } },
+    15: { data: { description: 'descripción larga' } },
+  })
+  assert.equal(publicationFinished(item), true)
+})
+
+test('un carrusel con las láminas en el módulo 4 está terminado', () => {
+  const item = pub({
+    3: { data: { type: 'carousel' } },
+    4: { data: { carousel: { slides: [{ url: imageUrl }] } } },
+    15: { data: { title: 't' } },
+  })
+  assert.equal(publicationFinished(item), true)
+})
+
+test('un carrusel con imágenes pero sin copy no está terminado', () => {
+  const item = pub({ 3: { data: { type: 'carousel' } }, 12: { data: { path: imageUrl } } })
+  assert.equal(publicationFinished(item), false)
+})
+
+test('una publicación sin `modules` no está terminada y no truena', () => {
+  assert.equal(publicationFinished({ id: 'legacy', name: 'Sin módulos' }), false)
+  assert.equal(publicationFinished({}), false)
+})
+
+test('los grupos ponen primero lo que sigue sin terminar', () => {
+  const sinTerminar = pub({ 13: { data: { path: videoUrl } } })
+  const terminada = pub({ 13: { data: { path: videoUrl } }, 15: { data: { title: 't' } } })
+  const grupos = publicationGroups([terminada, sinTerminar], {
+    finished: 'Terminados',
+    unfinished: 'Sin terminar',
+  })
+  assert.deepEqual(
+    grupos.map((g) => g.id),
+    ['unfinished', 'finished'],
+  )
+  assert.deepEqual(grupos[0].items, [sinTerminar])
+  assert.deepEqual(grupos[1].items, [terminada])
+  assert.equal(grupos[0].label, 'Sin terminar')
+  assert.equal(grupos[1].label, 'Terminados')
+})
+
+test('los grupos vacíos se descartan y una lista vacía no produce grupos', () => {
+  const terminada = pub({ 13: { data: { path: videoUrl } }, 15: { data: { title: 't' } } })
+  assert.deepEqual(
+    publicationGroups([terminada]).map((g) => g.id),
+    ['finished'],
+  )
+  assert.deepEqual(publicationGroups([]), [])
+  assert.deepEqual(publicationGroups(undefined), [])
 })

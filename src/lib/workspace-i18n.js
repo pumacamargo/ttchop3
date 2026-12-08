@@ -37,6 +37,8 @@ const keys = [
   'enableAll',
   'disableAll',
   'accountUrl',
+  'finished',
+  'unfinished',
 ]
 const rows = {
   en: [
@@ -78,6 +80,8 @@ const rows = {
     'All on',
     'All off',
     'Account URL',
+    'Finished',
+    'Not finished yet',
   ],
   es: [
     'Canales',
@@ -118,6 +122,8 @@ const rows = {
     'Prender todos',
     'Apagar todos',
     'URL de la cuenta',
+    'Terminados',
+    'Sin terminar',
   ],
   ja: [
     'チャンネル',
@@ -158,6 +164,8 @@ const rows = {
     '全てオン',
     '全てオフ',
     'アカウントURL',
+    '完成',
+    '未完成',
   ],
 }
 export const workspaceMessages = Object.fromEntries(

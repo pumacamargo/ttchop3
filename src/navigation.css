@@ -465,6 +465,18 @@
 .channel-layout .channel-empty {
   order: 2;
 }
+/* Los dos grupos (sin terminar / terminados) participan del mismo orden que antes
+   tenía la rejilla sola: el `order` va en el envoltorio. */
+.channel-layout .publication-group {
+  order: 2;
+}
+.channel-layout .publication-group .publication-grid {
+  margin-bottom: 0;
+}
+.channel-layout .publication-group-title {
+  font-size: 11.5px;
+  margin: 8px 0 5px;
+}
 .channel-layout .channel-context > section:not(.publication-tools):not(.reference-section) {
   order: 6;
 }

@@ -42,3 +42,53 @@ export function publicationCover(publication) {
   if (!first) return null
   return { url: first.url, kind: first.kind || mediaKindFromUrl(first.url) || 'image' }
 }
+
+// --- Terminada / sin terminar (pedido de Arturo, 2026-12-08) ------------------
+// Una publicación está TERMINADA cuando ya tiene su media —el video del módulo 13
+// (o el post del 14) o, si es carrusel, las imágenes del 12— **y** su copy: el
+// título o la descripción del módulo 15. Con una sola de las dos cosas sigue sin
+// terminar. Se mira el DATO, no el estado del módulo: un módulo puede estar en
+// `pending` con su media ya cargada (pasó con el 5 y el 7 del caso de @chuyfinds)
+// y la publicación se ve vacía igual.
+const isUrl = (value) => typeof value === 'string' && isHttpUrl(value.trim())
+const isNonEmpty = (value) => typeof value === 'string' && value.trim() !== ''
+const listHasUrl = (list) =>
+  Array.isArray(list) && list.some((item) => isUrl(typeof item === 'string' ? item : item?.url))
+
+export function publicationHasMedia(publication) {
+  const modules = publication?.modules || {}
+  if (publicationBadge(publication) === 'carousel') {
+    const twelve = modules['12']?.data || {}
+    if (isUrl(twelve.path)) return true
+    if (listHasUrl(twelve.images) || listHasUrl(twelve.files) || listHasUrl(twelve.slides))
+      return true
+    // Un carrusel escrito por fuera de la app puede traer las láminas en el 4.
+    return listHasUrl(modules['4']?.data?.carousel?.slides)
+  }
+  // Video (y cualquier otro tipo que se cierre con el montaje): el 13 o el 14.
+  if (isUrl(modules['13']?.data?.path)) return true
+  return isUrl(modules['14']?.data?.path)
+}
+
+export function publicationHasCopy(publication) {
+  const fifteen = publication?.modules?.['15']?.data || {}
+  return isNonEmpty(fifteen.title) || isNonEmpty(fifteen.description)
+}
+
+export function publicationFinished(publication) {
+  return publicationHasMedia(publication) && publicationHasCopy(publication)
+}
+
+// Los dos grupos de la vista del canal: primero lo que sigue SIN TERMINAR (es lo
+// que falta trabajar) y después lo TERMINADO. Cada grupo conserva el orden en que
+// llegaron sus elementos y un grupo vacío se descarta, para no dejar un encabezado
+// sin nada debajo.
+export function publicationGroups(publications, labels = {}) {
+  const list = Array.isArray(publications) ? publications : []
+  const pending = list.filter((item) => !publicationFinished(item))
+  const finished = list.filter((item) => publicationFinished(item))
+  return [
+    pending.length ? { id: 'unfinished', label: labels.unfinished || '', items: pending } : null,
+    finished.length ? { id: 'finished', label: labels.finished || '', items: finished } : null,
+  ].filter(Boolean)
+}

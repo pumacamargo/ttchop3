@@ -72,7 +72,12 @@ import { MediaGallery } from '../components/MediaGallery.jsx'
 import { ModuleSection } from '../components/ModuleSection.jsx'
 import { readToggles, writeToggles, toggleModule } from '../lib/module-toggles.js'
 import { publicationMedia, mediaMessages } from '../lib/media.js'
-import { publicationBadge, publicationCover, publicationProgress } from '../lib/publication-grid.js'
+import {
+  publicationBadge,
+  publicationCover,
+  publicationProgress,
+  publicationGroups,
+} from '../lib/publication-grid.js'
 import { Brand } from '../components/Brand.jsx'
 import { uiMessages } from '../lib/ui-i18n.js'
 import { messages } from '../lib/i18n.js'
@@ -1091,72 +1096,84 @@ export default function Workspace({ user, lang, onLogout }) {
                   ))}
                 </div>
               )}
-              {!project && channelPanel === 'main' && publications.length > 0 && (
-                <div className="publication-grid">
-                  {publications.map((item) => {
-                    // La portada cae al primer archivo del módulo 2 cuando el
-                    // documento no trae `coverUrl`, así ningún elemento se pinta en blanco.
-                    const cover = publicationCover(item)
-                    return (
-                      <button
-                        key={item.id}
-                        className={`publication-card ${selected === item.id ? 'selected' : ''}`}
-                        aria-pressed={selected === item.id}
-                        onClick={() => setSelected(item.id)}
-                      >
-                        <div className="publication-cover">
-                          {cover ? (
-                            cover.kind === 'video' ? (
-                              <video
-                                src={cover.url}
-                                aria-label={`${mediaMessages[lang].play} ${item.name}`}
-                                muted
-                                autoPlay
-                                loop
-                                playsInline
-                                preload="metadata"
-                                onError={(e) => {
-                                  e.currentTarget.hidden = true
-                                }}
-                              />
-                            ) : (
-                              <img
-                                src={cover.url}
-                                alt={item.name}
-                                loading="lazy"
-                                onLoad={(e) => {
-                                  e.currentTarget.hidden = false
-                                }}
-                                onError={(e) => {
-                                  e.currentTarget.hidden = true
-                                }}
-                              />
-                            )
-                          ) : null}
-                          <CirclePlay className="cover-placeholder" size={46} strokeWidth={1} />
-                          <span className="badge cover-badge">{publicationBadge(item)}</span>
-                          <span className="open-project">
-                            <ArrowUpRight size={18} />
-                          </span>
-                        </div>
-                        <div className="publication-info">
-                          <small>
-                            {ui.states[item.status] || item.status} ·{' '}
-                            {new Date(item.updatedAt).toLocaleDateString(lang)}
-                          </small>
-                          <h3>{item.name}</h3>
-                          <div className="progress-track">
-                            <span style={{ width: `${publicationProgress(item).percent}%` }} />
-                          </div>
-                          <small>
-                            {publicationProgress(item).complete} / {publicationProgress(item).total}
-                          </small>
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
+              {!project &&
+                channelPanel === 'main' &&
+                publications.length > 0 &&
+                publicationGroups(publications, {
+                  finished: t.finished,
+                  unfinished: t.unfinished,
+                }).map((group) => (
+                  <section key={group.id} className="publication-group" data-group={group.id}>
+                    <h3 className="publication-group-title">
+                      {group.label} · {group.items.length}
+                    </h3>
+                    <div className="publication-grid">
+                      {group.items.map((item) => {
+                        // La portada cae al primer archivo del módulo 2 cuando el
+                        // documento no trae `coverUrl`, así ningún elemento se pinta en blanco.
+                        const cover = publicationCover(item)
+                        return (
+                          <button
+                            key={item.id}
+                            className={`publication-card ${selected === item.id ? 'selected' : ''}`}
+                            aria-pressed={selected === item.id}
+                            onClick={() => setSelected(item.id)}
+                          >
+                            <div className="publication-cover">
+                              {cover ? (
+                                cover.kind === 'video' ? (
+                                  <video
+                                    src={cover.url}
+                                    aria-label={`${mediaMessages[lang].play} ${item.name}`}
+                                    muted
+                                    autoPlay
+                                    loop
+                                    playsInline
+                                    preload="metadata"
+                                    onError={(e) => {
+                                      e.currentTarget.hidden = true
+                                    }}
+                                  />
+                                ) : (
+                                  <img
+                                    src={cover.url}
+                                    alt={item.name}
+                                    loading="lazy"
+                                    onLoad={(e) => {
+                                      e.currentTarget.hidden = false
+                                    }}
+                                    onError={(e) => {
+                                      e.currentTarget.hidden = true
+                                    }}
+                                  />
+                                )
+                              ) : null}
+                              <CirclePlay className="cover-placeholder" size={46} strokeWidth={1} />
+                              <span className="badge cover-badge">{publicationBadge(item)}</span>
+                              <span className="open-project">
+                                <ArrowUpRight size={18} />
+                              </span>
+                            </div>
+                            <div className="publication-info">
+                              <small>
+                                {ui.states[item.status] || item.status} ·{' '}
+                                {new Date(item.updatedAt).toLocaleDateString(lang)}
+                              </small>
+                              <h3>{item.name}</h3>
+                              <div className="progress-track">
+                                <span style={{ width: `${publicationProgress(item).percent}%` }} />
+                              </div>
+                              <small>
+                                {publicationProgress(item).complete} /{' '}
+                                {publicationProgress(item).total}
+                              </small>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </section>
+                ))}
               {project && (
                 <section id="overview" className="card glass-card content-overview">
                   <h2>{n.overview}</h2>

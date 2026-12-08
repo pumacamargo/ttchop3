@@ -534,6 +534,22 @@ form > button:last-child,
   gap: 20px;
   margin-bottom: 24px;
 }
+/* La vista del canal separa lo que sigue SIN TERMINAR de lo TERMINADO (media +
+   título o descripción). El encabezado es un separador discreto, no una tarjeta. */
+.publication-group + .publication-group {
+  margin-top: 6px;
+}
+.publication-group-title {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+.publication-group[data-group='finished'] .publication-group-title {
+  color: #6f7d8c;
+}
 .publication-card {
   display: block;
   padding: 0;
