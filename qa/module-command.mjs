@@ -124,7 +124,9 @@ try {
   await waitSaved()
 
   const section = page.locator('.module-section[data-module="13"]')
-  await section.scrollIntoViewIfNeeded()
+  // Frame the editing shot on the command field itself, label included.
+  await command.scrollIntoViewIfNeeded()
+  await page.evaluate(() => scrollBy(0, -140))
   await page.waitForTimeout(200)
   await shot('module13-editing')
 
