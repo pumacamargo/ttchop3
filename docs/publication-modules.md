@@ -57,12 +57,32 @@ Toda la media va en **miniaturas**; los **videos** como **GIF**: un
 cuando entra en viewport (`IntersectionObserver`) y se pausa al salir. Al darle **click** se abre
 el **mismo visor/zoom** del módulo 12 (`MediaViewer`). No hay pipeline nuevo de GIF/WebP.
 
+### Módulo 6: miniatura del producto
+
+La vista default del módulo 6 (Definir producto) encabeza la sección con la **miniatura del
+producto** que el productor definió. Va **arriba del módulo, antes de sus campos**, y se ve igual
+en la **vista estándar** y en la **vista de edición** (la misma figura única, nunca duplicada
+dentro del formulario):
+
+- **Con `image`**: la imagen se pinta en un cuadro de **120 px** de lado, esquinas redondeadas y
+  `object-fit: cover` (nunca deformada), y **debajo su nombre** (`name`) en letra chica (11 px) si
+  existe. Si no hay nombre, solo la imagen.
+- **Con `image` vacío**: **no se pinta nada** — ni marco, ni hueco, ni marcador (hoy la mayoría de
+  las publicaciones traen el campo vacío). La vista queda como antes, con su aviso «No data yet.».
+- **Regla de la miniatura**: el campo guarda una URL http(s) llana (enlace de la tienda o subida al
+  Storage). `productThumbnailSource` (en `src/lib/thumbnail.js`) sólo acepta esas URLs y la pinta
+  pequeña y en `loading="lazy"`; la vista grande (el zoom) se reserva el original. Un valor que no
+  es http(s) (campo vacío, ruta NAS) devuelve `''` y la figura no se monta.
+- No toca los demás módulos, ni los campos del módulo 6, ni la tira «Productos top» ni la página de
+  productos del canal. No trae la imagen sola desde TikTok ni raspa la página.
+
 ## Archivos
 
 - `src/lib/module-toggles.js`: lectura/escritura de toggles en `localStorage` (puro, testeado).
 - `src/lib/module-content.js`: resumen de cada módulo para la vista default (puro, testeado).
 - `src/components/ModuleSection.jsx`: cabecera + vista default + `<details>` avanzado.
 - `src/components/ModuleMedia.jsx`: miniaturas con video-as-GIF y zoom.
+- `src/components/ProductThumbnail.jsx`: miniatura del producto del módulo 6 (imagen + nombre).
 - `src/components/media-viewer.jsx`: visor compartido (galería y módulos).
 - `src/components/module-view.css`: estilos de las secciones y miniaturas.
 - `src/pages/Workspace.jsx`: menú con toggles, render de módulos encendidos, Overview al final.
@@ -76,6 +96,10 @@ el **mismo visor/zoom** del módulo 12 (`MediaViewer`). No hay pipeline nuevo de
   `qa/channel-content.mjs`, `qa/image-generation-live.mjs` y `qa/model-preference-live.mjs`.
 - `qa/session.mjs` expone `focusModule(page, n)`: enciende exactamente un módulo, abre su editor
   avanzado y devuelve la sección, para que los QA sigan teniendo un único editor en pantalla.
+- `node qa/module-product.mjs` (cuenta desechable, borrada al final): módulo 6 a 375×667 con imagen
+  y sin imagen, en vista estándar y de edición; mide el alto que la miniatura agrega al módulo
+  (**165.7 px** con nombre) y comprueba que el campo vacío no pinta nada (0 px, sin hueco). Capturas
+  en `/root/.cache/ttchop3-module-product/`.
 - Capturas del rediseño (móvil y escritorio) en
   `/root/.cache/ttchop3-content-modules/`: menú con toggles, un módulo, varios módulos y la
   vista avanzada colapsada/abierta.

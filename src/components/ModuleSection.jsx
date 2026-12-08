@@ -1,6 +1,7 @@
 import { moduleNames } from '../lib/modules.js'
 import { moduleSummary, moduleViewMessages } from '../lib/module-content.js'
 import { ModuleMediaStrip } from './ModuleMedia.jsx'
+import { ProductThumbnail } from './ProductThumbnail.jsx'
 import './module-view.css'
 
 // The stored breakdown HTML (module 4) is shown as a small, clickable line right where
@@ -32,13 +33,23 @@ export function ModuleSection({ n, project, lang, children }) {
   const rows = summary.rows || []
   const paragraphs = summary.text || []
   const html = summary.html || null
+  const product = summary.product || null
   const empty =
-    !media.length && !audio.length && !links.length && !rows.length && !paragraphs.length && !html
+    !product &&
+    !media.length &&
+    !audio.length &&
+    !links.length &&
+    !rows.length &&
+    !paragraphs.length &&
+    !html
   return (
     <section id={`module-${n}`} data-module={n} className="card glass-card module-section">
       <h2>
         {n}. {moduleNames[lang][n - 1]}
       </h2>
+      {/* Module 6: the product thumbnail leads the section, before its fields, in
+          the standard view and the editor alike. Nothing is painted when empty. */}
+      {product && <ProductThumbnail image={product.image} name={product.name} />}
       <div className="module-default">
         {media.length > 0 && (
           <div className="module-media-row">

@@ -20,6 +20,36 @@
   gap: 10px;
   min-width: 0;
 }
+/* Module 6 (Definir producto): the product thumbnail leads the section, before its
+ * fields, in the standard view and the editor. Mobile-first: a light square capped
+ * at ~120 px, never stretched, with the product name underneath in small type. It
+ * is only rendered when the module stores an image, so it never leaves a gap. */
+.module-product {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+.module-product-thumb {
+  display: block;
+  width: 120px;
+  max-width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-base);
+}
+.module-product-name {
+  width: 120px;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
 .module-media-strip {
   display: flex;
   gap: 8px;

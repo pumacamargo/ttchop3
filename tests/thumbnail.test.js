@@ -6,10 +6,27 @@ import {
   thumbnailPath,
   thumbnailPx,
   thumbnailContentType,
+  productThumbnailSource,
 } from '../src/lib/thumbnail.js'
 import { imageReference, uploadIdentityFiles } from '../src/lib/identity.js'
 
 const file = { name: 'brand.png', type: 'image/png', size: 100 }
+
+// Module 6 (Definir producto) paints the stored image small. Only an http(s) URL is
+// a thumbnail source; anything else (empty field, NAS path) yields '' so the module
+// paints nothing instead of an empty frame.
+test('the product thumbnail source accepts only a paint-ready http URL', () => {
+  assert.equal(
+    productThumbnailSource(' https://storage.example.com/modules/6/p.jpg '),
+    'https://storage.example.com/modules/6/p.jpg',
+  )
+  assert.equal(productThumbnailSource(''), '')
+  assert.equal(productThumbnailSource('   '), '')
+  assert.equal(productThumbnailSource('NAS/product.png'), '')
+  assert.equal(productThumbnailSource('not-a-url'), '')
+  assert.equal(productThumbnailSource(undefined), '')
+  assert.equal(productThumbnailSource(null), '')
+})
 
 test('thumbnail path is the sibling webp of the original upload', () => {
   assert.equal(thumbnailPx, 128)

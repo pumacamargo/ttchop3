@@ -7,6 +7,7 @@ import {
   mediaItem,
   mediaKindFromUrl,
   moduleViewMessages,
+  productThumbnail,
 } from '../src/lib/module-content.js'
 import { newPublication } from '../src/lib/project.js'
 
@@ -119,6 +120,30 @@ test('module 15 shows title and description, module 16 shows status and URL', ()
     ['status', 'published'],
     ['url', 'https://post.example.com/1'],
   ])
+})
+
+// Module 6 (Definir producto): a thumbnail of the product the producer defined, with
+// the name underneath. An empty image is no product at all, so nothing is painted.
+test('module 6 shows the product thumbnail only when an image is stored', () => {
+  const full = moduleSummary(
+    6,
+    withData(6, { image: 'https://storage.example.com/product.png', name: 'Enchenal Lab' }),
+  )
+  assert.deepEqual(full.product, {
+    image: 'https://storage.example.com/product.png',
+    name: 'Enchenal Lab',
+  })
+  assert.equal(full.media, undefined)
+
+  // No http image: no product, no frame, no hole (the usual case for most publications).
+  for (const data of [{}, { name: 'Sin imagen' }, { image: '' }, { image: 'NAS/product.png' }])
+    assert.equal(moduleSummary(6, withData(6, data)).product, null)
+
+  // The image alone (no name) is still a product; the name is optional.
+  assert.deepEqual(productThumbnail({ image: 'https://x.test/p.jpg' }), {
+    image: 'https://x.test/p.jpg',
+    name: '',
+  })
 })
 
 test('every module view message exists in the three languages', () => {

@@ -77,6 +77,14 @@ export function collectMedia(data = {}) {
   if (typeof data.path === 'string') push(data.path)
   return items
 }
+// Module 6 (Definir producto): the product the producer defined, as a thumbnail.
+// Only the stored `image` URL is painted; the `name` rides underneath it. A
+// missing or non-http image is no product, so the view paints nothing (no frame).
+export function productThumbnail(data = {}) {
+  const image = typeof data.image === 'string' ? data.image.trim() : ''
+  if (!isHttpUrl(image)) return null
+  return { image, name: text(data.name) }
+}
 const text = (value) => (typeof value === 'string' ? value.trim() : '')
 const linesText = (data) =>
   Array.isArray(data.lines)
@@ -204,7 +212,10 @@ export function moduleSummary(n, project, lang = 'en') {
     }
   }
   if (n === 5) return { media: collectMedia({ recordings: data.recordings }) }
-  if (n === 6) return { media: collectMedia({ image: data.image, name: data.name }) }
+  // Module 6 (Definir producto): the product thumbnail first, before any field.
+  // The image is painted small and the name rides underneath; an empty image
+  // yields no product at all, so the default view stays exactly as empty as before.
+  if (n === 6) return { product: productThumbnail(data) }
   if (n === 7) return { media: collectMedia({ mapping: data.mapping }) }
   if (n === 8) {
     const versions = Array.isArray(data.versions) ? data.versions : []

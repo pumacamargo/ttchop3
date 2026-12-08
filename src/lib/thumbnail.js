@@ -1,3 +1,5 @@
+import { isHttpUrl } from './module-content.js'
+
 // Account avatars are painted at 40-96 px, but the list used to load the original
 // logo (up to 5 MB) to paint them, so opening the workspace waited on big images.
 // These helpers keep the work in the browser (no backend): a canvas downscale to
@@ -66,4 +68,16 @@ export function thumbnailFromFile(file, size = thumbnailPx) {
 // read), used to heal logos stored before thumbnails existed.
 export function thumbnailFromBlob(source, size = thumbnailPx) {
   return toThumbnailBlob(source, size)
+}
+
+// Module 6 (Definir producto) stores the product image as a plain URL: the shop's
+// CDN link or a Storage upload. This is the light path the module paints small —
+// the small-sibling rule only produces a separate file for images the app itself
+// uploads, and a product image has no such sibling, so the URL already is what a
+// 120 px view must load and the big view (the zoom viewer) is what keeps the
+// original. A value that is not an http(s) URL (empty field, NAS path) yields ''
+// so the module paints nothing at all instead of an empty frame.
+export function productThumbnailSource(imageUrl) {
+  const url = String(imageUrl || '').trim()
+  return isHttpUrl(url) ? url : ''
 }
