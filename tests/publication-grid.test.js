@@ -4,6 +4,7 @@ import {
   publicationBadge,
   publicationProgress,
   publicationThumb,
+  previewMaxBytes,
   publicationReferenceMedia,
   publicationFinished,
   publicationGroups,
@@ -276,4 +277,41 @@ test('los grupos vacíos se descartan y una lista vacía no produce grupos', () 
   )
   assert.deepEqual(publicationGroups([]), [])
   assert.deepEqual(publicationGroups(undefined), [])
+})
+
+// El thumbnail no puede tardar en cargar: el clip ligero (`previewUrl`) manda, y un
+// video pesado del montaje NO se usa mientras haya póster (Arturo, 2026-12-08).
+test('el clip ligero (`previewUrl`) manda sobre la media del caso', () => {
+  const preview =
+    'https://firebasestorage.googleapis.com/v0/b/ttchop3.firebasestorage.app/o/preview.mp4?alt=media'
+  const item = {
+    id: 'p',
+    previewUrl: preview,
+    coverUrl: poster.url,
+    modules: { 13: { data: { path: video.url, bytes: 37114200 } }, 15: { data: { title: 't' } } },
+  }
+  assert.deepEqual(publicationThumb(item), { url: preview, kind: 'video' })
+})
+
+test('un montaje pesado no se baja en la rejilla: mientras no haya clip, se ve el póster', () => {
+  const item = {
+    id: 'p',
+    coverUrl: poster.url,
+    modules: { 13: { data: { path: video.url, bytes: previewMaxBytes + 1 } } },
+  }
+  assert.deepEqual(publicationThumb(item), { url: poster.url, kind: 'image' })
+})
+
+test('un video ligero sí se reproduce aunque no haya clip', () => {
+  const item = {
+    id: 'p',
+    coverUrl: poster.url,
+    modules: { 13: { data: { path: video.url, bytes: 900 * 1024 } } },
+  }
+  assert.deepEqual(publicationThumb(item), { url: video.url, kind: 'video' })
+})
+
+test('sin póster, un video pesado se usa como último recurso', () => {
+  const item = { id: 'p', modules: { 13: { data: { path: video.url, bytes: 37114200 } } } }
+  assert.deepEqual(publicationThumb(item), { url: video.url, kind: 'video' })
 })

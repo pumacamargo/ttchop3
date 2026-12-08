@@ -30,46 +30,60 @@ export function publicationReferenceMedia(publication) {
   return files.filter((file) => file && typeof file.url === 'string' && isHttpUrl(file.url))
 }
 
-// El thumbnail de la tarjeta SIEMPRE tiene que moverse cuando hay video (Arturo,
-// 2026-12-08). Se sirve la media del módulo **más avanzado** que ya tenga archivo
-// —14 (el post) → 13 (el montaje) → 12 (las imágenes del carrusel) → las láminas del
-// 4 → la media de referencia del 2— y la foto fija (`coverUrl`, el póster) queda
-// como ÚLTIMO recurso, para cuando no hay ningún video: por eso antes “solo algunos
-// se movían” (las publicaciones con póster enseñaban la foto y no el video).
+// El thumbnail de la tarjeta SIEMPRE tiene que moverse cuando hay video, y el archivo
+// que se reproduce tiene que ser CHIQUITO (Arturo, 2026-12-08: *«el video del
+// thumbnail tiene que ser un archivo chiquito que no tarde en cargar»*). Orden:
+//   1. `previewUrl` — el clip corto y ligero que se genera del montaje/referencia.
+//   2. la media del módulo **más avanzado** —14 (el post) → 13 (el montaje) → 12 (las
+//      imágenes del carrusel) → las láminas del 4 → la referencia del 2— pero **solo si
+//      es ligera** (una imagen, o un video de ≤ `previewMaxBytes` declarados).
+//   3. el póster fijo (`coverUrl`) mientras no haya preview: es preferible una foto
+//      quieta a bajar un MP4 de decenas de MB en la rejilla.
 // Dentro del mismo módulo un video gana a una imagen.
-const asUrls = (value) => {
-  // Un `path` es una URL suelta; `files`/`images`/`slides` son listas. Antes solo se
-  // miraban las listas y por eso el módulo 13 (un `path`) nunca entraba.
-  const list = value == null ? [] : Array.isArray(value) ? value : [value]
-  return list
-    .map((item) => (typeof item === 'string' ? item : item?.url))
-    .filter((url) => isUrl(url))
-}
+export const previewMaxBytes = 1.5 * 1024 * 1024
+
+const asItems = (value) =>
+  (value == null ? [] : Array.isArray(value) ? value : [value])
+    .map((item) => (typeof item === 'string' ? { url: item } : item))
+    .filter((item) => isUrl(item?.url))
 
 const levelMedia = (...lists) => {
-  const urls = lists.flatMap(asUrls)
-  if (!urls.length) return null
-  const url = urls.find((item) => mediaKindFromUrl(item) === 'video') || urls[0]
-  return { url, kind: mediaKindFromUrl(url) || 'image' }
+  const items = lists.flatMap(asItems)
+  if (!items.length) return null
+  const video = items.find((item) => (item.kind || mediaKindFromUrl(item.url)) === 'video')
+  const pick = video || items[0]
+  return {
+    url: pick.url,
+    kind: pick.kind || mediaKindFromUrl(pick.url) || 'image',
+    bytes: Number(pick.bytes) || 0,
+  }
 }
 
+const lightForGrid = (media) =>
+  // Sin tamaño declarado no se puede saber: se usa (los documentos viejos no lo traen).
+  media.kind !== 'video' || !media.bytes || media.bytes <= previewMaxBytes
+
 export function publicationThumb(publication) {
+  const preview = typeof publication?.previewUrl === 'string' ? publication.previewUrl.trim() : ''
+  if (isUrl(preview)) return { url: preview, kind: mediaKindFromUrl(preview) || 'video' }
   const modules = publication?.modules || {}
   const data = (n) => modules[String(n)]?.data || {}
   const levels = [
-    [data(14).path], // el post: lo más avanzado del caso
-    [data(13).path], // el montaje
+    [{ url: data(14).path, bytes: data(14).bytes }], // el post: lo más avanzado del caso
+    [{ url: data(13).path, bytes: data(13).bytes }], // el montaje
     [data(12).path, data(12).images, data(12).files, data(12).slides], // carrusel
     [data(4)?.carousel?.slides, data(4)?.slides], // láminas escritas por fuera de la app
     [data(2).path, data(2).files], // la referencia descargada
   ]
+  let media = null
   for (const lists of levels) {
-    const found = levelMedia(...lists)
-    if (found) return found
+    media = levelMedia(...lists)
+    if (media) break
   }
+  if (media && lightForGrid(media)) return { url: media.url, kind: media.kind }
   const explicit = typeof publication?.coverUrl === 'string' ? publication.coverUrl.trim() : ''
   if (isUrl(explicit)) return { url: explicit, kind: mediaKindFromUrl(explicit) || 'image' }
-  return null
+  return media ? { url: media.url, kind: media.kind } : null
 }
 
 // --- Terminada / sin terminar (pedido de Arturo, 2026-12-08) ------------------
