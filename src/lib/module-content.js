@@ -216,7 +216,14 @@ export function moduleSummary(n, project, lang = 'en') {
   if (n === 9) return { audio: media([mediaItem(data.path, '', 'audio')]) }
   if (n === 10) return { audio: media([mediaItem(data.path, '', 'audio')]) }
   if (n === 11 || n === 12) return { media: collectMedia(data) }
-  if (n === 13 || n === 14) return { media: media([mediaItem(data.path, '', 'video')]) }
+  // Module 13 also shows the ffmpeg command that produced the video, as readable
+  // text (wrapped, never truncated) alongside the final media.
+  if (n === 13)
+    return {
+      media: media([mediaItem(data.path, '', 'video')]),
+      text: [text(data.command)].filter(Boolean),
+    }
+  if (n === 14) return { media: media([mediaItem(data.path, '', 'video')]) }
   if (n === 15)
     return {
       text: [text(data.title), text(data.description)].filter(Boolean),

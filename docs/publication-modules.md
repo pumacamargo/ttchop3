@@ -44,7 +44,7 @@ Cada módulo tiene dos vistas:
 | 10 | Música | reproductor de audio |
 | 11 | Overlays | miniaturas |
 | 12 | Imágenes | miniaturas |
-| 13 | Crear media | miniatura de video |
+| 13 | Crear media | miniatura de video + comando ffmpeg (texto, envuelto, sin recortes) |
 | 14 | Crear post | miniatura de video |
 | 15 | Título y descripción | texto de título y/o descripción |
 | 16 | Estado y URL | estado y URL en texto |

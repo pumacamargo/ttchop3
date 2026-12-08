@@ -210,6 +210,9 @@ export const fields = {
   13: [
     ['inputs', 'Supplied input paths / notes', 'Rutas de inputs / notas', '入力パス・備考', 'text'],
     ['path', 'Final media path', 'Ruta del media final', '完成メディアパス'],
+    // The exact ffmpeg command used to render the video, stored verbatim: `$`, `{`,
+    // `;`, `'` and `|` are kept as pasted, never escaped or interpreted.
+    ['command', 'ffmpeg command', 'Comando ffmpeg', 'ffmpeg コマンド', 'text'],
   ],
   14: [['path', 'Publishable media path', 'Ruta de versión publicable', '投稿用メディアパス']],
   15: [
