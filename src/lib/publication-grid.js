@@ -30,17 +30,46 @@ export function publicationReferenceMedia(publication) {
   return files.filter((file) => file && typeof file.url === 'string' && isHttpUrl(file.url))
 }
 
-// La tarjeta del canal nunca debe quedar en blanco. El `coverUrl` se guarda con la
-// publicación, pero un documento escrito por fuera de la app (o la primera entrega
-// desde la caché) puede traerlo vacío: en ese caso se cae al primer archivo del
-// módulo 2, que es la media con la que se armó el video. Devuelve la URL y su tipo
-// para que la vista pinte `<video>` cuando la portada es un video, no un `<img>`.
-export function publicationCover(publication) {
+// El thumbnail de la tarjeta SIEMPRE tiene que moverse cuando hay video (Arturo,
+// 2026-12-08). Se sirve la media del módulo **más avanzado** que ya tenga archivo
+// —14 (el post) → 13 (el montaje) → 12 (las imágenes del carrusel) → las láminas del
+// 4 → la media de referencia del 2— y la foto fija (`coverUrl`, el póster) queda
+// como ÚLTIMO recurso, para cuando no hay ningún video: por eso antes “solo algunos
+// se movían” (las publicaciones con póster enseñaban la foto y no el video).
+// Dentro del mismo módulo un video gana a una imagen.
+const asUrls = (value) => {
+  // Un `path` es una URL suelta; `files`/`images`/`slides` son listas. Antes solo se
+  // miraban las listas y por eso el módulo 13 (un `path`) nunca entraba.
+  const list = value == null ? [] : Array.isArray(value) ? value : [value]
+  return list
+    .map((item) => (typeof item === 'string' ? item : item?.url))
+    .filter((url) => isUrl(url))
+}
+
+const levelMedia = (...lists) => {
+  const urls = lists.flatMap(asUrls)
+  if (!urls.length) return null
+  const url = urls.find((item) => mediaKindFromUrl(item) === 'video') || urls[0]
+  return { url, kind: mediaKindFromUrl(url) || 'image' }
+}
+
+export function publicationThumb(publication) {
+  const modules = publication?.modules || {}
+  const data = (n) => modules[String(n)]?.data || {}
+  const levels = [
+    [data(14).path], // el post: lo más avanzado del caso
+    [data(13).path], // el montaje
+    [data(12).path, data(12).images, data(12).files, data(12).slides], // carrusel
+    [data(4)?.carousel?.slides, data(4)?.slides], // láminas escritas por fuera de la app
+    [data(2).path, data(2).files], // la referencia descargada
+  ]
+  for (const lists of levels) {
+    const found = levelMedia(...lists)
+    if (found) return found
+  }
   const explicit = typeof publication?.coverUrl === 'string' ? publication.coverUrl.trim() : ''
-  if (explicit) return { url: explicit, kind: mediaKindFromUrl(explicit) || 'image' }
-  const first = publicationReferenceMedia(publication)[0]
-  if (!first) return null
-  return { url: first.url, kind: first.kind || mediaKindFromUrl(first.url) || 'image' }
+  if (isUrl(explicit)) return { url: explicit, kind: mediaKindFromUrl(explicit) || 'image' }
+  return null
 }
 
 // --- Terminada / sin terminar (pedido de Arturo, 2026-12-08) ------------------

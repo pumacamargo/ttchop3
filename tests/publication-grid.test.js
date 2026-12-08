@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   publicationBadge,
   publicationProgress,
-  publicationCover,
+  publicationThumb,
   publicationReferenceMedia,
   publicationFinished,
   publicationGroups,
@@ -59,34 +59,71 @@ const mediaPublication = (files, extra = {}) => ({
 
 // Caso base: el documento escrito por fuera de la app trae `coverUrl` vacío pero
 // media en el módulo 2. La tarjeta no puede quedar en blanco: usa el primer archivo.
-test('una publicación sin `coverUrl` usa el primer archivo del módulo 2', () => {
+test('una publicación sin `coverUrl` usa la media del módulo 2', () => {
   const publication = mediaPublication([video, poster])
-  assert.deepEqual(publicationCover(publication), { url: video.url, kind: 'video' })
-  assert.deepEqual(publicationCover(mediaPublication([poster, video])), {
-    url: poster.url,
-    kind: 'image',
+  assert.deepEqual(publicationThumb(publication), { url: video.url, kind: 'video' })
+  // Dentro del mismo módulo el video GANA a la imagen: el thumbnail tiene que moverse.
+  assert.deepEqual(publicationThumb(mediaPublication([poster, video])), {
+    url: video.url,
+    kind: 'video',
   })
 })
 
 // La media de video se marca como `video` para que la vista pinte `<video>` y no un
 // `<img>` que no dibujaría nada.
 test('la portada derivada de un video se marca kind `video`', () => {
-  assert.equal(publicationCover(mediaPublication([video])).kind, 'video')
+  assert.equal(publicationThumb(mediaPublication([video])).kind, 'video')
   // Aunque el archivo no declare kind, la extensión decide: nunca se pinta como imagen.
-  assert.equal(publicationCover(mediaPublication([{ url: video.url }])).kind, 'video')
+  assert.equal(publicationThumb(mediaPublication([{ url: video.url }])).kind, 'video')
 })
 
-test('un `coverUrl` explícito manda sobre la media del módulo 2', () => {
-  assert.deepEqual(publicationCover(mediaPublication([video], { coverUrl: poster.url })), {
+// Cambio de regla (Arturo, 2026-12-08): el thumbnail debe MOVERSE. El póster fijo
+// (`coverUrl`) ya no manda sobre la media: queda solo como último recurso, cuando la
+// publicación no tiene ningún video (por eso antes “solo algunos se movían”).
+test('la media en movimiento gana al póster fijo', () => {
+  assert.deepEqual(publicationThumb(mediaPublication([video], { coverUrl: poster.url })), {
+    url: video.url,
+    kind: 'video',
+  })
+})
+
+test('sin media en ningún módulo el thumbnail es el póster', () => {
+  assert.deepEqual(publicationThumb({ id: 'x', modules: {}, coverUrl: poster.url }), {
     url: poster.url,
     kind: 'image',
   })
 })
 
+test('el thumbnail sirve el video del módulo MÁS AVANZADO', () => {
+  const montaje =
+    'https://firebasestorage.googleapis.com/v0/b/ttchop3.firebasestorage.app/o/m13.mp4?alt=media'
+  const post =
+    'https://firebasestorage.googleapis.com/v0/b/ttchop3.firebasestorage.app/o/m14.mp4?alt=media'
+  const conMontaje = {
+    id: 'p',
+    coverUrl: poster.url,
+    modules: { 2: { data: { files: [video] } }, 13: { data: { path: montaje } } },
+  }
+  assert.deepEqual(publicationThumb(conMontaje), { url: montaje, kind: 'video' })
+  const conPost = {
+    ...conMontaje,
+    modules: { ...conMontaje.modules, 14: { data: { path: post } } },
+  }
+  assert.deepEqual(publicationThumb(conPost), { url: post, kind: 'video' })
+})
+
+test('un carrusel muestra sus imágenes del módulo 12', () => {
+  const item = {
+    id: 'c',
+    modules: { 3: { data: { type: 'carousel' } }, 12: { data: { images: [imageUrl] } } },
+  }
+  assert.deepEqual(publicationThumb(item), { url: imageUrl, kind: 'image' })
+})
+
 test('sin `coverUrl` ni media no hay portada (la tarjeta dibuja el marcador)', () => {
-  assert.equal(publicationCover(mediaPublication([])), null)
-  assert.equal(publicationCover({ id: 'x', name: 'sin media' }), null)
-  assert.equal(publicationCover(mediaPublication([{ url: 'javascript:alert(1)' }])), null)
+  assert.equal(publicationThumb(mediaPublication([])), null)
+  assert.equal(publicationThumb({ id: 'x', name: 'sin media' }), null)
+  assert.equal(publicationThumb(mediaPublication([{ url: 'javascript:alert(1)' }])), null)
 })
 
 test('publicationReferenceMedia filtra a solo archivos con URL http(s)', () => {

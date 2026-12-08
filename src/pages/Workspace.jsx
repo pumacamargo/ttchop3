@@ -74,7 +74,7 @@ import { readToggles, writeToggles, toggleModule } from '../lib/module-toggles.j
 import { publicationMedia, mediaMessages } from '../lib/media.js'
 import {
   publicationBadge,
-  publicationCover,
+  publicationThumb,
   publicationProgress,
   publicationGroups,
 } from '../lib/publication-grid.js'
@@ -101,6 +101,65 @@ import { parseRoute, routePath, routeMessages } from '../lib/routing.js'
 import '../navigation.css'
 
 const platforms = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram' }
+
+// El thumbnail de la tarjeta sirve la media del módulo más avanzado y se reproduce
+// como un gif (mudo, en bucle). Solo se reproduce mientras está a la vista: con
+// muchas tarjetas, tener todos los videos corriendo cuesta batería y datos.
+function PublicationThumb({ item, label }) {
+  const thumb = publicationThumb(item)
+  const box = useRef(null)
+  useEffect(() => {
+    const element = box.current?.querySelector('video')
+    if (!element) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) element.play?.().catch(() => {})
+          else element.pause?.()
+        }
+      },
+      { threshold: 0.25 },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [thumb?.kind, thumb?.url])
+  if (!thumb) return null
+  return (
+    <div className="publication-cover" ref={box}>
+      {thumb.kind === 'video' ? (
+        <video
+          src={thumb.url}
+          aria-label={`${label} ${item.name}`}
+          muted
+          autoPlay
+          loop
+          playsInline
+          preload="metadata"
+          onError={(e) => {
+            e.currentTarget.hidden = true
+          }}
+        />
+      ) : (
+        <img
+          src={thumb.url}
+          alt={item.name}
+          loading="lazy"
+          onLoad={(e) => {
+            e.currentTarget.hidden = false
+          }}
+          onError={(e) => {
+            e.currentTarget.hidden = true
+          }}
+        />
+      )}
+      <CirclePlay className="cover-placeholder" size={46} strokeWidth={1} />
+      <span className="badge cover-badge">{publicationBadge(item)}</span>
+      <span className="open-project">
+        <ArrowUpRight size={18} />
+      </span>
+    </div>
+  )
+}
 function ChannelLogo({ channel }) {
   if (!channel) return null
   // The list paints a 40-96 px avatar: always the stored thumbnail (falling back to
@@ -1108,69 +1167,30 @@ export default function Workspace({ user, lang, onLogout }) {
                       {group.label} · {group.items.length}
                     </h3>
                     <div className="publication-grid">
-                      {group.items.map((item) => {
-                        // La portada cae al primer archivo del módulo 2 cuando el
-                        // documento no trae `coverUrl`, así ningún elemento se pinta en blanco.
-                        const cover = publicationCover(item)
-                        return (
-                          <button
-                            key={item.id}
-                            className={`publication-card ${selected === item.id ? 'selected' : ''}`}
-                            aria-pressed={selected === item.id}
-                            onClick={() => setSelected(item.id)}
-                          >
-                            <div className="publication-cover">
-                              {cover ? (
-                                cover.kind === 'video' ? (
-                                  <video
-                                    src={cover.url}
-                                    aria-label={`${mediaMessages[lang].play} ${item.name}`}
-                                    muted
-                                    autoPlay
-                                    loop
-                                    playsInline
-                                    preload="metadata"
-                                    onError={(e) => {
-                                      e.currentTarget.hidden = true
-                                    }}
-                                  />
-                                ) : (
-                                  <img
-                                    src={cover.url}
-                                    alt={item.name}
-                                    loading="lazy"
-                                    onLoad={(e) => {
-                                      e.currentTarget.hidden = false
-                                    }}
-                                    onError={(e) => {
-                                      e.currentTarget.hidden = true
-                                    }}
-                                  />
-                                )
-                              ) : null}
-                              <CirclePlay className="cover-placeholder" size={46} strokeWidth={1} />
-                              <span className="badge cover-badge">{publicationBadge(item)}</span>
-                              <span className="open-project">
-                                <ArrowUpRight size={18} />
-                              </span>
+                      {group.items.map((item) => (
+                        <button
+                          key={item.id}
+                          className={`publication-card ${selected === item.id ? 'selected' : ''}`}
+                          aria-pressed={selected === item.id}
+                          onClick={() => setSelected(item.id)}
+                        >
+                          <PublicationThumb item={item} label={mediaMessages[lang].play} />
+                          <div className="publication-info">
+                            <small>
+                              {ui.states[item.status] || item.status} ·{' '}
+                              {new Date(item.updatedAt).toLocaleDateString(lang)}
+                            </small>
+                            <h3>{item.name}</h3>
+                            <div className="progress-track">
+                              <span style={{ width: `${publicationProgress(item).percent}%` }} />
                             </div>
-                            <div className="publication-info">
-                              <small>
-                                {ui.states[item.status] || item.status} ·{' '}
-                                {new Date(item.updatedAt).toLocaleDateString(lang)}
-                              </small>
-                              <h3>{item.name}</h3>
-                              <div className="progress-track">
-                                <span style={{ width: `${publicationProgress(item).percent}%` }} />
-                              </div>
-                              <small>
-                                {publicationProgress(item).complete} /{' '}
-                                {publicationProgress(item).total}
-                              </small>
-                            </div>
-                          </button>
-                        )
-                      })}
+                            <small>
+                              {publicationProgress(item).complete} /{' '}
+                              {publicationProgress(item).total}
+                            </small>
+                          </div>
+                        </button>
+                      ))}
                     </div>
                   </section>
                 ))}
