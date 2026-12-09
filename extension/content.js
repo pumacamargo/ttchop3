@@ -113,7 +113,21 @@ function findRating() {
       if (/^\d(?:[.,]\d)?$/.test(value)) return value
     }
   }
-  const match = topText().match(/(\d(?:[.,]\d)?)\s*(?:点|★|stars?|\/\s*5)/i)
+  // La primera prueba real (2026-12-09) dejó la calificación VACÍA en las cinco fichas,
+  // incluidas las de 1,417 y 310 reseñas: no siempre vive en un elemento con «rating» o
+  // «star» en la clase. Se busca el decimal de 1 a 5 pegado al número de reseñas —TikTok lo
+  // pinta como «4.4 (1417)» o «★4.4 · 1417件のレビュー»— y, si no, justo antes del paréntesis.
+  const texto = topText()
+  const reviews = findReviews()
+  if (reviews) {
+    const at = texto.indexOf(reviews)
+    if (at >= 0) {
+      const ventana = texto.slice(Math.max(0, at - 90), at + reviews.length + 90)
+      const cerca = ventana.match(/(?:^|[^\d.,])([1-5][.,]\d)(?!\d)/)
+      if (cerca) return cerca[1]
+    }
+  }
+  const match = texto.match(/([1-5][.,]\d)\s*(?:\(|（|★|点)/)
   return match ? flat(match[1]) : ''
 }
 
@@ -127,17 +141,37 @@ function findReviews() {
   return junto ? flat(junto[1]) : ''
 }
 
+// «TikTok Shop» es la plataforma, no la tienda; los botones y encabezados tampoco son el
+// nombre. La primera prueba real (2026-12-09) devolvió «TikTok Shop» en las cinco fichas.
+const NO_ES_TIENDA =
+  /^(tiktok\s*shop|tiktok|フォロー|フォロー中|フォローする|ショップを見る|ショップ|公式|view shop|visit|ver|see|shop|store)$/i
+
 function findSeller() {
-  const links = [
-    ...document.querySelectorAll(
-      'a[href*="/shop/"], a[href*="/store/"], a[href*="shop.tiktok.com"]',
-    ),
-  ]
-  for (const link of links) {
-    const value = flat(link.innerText || link.textContent)
-    if (value && value.length <= 200 && !/^(ver|see|visit|tienda|shop)$/i.test(value)) return value
+  const candidatos = []
+  for (const selector of [
+    'a[href*="/shop/"]',
+    'a[href*="/store/"]',
+    'a[href*="shop.tiktok.com"]',
+    'a[href*="/view/shop"]',
+  ]) {
+    for (const link of document.querySelectorAll(selector)) {
+      const value = flat(link.innerText || link.textContent)
+      if (value && value.length <= 200) candidatos.push(value)
+    }
   }
-  return bestHintText(['shopName', 'sellerName', 'shop-name', 'seller', 'storeName'], 200)
+  for (const hint of ['shopName', 'sellerName', 'shop-name', 'seller', 'storeName', 'shopInfo']) {
+    for (const element of byHint(hint)) {
+      const value = flat(element.innerText || element.textContent)
+      if (value && value.length <= 200) candidatos.push(value)
+    }
+  }
+  const limpios = candidatos.map((value) =>
+    value.replace(/\s*(フォロー中|フォローする|フォロー|Follow)\s*$/i, '').trim(),
+  )
+  return (
+    limpios.find((value) => value && !NO_ES_TIENDA.test(value) && !/tiktok\s*shop/i.test(value)) ||
+    ''
+  )
 }
 
 function findDescription() {
@@ -164,6 +198,9 @@ function findImages() {
     if (!/^https?:/.test(src)) continue
     if (!/ibyteimg|oec|tiktokcdn|tiktok/i.test(src)) continue
     if (/avatar|icon|logo|badge|flag/i.test(src)) continue
+    // Avatares de la tienda o de quien reseña: no son fotos del listado. En el primer
+    // intento real (2026-12-09) se colaron dos («/avt-0068/…» y «cropcenter:100:100»).
+    if (/\/avt-|common-sign|cropcenter:100:100|\/avatar/i.test(src)) continue
     if (vistas.has(src)) continue
     vistas.add(src)
     salida.push(src)
