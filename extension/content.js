@@ -148,6 +148,17 @@ const NO_ES_TIENDA =
 
 function findSeller() {
   const candidatos = []
+  // Primero los elementos cuyo nombre en el marcado apunta a la tienda: son más de fiar que
+  // un enlace cualquiera. Después los enlaces, descartando los de categoría y migas —la
+  // segunda prueba real (2026-12-09) devolvió «Phones & Electronics», que es la categoría—.
+  for (const hint of ['shopName', 'sellerName', 'shop-name', 'seller', 'storeName', 'shopInfo']) {
+    for (const element of byHint(hint)) {
+      const value = flat(element.innerText || element.textContent)
+      if (value && value.length <= 200) candidatos.push(value)
+    }
+  }
+  const NO_ES_TIENDA_URL =
+    /\/c\/|\/category|\/categories|\/search|\/results|breadcrumb|\/collection/i
   for (const selector of [
     'a[href*="/shop/"]',
     'a[href*="/store/"]',
@@ -155,13 +166,8 @@ function findSeller() {
     'a[href*="/view/shop"]',
   ]) {
     for (const link of document.querySelectorAll(selector)) {
+      if (NO_ES_TIENDA_URL.test(link.getAttribute('href') || '')) continue
       const value = flat(link.innerText || link.textContent)
-      if (value && value.length <= 200) candidatos.push(value)
-    }
-  }
-  for (const hint of ['shopName', 'sellerName', 'shop-name', 'seller', 'storeName', 'shopInfo']) {
-    for (const element of byHint(hint)) {
-      const value = flat(element.innerText || element.textContent)
       if (value && value.length <= 200) candidatos.push(value)
     }
   }
@@ -173,7 +179,6 @@ function findSeller() {
     ''
   )
 }
-
 function findDescription() {
   let best = ''
   for (const hint of ['productDescription', 'description', 'detail-desc', 'desc']) {
