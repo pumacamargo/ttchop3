@@ -126,16 +126,36 @@ export function publicationFinished(publication) {
   return publicationHasMedia(publication) && publicationHasCopy(publication)
 }
 
-// Los dos grupos de la vista del canal: primero lo que sigue SIN TERMINAR (es lo
-// que falta trabajar) y después lo TERMINADO. Cada grupo conserva el orden en que
-// llegaron sus elementos y un grupo vacío se descarta, para no dejar un encabezado
-// sin nada debajo.
+// ¿Ya hay grabaciones? (módulo 5). Son la señal de que el caso pasó de desmenuzado a grabado:
+// un video del módulo 5 sin su montaje todavía no está terminado, pero ya no es un desmenuzado.
+export function publicationRecorded(publication) {
+  const recordings = publication?.modules?.['5']?.data?.recordings
+  return (
+    Array.isArray(recordings) &&
+    recordings.some((item) => isUrl(typeof item === 'string' ? item : item?.path || item?.url))
+  )
+}
+
+// Las tres etapas del canal, en el orden en que las numeró Arturo (2026-12-08):
+// 1. Desmenuzados (todavía sin grabaciones) 2. Grabados (con grabaciones, sin cerrar)
+// 3. Terminados (media y copy). Lo terminado manda: una publicación terminada que además
+// tenga grabaciones se cuenta como terminada.
+export const publicationStages = ['brokenDown', 'recorded', 'finished']
+
+export function publicationStage(publication) {
+  if (publicationFinished(publication)) return 'finished'
+  return publicationRecorded(publication) ? 'recorded' : 'brokenDown'
+}
+
+// Los tres grupos de la vista del canal, en ese orden, con un rótulo por etapa. Cada grupo
+// conserva el orden en que llegaron sus elementos y un grupo vacío se descarta, para no
+// dejar un encabezado sin nada debajo.
 export function publicationGroups(publications, labels = {}) {
   const list = Array.isArray(publications) ? publications : []
-  const pending = list.filter((item) => !publicationFinished(item))
-  const finished = list.filter((item) => publicationFinished(item))
-  return [
-    pending.length ? { id: 'unfinished', label: labels.unfinished || '', items: pending } : null,
-    finished.length ? { id: 'finished', label: labels.finished || '', items: finished } : null,
-  ].filter(Boolean)
+  return publicationStages
+    .map((stage) => {
+      const items = list.filter((item) => publicationStage(item) === stage)
+      return items.length ? { id: stage, label: labels[stage] || '', items } : null
+    })
+    .filter(Boolean)
 }

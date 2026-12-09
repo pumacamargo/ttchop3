@@ -1159,8 +1159,9 @@ export default function Workspace({ user, lang, onLogout }) {
                 channelPanel === 'main' &&
                 publications.length > 0 &&
                 publicationGroups(publications, {
+                  brokenDown: t.brokenDown,
+                  recorded: t.recorded,
                   finished: t.finished,
-                  unfinished: t.unfinished,
                 }).map((group) => (
                   <section key={group.id} className="publication-group" data-group={group.id}>
                     <h3 className="publication-group-title">

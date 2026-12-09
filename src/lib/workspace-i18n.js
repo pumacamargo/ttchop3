@@ -41,6 +41,8 @@ const keys = [
   'unfinished',
   'multiproductHelp',
   'tagHelp',
+  'brokenDown',
+  'recorded',
 ]
 const rows = {
   en: [
@@ -86,6 +88,8 @@ const rows = {
     'Not finished yet',
     'Same base footage, three different products (recordings A/B/C): tick it so the list shows it.',
     'Product tag: which product each video belongs to.',
+    'Broken down',
+    'Recorded',
   ],
   es: [
     'Canales',
@@ -130,6 +134,8 @@ const rows = {
     'Sin terminar',
     'Mismo video base, tres productos distintos (grabaciones A/B/C): márcalo para que se vea en la lista.',
     'Tag del producto: a qué producto pertenece cada video.',
+    'Desmenuzados',
+    'Grabados',
   ],
   ja: [
     'チャンネル',
@@ -174,6 +180,8 @@ const rows = {
     '未完成',
     '同じベース映像で3商品（A/B/C撮影）: 一覧で分かるように印を付けます。',
     '商品タグ: 各動画がどの商品かを示します。',
+    '分解済み',
+    '撮影済み',
   ],
 }
 export const workspaceMessages = Object.fromEntries(

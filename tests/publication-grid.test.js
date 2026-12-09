@@ -8,6 +8,8 @@ import {
   publicationReferenceMedia,
   publicationFinished,
   publicationGroups,
+  publicationRecorded,
+  publicationStage,
 } from '../src/lib/publication-grid.js'
 import { newPublication, moduleAction } from '../src/lib/project.js'
 import { createActions } from '../src/lib/actions.js'
@@ -277,21 +279,46 @@ test('una publicación sin `modules` no está terminada y no truena', () => {
   assert.equal(publicationFinished({}), false)
 })
 
-test('los grupos ponen primero lo que sigue sin terminar', () => {
-  const sinTerminar = pub({ 13: { data: { path: videoUrl } } })
-  const terminada = pub({ 13: { data: { path: videoUrl } }, 15: { data: { title: 't' } } })
-  const grupos = publicationGroups([terminada, sinTerminar], {
+test('los grupos van desmenuzados → grabados → terminados (pedido de Arturo)', () => {
+  const desmenuzado = pub({ 4: { data: { shots: [{ number: 1 }] } } })
+  const grabado = pub({ 5: { data: { recordings: [{ path: 'https://x/y.mp4' }] } } })
+  const terminado = pub({ 13: { data: { path: videoUrl } }, 15: { data: { title: 't' } } })
+  const terminadoYGrabado = pub({
+    5: { data: { recordings: [{ path: 'https://x/z.mp4' }] } },
+    13: { data: { path: videoUrl } },
+    15: { data: { title: 't' } },
+  })
+  const grupos = publicationGroups([terminado, grabado, desmenuzado, terminadoYGrabado], {
+    brokenDown: 'Desmenuzados',
+    recorded: 'Grabados',
     finished: 'Terminados',
-    unfinished: 'Sin terminar',
   })
   assert.deepEqual(
     grupos.map((g) => g.id),
-    ['unfinished', 'finished'],
+    ['brokenDown', 'recorded', 'finished'],
   )
-  assert.deepEqual(grupos[0].items, [sinTerminar])
-  assert.deepEqual(grupos[1].items, [terminada])
-  assert.equal(grupos[0].label, 'Sin terminar')
-  assert.equal(grupos[1].label, 'Terminados')
+  assert.deepEqual(grupos[0].items, [desmenuzado])
+  assert.deepEqual(grupos[1].items, [grabado])
+  // lo terminado manda aunque tenga grabaciones
+  assert.deepEqual(grupos[2].items, [terminado, terminadoYGrabado])
+  assert.deepEqual(
+    grupos.map((g) => g.label),
+    ['Desmenuzados', 'Grabados', 'Terminados'],
+  )
+})
+
+test('una grabación sin URL no convierte el caso en grabado', () => {
+  assert.equal(publicationRecorded(pub({ 5: { data: { recordings: [{ path: '' }] } } })), false)
+  assert.equal(
+    publicationRecorded(pub({ 5: { data: { recordings: ['javascript:alert(1)'] } } })),
+    false,
+  )
+  assert.equal(
+    publicationStage(pub({ 5: { data: { recordings: [{ path: 'https://x/y.mp4' }] } } })),
+    'recorded',
+  )
+  assert.equal(publicationStage(pub({ 4: { data: { shots: [{ number: 1 }] } } })), 'brokenDown')
+  assert.equal(publicationStage({ id: 'nuevo', name: 'sin módulos' }), 'brokenDown')
 })
 
 test('los grupos vacíos se descartan y una lista vacía no produce grupos', () => {
