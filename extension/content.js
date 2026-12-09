@@ -144,7 +144,7 @@ function findReviews() {
 // «TikTok Shop» es la plataforma, no la tienda; los botones y encabezados tampoco son el
 // nombre. La primera prueba real (2026-12-09) devolvió «TikTok Shop» en las cinco fichas.
 const NO_ES_TIENDA =
-  /^(tiktok\s*shop|tiktok|フォロー|フォロー中|フォローする|ショップを見る|ショップ|公式|view shop|visit|ver|see|shop|store)$/i
+  /^(tiktok\s*shop|tiktok|フォロー|フォロー中|フォローする|ショップを見る|ショップへ|ショップ|公式|見る|もっと見る|すべて見る|view shop|visit|ver|see|shop|store)$/i
 
 function findSeller() {
   const candidatos = []
