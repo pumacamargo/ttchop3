@@ -6,8 +6,9 @@
 // `tests/products.test.js`, which compares both JavaScript implementations.
 //
 //   users/{uid}/channels/{cid}/products/{pid}
-//   { url, productId, name, price, image, savedAt, savedBy,
-//     top: false, topOrder: 0, ideas: [ { text, at } ] }
+//   { url, productId, name, price, image,
+//     description, images: [], sold, rating, reviews, seller, scrapedAt,
+//     savedAt, savedBy, top: false, topOrder: 0, ideas: [ { text, at } ] }
 
 export const productFields = [
   'url',
@@ -15,6 +16,13 @@ export const productFields = [
   'name',
   'price',
   'image',
+  'description',
+  'images',
+  'sold',
+  'rating',
+  'reviews',
+  'seller',
+  'scrapedAt',
   'savedAt',
   'savedBy',
   'top',
@@ -23,6 +31,31 @@ export const productFields = [
 ]
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+
+// Igual que en `src/lib/products.js`: la ficha se guarda como TEXTO tal cual lo muestra la
+// página y una lista de imágenes del listado, sin inventar cifras.
+export const scrapedLimits = {
+  description: 20000,
+  images: 20,
+  sold: 60,
+  rating: 20,
+  reviews: 60,
+  seller: 200,
+}
+
+export function normalizeImages(list) {
+  if (!Array.isArray(list)) return []
+  const vistas = new Set()
+  const salida = []
+  for (const cruda of list) {
+    const url = text(cruda, 2000)
+    if (!url || !/^https?:\/\//.test(url) || vistas.has(url)) continue
+    vistas.add(url)
+    salida.push(url)
+    if (salida.length >= scrapedLimits.images) break
+  }
+  return salida
+}
 
 // Numeric product id, stable regardless of the link format: it appears in the
 // canonical URL (.../pdp/{id}), in the rendered URL (.../product/{id}) and in
@@ -53,6 +86,13 @@ export function productDocument(scraped = {}, { savedBy, now = new Date().toISOS
     name,
     price: text(scraped.price, 100),
     image: text(scraped.image, 2000),
+    description: text(scraped.description, scrapedLimits.description),
+    images: normalizeImages(scraped.images),
+    sold: text(scraped.sold, scrapedLimits.sold),
+    rating: text(scraped.rating, scrapedLimits.rating),
+    reviews: text(scraped.reviews, scrapedLimits.reviews),
+    seller: text(scraped.seller, scrapedLimits.seller),
+    scrapedAt: text(scraped.scrapedAt, 40) || now,
     savedAt: now,
     savedBy: savedByValue,
     top: false,
@@ -71,6 +111,13 @@ export function productImportPatch(scraped = {}, { savedBy, now = new Date().toI
     name: document.name,
     price: document.price,
     image: document.image,
+    description: document.description,
+    images: document.images,
+    sold: document.sold,
+    rating: document.rating,
+    reviews: document.reviews,
+    seller: document.seller,
+    scrapedAt: document.scrapedAt,
     savedAt: document.savedAt,
     savedBy: document.savedBy,
   }
@@ -82,6 +129,13 @@ export const productPatchFields = [
   'name',
   'price',
   'image',
+  'description',
+  'images',
+  'sold',
+  'rating',
+  'reviews',
+  'seller',
+  'scrapedAt',
   'savedAt',
   'savedBy',
 ]
@@ -102,6 +156,19 @@ export function toFirestoreFields(document) {
     name: { stringValue: String(document.name || '') },
     price: { stringValue: String(document.price || '') },
     image: { stringValue: String(document.image || '') },
+    description: { stringValue: String(document.description || '') },
+    images: {
+      arrayValue: {
+        values: (Array.isArray(document.images) ? document.images : []).map((url) => ({
+          stringValue: String(url || ''),
+        })),
+      },
+    },
+    sold: { stringValue: String(document.sold || '') },
+    rating: { stringValue: String(document.rating || '') },
+    reviews: { stringValue: String(document.reviews || '') },
+    seller: { stringValue: String(document.seller || '') },
+    scrapedAt: { stringValue: String(document.scrapedAt || '') },
     savedAt: { stringValue: String(document.savedAt || '') },
     savedBy: { stringValue: String(document.savedBy || '') },
     top: { booleanValue: document.top === true },

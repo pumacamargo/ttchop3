@@ -157,6 +157,22 @@ button.product-title.is-open {
   color: var(--accent);
   font-weight: 600;
 }
+/* Vendidos, calificación, reseñas y tienda leídos de la ficha: en una línea, con
+   puntos suspensivos si no cabe (el nombre completo de la tienda se ve al pasar el cursor). */
+.product-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.product-stats span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .product-info small {
   display: block;
   font-size: 11px;

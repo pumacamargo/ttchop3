@@ -1,8 +1,13 @@
 // A product lives INSIDE a channel document, never in a global collection:
 //
 //   users/{uid}/channels/{cid}/products/{pid}
-//   { url, productId, name, price, image, savedAt, savedBy,
-//     top: false, topOrder: 0, ideas: [ { text, at } ] }
+//   { url, productId, name, price, image,
+//     description, images: [], sold, rating, reviews, seller, scrapedAt,
+//     savedAt, savedBy, top: false, topOrder: 0, ideas: [ { text, at } ] }
+//
+// `description`, `images`, `sold`, `rating`, `reviews`, `seller` y `scrapedAt` son el
+// scrape completo de la ficha (lo que ya hacía ttchop2 con el HTML del PDP), en TEXTO
+// tal como lo muestra la página.
 //
 // The shape is a contract shared by three places; keep them in sync:
 //   - this file (the app, which also owns the UI)
@@ -16,6 +21,13 @@ export const productFields = [
   'name',
   'price',
   'image',
+  'description',
+  'images',
+  'sold',
+  'rating',
+  'reviews',
+  'seller',
+  'scrapedAt',
   'savedAt',
   'savedBy',
   'top',
@@ -24,6 +36,33 @@ export const productFields = [
 ]
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+
+// Lo que la extensión alcanza a leer de la ficha (Arturo, 2026-12-09: «tiene que sacar
+// toda la información, como tt2»). Todo es TEXTO TAL COMO LO MUESTRA LA PÁGINA —«4,500
+// sold», «4.4», «820»— porque el número viene formateado por TikTok y cada consumidor lo
+// interpreta; nadie inventa cifras aquí. Si un dato no está en la página queda vacío.
+export const scrapedLimits = {
+  description: 20000,
+  images: 20,
+  sold: 60,
+  rating: 20,
+  reviews: 60,
+  seller: 200,
+}
+
+export function normalizeImages(list) {
+  if (!Array.isArray(list)) return []
+  const vistas = new Set()
+  const salida = []
+  for (const cruda of list) {
+    const url = text(cruda, 2000)
+    if (!url || !/^https?:\/\//.test(url) || vistas.has(url)) continue
+    vistas.add(url)
+    salida.push(url)
+    if (salida.length >= scrapedLimits.images) break
+  }
+  return salida
+}
 
 // TikTok Shop writes a product name for its search index, not for a 375px card:
 // the real ones run past 150 characters. Every headline in the section (the top
@@ -156,6 +195,13 @@ export function productRecord(input = {}, { savedBy = '', now = new Date().toISO
     name,
     price: text(input.price, 100),
     image: text(input.image, 2000),
+    description: text(input.description, scrapedLimits.description),
+    images: normalizeImages(input.images),
+    sold: text(input.sold, scrapedLimits.sold),
+    rating: text(input.rating, scrapedLimits.rating),
+    reviews: text(input.reviews, scrapedLimits.reviews),
+    seller: text(input.seller, scrapedLimits.seller),
+    scrapedAt: text(input.scrapedAt, 40) || now,
     savedAt: text(input.savedAt, 40) || now,
     savedBy: text(input.savedBy, 300) || text(savedBy, 300),
     top: input.top === true,
@@ -243,6 +289,10 @@ export const productMessages = {
     productUrl: 'Product URL',
     productName: 'Product name',
     productPrice: 'Price',
+    productSold: 'Sold',
+    productRating: 'Rating',
+    productReviews: 'Reviews',
+    productSeller: 'Shop',
     productImage: 'Image URL',
     addProduct: 'Save product',
     cancel: 'Cancel',
@@ -283,6 +333,10 @@ export const productMessages = {
     productUrl: 'URL del producto',
     productName: 'Nombre del producto',
     productPrice: 'Precio',
+    productSold: 'Vendidos',
+    productRating: 'Calificación',
+    productReviews: 'Reseñas',
+    productSeller: 'Tienda',
     productImage: 'URL de imagen',
     addProduct: 'Guardar producto',
     cancel: 'Cancelar',
@@ -323,6 +377,10 @@ export const productMessages = {
     productUrl: '商品URL',
     productName: '商品名',
     productPrice: '価格',
+    productSold: '販売数',
+    productRating: '評価',
+    productReviews: 'レビュー',
+    productSeller: 'ショップ',
     productImage: '画像URL',
     addProduct: '商品を保存',
     cancel: 'キャンセル',

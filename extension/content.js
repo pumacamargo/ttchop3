@@ -62,12 +62,135 @@ function findPrice() {
   return match ? match[0].trim() : ''
 }
 
+// --- El scrape completo de la ficha (2026-12-09) -----------------------------
+// Arturo: la extensión «tiene que sacar toda la información, como tt2». Además del
+// nombre, el precio y la imagen, se leen el vendedor, los vendidos, la calificación, el
+// número de reseñas, la descripción del listado y sus imágenes.
+//
+// Todo se guarda como TEXTO TAL CUAL LO MUESTRA LA PÁGINA («4.5K sold», «4.4», «820»):
+// TikTok da el número ya formateado y quien lo use decide cómo leerlo. Aquí no se
+// calcula ni se completa nada.
+//
+// TikTok Shop cambia su marcado seguido, así que cada dato intenta varias vías y NINGUNA
+// puede tumbar la importación: lo que no se encuentre queda vacío y el producto se guarda
+// igual (misma regla que el precio desde el principio).
+const MAX_DESCRIPTION = 20000
+const MAX_IMAGES = 20
+const flat = (value) =>
+  String(value || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+const byHint = (hint) => [...document.querySelectorAll(`[class*="${hint}" i], [id*="${hint}" i]`)]
+const numberIn = (value) => (flat(value).match(/\d[\d.,]*\s*[KkMm万千]?\+?/) || [''])[0].trim()
+const bestHintText = (hints, max) => {
+  let best = ''
+  for (const hint of hints) {
+    for (const element of byHint(hint)) {
+      const value = flat(element.innerText || element.textContent)
+      if (value && value.length <= max && value.length > best.length) best = value
+    }
+  }
+  return best
+}
+const topText = () => flat(document.body.innerText).slice(0, 20000)
+
+function findSold() {
+  const direct = bestHintText(['soldCount', 'salesCount', 'sold', 'sales'], 60)
+  const number = numberIn(direct)
+  if (number) return number
+  const match = topText().match(
+    /(\d[\d.,]*\s*[KkMm万千]?\+?)\s*(?:sold|vendidos|個販売|件販売|販売|売れ)/i,
+  )
+  return match ? flat(match[1]) : ''
+}
+
+function findRating() {
+  const meta = document.querySelector('[itemprop="ratingValue"]')?.content
+  if (meta && /\d/.test(meta)) return flat(meta)
+  for (const hint of ['ratingValue', 'productRating', 'rating', 'star']) {
+    for (const element of byHint(hint)) {
+      const value = flat(element.innerText || element.textContent)
+      if (/^\d(?:[.,]\d)?$/.test(value)) return value
+    }
+  }
+  const match = topText().match(/(\d(?:[.,]\d)?)\s*(?:点|★|stars?|\/\s*5)/i)
+  return match ? flat(match[1]) : ''
+}
+
+function findReviews() {
+  const match = topText().match(
+    /(\d[\d.,]*\s*[KkMm]?\+?)\s*(?:件のレビュー|件レビュー|レビュー|reviews?|reseñas?|reseña|valoraciones?)/i,
+  )
+  if (match) return flat(match[1])
+  // La cifra entre paréntesis que acompaña a las estrellas: «4.4 (820)».
+  const junto = topText().match(/\d(?:[.,]\d)?\s*[(（]\s*(\d[\d.,]*\s*[KkMm]?)\s*[)）]/)
+  return junto ? flat(junto[1]) : ''
+}
+
+function findSeller() {
+  const links = [
+    ...document.querySelectorAll(
+      'a[href*="/shop/"], a[href*="/store/"], a[href*="shop.tiktok.com"]',
+    ),
+  ]
+  for (const link of links) {
+    const value = flat(link.innerText || link.textContent)
+    if (value && value.length <= 200 && !/^(ver|see|visit|tienda|shop)$/i.test(value)) return value
+  }
+  return bestHintText(['shopName', 'sellerName', 'shop-name', 'seller', 'storeName'], 200)
+}
+
+function findDescription() {
+  let best = ''
+  for (const hint of ['productDescription', 'description', 'detail-desc', 'desc']) {
+    for (const element of byHint(hint)) {
+      const value = flat(element.innerText || element.textContent)
+      if (value.length > best.length && value.length <= MAX_DESCRIPTION) best = value
+    }
+  }
+  if (best.length >= 40) return best
+  // Respaldo: el bloque que sigue al encabezado de la descripción.
+  const titulo = topText().match(
+    /(?:商品説明|商品詳細|商品の説明|説明|About this item|Description|Product description)([\s\S]{40,8000})/i,
+  )
+  return titulo ? flat(titulo[1]).slice(0, MAX_DESCRIPTION) : best
+}
+
+function findImages() {
+  const vistas = new Set()
+  const salida = []
+  for (const img of document.querySelectorAll('img[src]')) {
+    const src = img.src
+    if (!/^https?:/.test(src)) continue
+    if (!/ibyteimg|oec|tiktokcdn|tiktok/i.test(src)) continue
+    if (/avatar|icon|logo|badge|flag/i.test(src)) continue
+    if (vistas.has(src)) continue
+    vistas.add(src)
+    salida.push(src)
+    if (salida.length >= MAX_IMAGES) break
+  }
+  return salida
+}
+
 function scrapeProduct() {
   const name = document.querySelector('h1')?.textContent.trim() || ''
   if (!name) return null
   const url = productUrl()
   if (!/^https?:\/\//.test(url)) return null
-  return { name, url, productId: productId(), price: findPrice(), image: findImage(name) }
+  return {
+    name,
+    url,
+    productId: productId(),
+    price: findPrice(),
+    image: findImage(name),
+    description: findDescription(),
+    images: findImages(),
+    sold: findSold(),
+    rating: findRating(),
+    reviews: findReviews(),
+    seller: findSeller(),
+    scrapedAt: new Date().toISOString(),
+  }
 }
 
 // The service worker answers with a code when the session is gone; show the same

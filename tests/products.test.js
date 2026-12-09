@@ -362,3 +362,71 @@ test('the app saves products through its own helpers and never stamps another fi
   const data = read('src/lib/data.js')
   assert.match(data, /kind === 'products'\s*\n?\s*\?\s*\{\}/)
 })
+
+// La ficha completa (Arturo, 2026-12-09: «tiene que sacar toda la información, como tt2»).
+test('la ficha guarda lo que la extensión leyó: vendidos, calificación, reseñas, tienda, descripción e imágenes', () => {
+  const scraped = {
+    url: 'https://shop.tiktok.com/jp/pdp/1736405219281372416',
+    name: 'XREAL xbx a01+ 最新 ARグラス',
+    price: '円\n37,380',
+    image: 'https://p16-oec.example/main.webp',
+    description: '  ARグラス 62g最軽量クラス、HDR10  ',
+    images: [
+      'https://p16-oec.example/a.webp',
+      'https://p16-oec.example/a.webp',
+      'https://p16-oec.example/b.webp',
+      'javascript:alert(1)',
+      '',
+    ],
+    sold: '4.5K',
+    rating: '4.4',
+    reviews: '820',
+    seller: 'XREAL 公式ショップ',
+    scrapedAt: '2026-12-09T05:00:00.000Z',
+  }
+  const record = productRecord(scraped, { savedBy: 'a@b.c', now: '2026-12-09T00:00:00.000Z' })
+  assert.equal(record.description, 'ARグラス 62g最軽量クラス、HDR10')
+  assert.deepEqual(record.images, [
+    'https://p16-oec.example/a.webp',
+    'https://p16-oec.example/b.webp',
+  ])
+  assert.equal(record.sold, '4.5K')
+  assert.equal(record.rating, '4.4')
+  assert.equal(record.reviews, '820')
+  assert.equal(record.seller, 'XREAL 公式ショップ')
+  assert.equal(record.scrapedAt, '2026-12-09T05:00:00.000Z')
+  // Nunca se inventa: sin dato en la página, el campo queda vacío.
+  const vacio = productRecord({ url: 'https://x.io/pdp/1', name: 'X' }, { savedBy: 'a@b.c' })
+  assert.equal(vacio.sold, '')
+  assert.equal(vacio.seller, '')
+  assert.deepEqual(vacio.images, [])
+  // La extensión arma exactamente el mismo documento y el payload REST los lleva tipados.
+  const document = productDocument(scraped, { savedBy: 'a@b.c', now: '2026-12-09T00:00:00.000Z' })
+  assert.deepEqual(document, record)
+  const fields = toFirestoreFields(record)
+  assert.equal(fields.sold.stringValue, '4.5K')
+  assert.equal(fields.seller.stringValue, 'XREAL 公式ショップ')
+  assert.deepEqual(
+    fields.images.arrayValue.values.map((v) => v.stringValue),
+    record.images,
+  )
+  // Reimportar refresca el scrape y NUNCA pierde lo que es del usuario.
+  const mergeado = mergeProduct(
+    { ...record, top: true, topOrder: 3, ideas: [{ text: 'idea', at: '2026-12-01' }] },
+    productImportPatch({ ...scraped, sold: '5K' }, { savedBy: 'a@b.c' }),
+  )
+  assert.equal(mergeado.sold, '5K')
+  assert.equal(mergeado.top, true)
+  assert.equal(mergeado.topOrder, 3)
+  assert.deepEqual(mergeado.ideas, [{ text: 'idea', at: '2026-12-01' }])
+})
+
+test('las imágenes de la ficha se deduplican y se cortan en 20', () => {
+  const muchas = Array.from({ length: 25 }, (_, i) => `https://p16-oec.example/${i}.webp`)
+  const record = productRecord(
+    { url: 'https://x.io/pdp/1', name: 'X', images: [...muchas, muchas[0]] },
+    { savedBy: 'a@b.c' },
+  )
+  assert.equal(record.images.length, 20)
+  assert.deepEqual(record.images, muchas.slice(0, 20))
+})

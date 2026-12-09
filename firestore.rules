@@ -49,6 +49,15 @@ service cloud.firestore {
        && request.resource.data.name.size() <= 300
        && request.resource.data.price is string && request.resource.data.price.size() <= 100
        && request.resource.data.image is string && request.resource.data.image.size() <= 2000
+       // El scrape completo de la ficha (2026-12-09): texto tal como lo muestra la pagina.
+       && request.resource.data.description is string
+       && request.resource.data.description.size() <= 20000
+       && request.resource.data.images is list && request.resource.data.images.size() <= 20
+       && request.resource.data.sold is string && request.resource.data.sold.size() <= 60
+       && request.resource.data.rating is string && request.resource.data.rating.size() <= 20
+       && request.resource.data.reviews is string && request.resource.data.reviews.size() <= 60
+       && request.resource.data.seller is string && request.resource.data.seller.size() <= 200
+       && request.resource.data.scrapedAt is string && request.resource.data.scrapedAt.size() <= 40
        && request.resource.data.savedAt is string && request.resource.data.savedAt.size() > 0
        && request.resource.data.savedAt.size() <= 40
        && request.resource.data.savedBy is string && request.resource.data.savedBy.size() > 0

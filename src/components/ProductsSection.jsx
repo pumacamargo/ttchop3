@@ -178,6 +178,28 @@ function ProductCard({
         <div className="product-info">
           <ProductTitle name={product.name} text={text} />
           {product.price && <p className="product-price">{product.price}</p>}
+          {/* Lo que la extensión leyó de la ficha (2026-12-09): tal como lo muestra la
+              página. Sólo aparece lo que se encontró; si un dato no está, no se dibuja. */}
+          {(product.sold || product.rating || product.reviews || product.seller) && (
+            <p className="product-stats">
+              {product.sold && (
+                <span>
+                  {text.productSold}: {product.sold}
+                </span>
+              )}
+              {product.rating && <span>★ {product.rating}</span>}
+              {product.reviews && (
+                <span>
+                  {text.productReviews}: {product.reviews}
+                </span>
+              )}
+              {product.seller && (
+                <span>
+                  {text.productSeller}: {product.seller}
+                </span>
+              )}
+            </p>
+          )}
           <small>
             {text.savedAt}: {formatDate(product.savedAt, lang)}
             {product.savedBy ? ` · ${text.savedBy}: ${product.savedBy}` : ''}
