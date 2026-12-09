@@ -137,7 +137,10 @@ export function parseProductId(value) {
   const raw = value.trim()
   if (!raw) return ''
   if (/^\d{3,}$/.test(raw)) return raw
-  const path = raw.match(/\/(?:pdp|product)\/(\d{3,})/)
+  // Dos formas de enlace conviven: .../pdp/<id> y .../pdp/<slug>/<id> (las fichas
+  // japonesas traen la babosa del título). Sin esto, un producto con enlace con babosa
+  // quedaba SIN id: la reimportación no lo reconocía y creaba un duplicado (2026-12-09).
+  const path = raw.match(/\/(?:pdp|product)\/(?:[^/?#]+\/)?(\d{3,})/)
   if (path) return path[1]
   const query = raw.match(/[?&](?:product_id|productId)=(\d{3,})/)
   return query ? query[1] : ''

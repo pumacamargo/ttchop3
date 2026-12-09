@@ -11,6 +11,7 @@
 import { FIREBASE_CONFIG } from './firebase-config.js'
 import {
   channelFromDocument,
+  parseProductId,
   productDocId,
   productDocument,
   productImportPatch,
@@ -120,7 +121,11 @@ async function fetchProducts(auth, channelId) {
 }
 
 function productIdOf(document) {
-  return document?.fields?.productId?.stringValue || ''
+  const guardado = document?.fields?.productId?.stringValue || ''
+  if (guardado) return guardado
+  // Los productos guardados antes del arreglo (enlaces con babosa) no traen id: se saca de
+  // su URL para que la reimportación los reconozca en vez de crear un duplicado.
+  return parseProductId(document?.fields?.url?.stringValue || '')
 }
 
 function docIdOf(document) {

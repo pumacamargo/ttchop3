@@ -64,6 +64,15 @@ test('the product id is read from any TikTok Shop link shape', () => {
     '1729000000000000001',
   )
   assert.equal(parseProductId('1729000000000000001'), '1729000000000000001')
+  // Fichas japonesas: el enlace lleva la babosa del título antes del id.
+  assert.equal(
+    parseProductId('https://shop.tiktok.com/jp/pdp/enchenal-lab-menzu-shieba/1733606417301014304'),
+    '1733606417301014304',
+  )
+  assert.equal(
+    parseProductId('https://shop.tiktok.com/jp/pdp/irodori-plus-ragumatto/1734373200317089338'),
+    '1734373200317089338',
+  )
   for (const empty of ['', '   ', 'https://www.tiktok.com/@someone', null, 42, undefined, '12'])
     assert.equal(parseProductId(empty), '')
 })
@@ -305,6 +314,7 @@ test('both copies of the product id parser agree', () => {
     'https://shop.tiktok.com/jp/pdp/1729000000000000001',
     'https://www.tiktok.com/shop/product/1729000000000000001',
     'https://www.tiktok.com/x?product_id=1729000000000000001',
+    'https://shop.tiktok.com/jp/pdp/derma-u-shanpu/1736519434357933503',
     'https://www.tiktok.com/@a/video/1',
     '1729000000000000001',
     '',
