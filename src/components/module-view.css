@@ -346,6 +346,10 @@
   gap: 2px;
 }
 .module-recordings-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -435,4 +439,18 @@
 }
 .module-recordings-tagfield {
   flex: 1 1 120px;
+}
+/* El tag puede ser el título completo del producto (los de TikTok Shop pasan de 200
+   caracteres): se recorta con puntos suspensivos y el texto íntegro queda en el title. */
+.module-recordings-tag,
+.module-media-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.module-recordings-tag {
+  flex: 0 1 auto;
+  min-width: 0;
 }
