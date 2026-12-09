@@ -73,6 +73,10 @@ export function publicationThumb(publication) {
     [{ url: data(13).path, bytes: data(13).bytes }], // el montaje
     [data(12).path, data(12).images, data(12).files, data(12).slides], // carrusel
     [data(4)?.carousel?.slides, data(4)?.slides], // láminas escritas por fuera de la app
+    // Los cuadros del desmenuzado (módulo 4). Una publicación que sólo tiene el desmenuzado
+    // —sin carátula ni referencia descargada— mostraba la tarjeta EN BLANCO aunque tuviera
+    // media: pasó con el caso 41 (Gyro Ball), que tenía sus 8 tomas y 11 grabaciones.
+    (data(4).shots || []).flatMap((shot) => shot?.frames || []),
     [data(2).path, data(2).files], // la referencia descargada
   ]
   let media = null

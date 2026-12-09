@@ -127,6 +127,31 @@ test('sin `coverUrl` ni media no hay portada (la tarjeta dibuja el marcador)', (
   assert.equal(publicationThumb(mediaPublication([{ url: 'javascript:alert(1)' }])), null)
 })
 
+test('una publicación que sólo tiene el desmenuzado enseña sus cuadros (no la tarjeta en blanco)', () => {
+  const frame =
+    'https://lemonsushi.com/uploads/vps2/creators-research/32_gyro-ball-elcapitanc1_mx/shots/s01.gif'
+  const conDesmenuzado = {
+    id: 'tiktok-7714187206834900232',
+    modules: {
+      4: {
+        status: 'complete',
+        data: {
+          shots: [
+            { number: 1, frames: [frame] },
+            { number: 2, frames: ['https://lemonsushi.com/x/shots/s02.gif'] },
+          ],
+        },
+      },
+    },
+  }
+  assert.deepEqual(publicationThumb(conDesmenuzado), { url: frame, kind: 'image' })
+  // si hay tomas pero sin cuadros, sigue sin portada
+  assert.equal(
+    publicationThumb({ id: 'y', modules: { 4: { data: { shots: [{ number: 1 }] } } } }),
+    null,
+  )
+})
+
 test('publicationReferenceMedia filtra a solo archivos con URL http(s)', () => {
   assert.deepEqual(publicationReferenceMedia(mediaPublication([null, {}, video])), [video])
   assert.deepEqual(publicationReferenceMedia({}), [])
