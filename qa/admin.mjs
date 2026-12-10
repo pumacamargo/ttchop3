@@ -20,7 +20,10 @@ const CONFIGSTORE = join(homedir(), '.config/configstore/firebase-tools.json')
 // firebase-tools CLI OAuth client (public values, see firebase-tools lib/api.js).
 const CLIENT_ID = '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com'
 const CLIENT_SECRET = 'j9iVZfS8kkCEFUPaAeJV0sAi'
-const TOKEN_URL = 'https://accounts.google.com/o/oauth2/v3/token'
+// El endpoint /o/oauth2/v3/token de accounts.google.com quedo muerto (404); el
+// intercambio de refresh token vive en oauth2.googleapis.com/token. Con la URL vieja
+// el refresco falla con un 404 en HTML y parece un problema de permisos.
+const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const ROOT = `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}`
 
 function readStore() {
