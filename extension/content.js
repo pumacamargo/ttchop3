@@ -19,7 +19,11 @@ const PRICE_PATTERN = /(?:[¥$€£₩]|JPY|USD|MXN|CNY|円)\s?\d[\d.,]*/
 function productIdFrom(value) {
   const raw = typeof value === 'string' ? value.trim() : ''
   if (!raw) return ''
-  const path = raw.match(/\/(?:pdp|product)\/(\d{3,})/)
+  // Dos formas de enlace conviven: .../pdp/<id> y .../pdp/<slug>/<id> (las fichas japonesas
+  // traen la babosa del titulo). Sin contemplar la babosa el producto quedaba SIN id: se guardaba
+  // con id de documento aleatorio y al reimportarlo se creaba un duplicado. Mismo criterio que
+  // `parseProductId` de `product-doc.js`.
+  const path = raw.match(/\/(?:pdp|product)\/(?:[^/?#]+\/)?(\d{3,})/)
   if (path) return path[1]
   const query = raw.match(/[?&](?:product_id|productId)=(\d{3,})/)
   return query ? query[1] : ''
