@@ -151,13 +151,33 @@ const NO_ES_TIENDA =
   /^(tiktok\s*shop|tiktok|フォロー|フォロー中|フォローする|ショップを見る|ショップへ|ショップ|公式|見る|もっと見る|すべて見る|view shop|visit|ver|see|shop|store)$/i
 
 function findSeller() {
+  const titulo = flat(document.querySelector('h1')?.textContent || '')
+  // El TÍTULO no es la tienda. En las tres fichas probadas (2026-12-13) los hints devolvían el título;
+  // y el título puede incluso ACABAR en el nombre de la tienda, así que solo se descarta el candidato
+  // que ES el título o lo CONTIENE — nunca al revés.
+  const esTitulo = (value) => Boolean(titulo) && (value === titulo || value.includes(titulo))
+  const limpia = (value) =>
+    flat(value)
+      .replace(/\s*(フォロー中|フォローする|フォロー|Follow)\s*$/i, '')
+      .trim()
+
+  // 1) Lo más fiable: la etiqueta del propio listado («Sold by …» / «販売元»). Se busca sobre el
+  //    innerText CRUDO, porque `flat` se come los saltos de línea y el nombre de la tienda vive en su
+  //    propia línea (después viene el título).
+  const etiqueta = (document.body.innerText || '').match(
+    /(?:Sold by|販売元|ショップ名)\s*[:：]?\s*([^\n]{1,80})/i,
+  )
+  if (etiqueta) {
+    const value = limpia(etiqueta[1])
+    if (value && value.length <= 200 && !esTitulo(value) && !NO_ES_TIENDA.test(value)) return value
+  }
+
+  // 2) Elementos cuyo nombre en el marcado apunta a la tienda; 3) enlaces de tienda (descartando los
+  //    de categoría y migas —la segunda prueba real, 2026-12-09, devolvió «Phones & Electronics»—).
   const candidatos = []
-  // Primero los elementos cuyo nombre en el marcado apunta a la tienda: son más de fiar que
-  // un enlace cualquiera. Después los enlaces, descartando los de categoría y migas —la
-  // segunda prueba real (2026-12-09) devolvió «Phones & Electronics», que es la categoría—.
-  for (const hint of ['shopName', 'sellerName', 'shop-name', 'seller', 'storeName', 'shopInfo']) {
+  for (const hint of ['shopName', 'sellerName', 'shop-name', 'storeName', 'shopInfo', 'seller']) {
     for (const element of byHint(hint)) {
-      const value = flat(element.innerText || element.textContent)
+      const value = limpia(element.innerText || element.textContent)
       if (value && value.length <= 200) candidatos.push(value)
     }
   }
@@ -171,16 +191,15 @@ function findSeller() {
   ]) {
     for (const link of document.querySelectorAll(selector)) {
       if (NO_ES_TIENDA_URL.test(link.getAttribute('href') || '')) continue
-      const value = flat(link.innerText || link.textContent)
+      const value = limpia(link.innerText || link.textContent)
       if (value && value.length <= 200) candidatos.push(value)
     }
   }
-  const limpios = candidatos.map((value) =>
-    value.replace(/\s*(フォロー中|フォローする|フォロー|Follow)\s*$/i, '').trim(),
-  )
   return (
-    limpios.find((value) => value && !NO_ES_TIENDA.test(value) && !/tiktok\s*shop/i.test(value)) ||
-    ''
+    candidatos.find(
+      (value) =>
+        value && !esTitulo(value) && !NO_ES_TIENDA.test(value) && !/tiktok\s*shop/i.test(value),
+    ) || ''
   )
 }
 function findDescription() {
