@@ -112,6 +112,16 @@ const titleBreaks = new Set([
   '-',
 ])
 
+// What the products screen copies when a product name is tapped (Arturo,
+// 2026-12-16): the numeric product id, the one that goes in the canonical URL,
+// because that is what identifies the product here and in any chat where it gets
+// pasted. A product saved without a parsable id falls back to its own document id,
+// so the tap never copies nothing.
+export function clipboardText(product = {}) {
+  const id = typeof product?.productId === 'string' ? product.productId.trim() : ''
+  return id || String(product?.id || '')
+}
+
 export function shortTitle(name, max = titleLimit) {
   const value = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : ''
   if (value.length <= max) return value
@@ -287,7 +297,7 @@ export function rotateTop(products) {
 export const productMessages = {
   en: {
     title: 'Products',
-    help: 'Products saved from the TikTok Shop extension, or added here by pasting the product link. Nothing is generated or published. Long names are shortened; tap one to read it whole.',
+    help: 'Products saved from the TikTok Shop extension, or added here by pasting the product link. Nothing is generated or published. Tap a product name to copy its ID; the arrow unfolds the long ones.',
     newProduct: 'Add product',
     productUrl: 'Product URL',
     productName: 'Product name',
@@ -325,13 +335,13 @@ export const productMessages = {
     savedAt: 'Saved',
     savedBy: 'Saved by',
     id: 'Product ID',
-    moreName: 'Show full name',
-    lessName: 'Hide full name',
+    copyId: 'Copy product ID',
+    copied: 'Copied',
     nameRequired: 'Write a product name and an http(s) link.',
   },
   es: {
     title: 'Productos',
-    help: 'Productos guardados desde la extensión de TikTok Shop, o agregados aquí pegando el enlace del producto. No se genera ni se publica nada. Los nombres largos se acortan; toca uno para leerlo completo.',
+    help: 'Productos guardados desde la extensión de TikTok Shop, o agregados aquí pegando el enlace del producto. No se genera ni se publica nada. Toca el nombre de un producto para copiar su ID; la flecha despliega los nombres largos.',
     newProduct: 'Agregar producto',
     productUrl: 'URL del producto',
     productName: 'Nombre del producto',
@@ -369,13 +379,13 @@ export const productMessages = {
     savedAt: 'Guardado',
     savedBy: 'Guardado por',
     id: 'ID del producto',
-    moreName: 'Ver nombre completo',
-    lessName: 'Ocultar nombre completo',
+    copyId: 'Copiar ID del producto',
+    copied: 'Copiado',
     nameRequired: 'Escribe un nombre de producto y un enlace http(s).',
   },
   ja: {
     title: '商品',
-    help: 'TikTok Shopの拡張機能で保存した商品、または商品リンクを貼ってここで追加した商品です。生成や投稿は行いません。長い商品名は省略されます。タップすると全文を表示します。',
+    help: 'TikTok Shopの拡張機能で保存した商品、または商品リンクを貼ってここで追加した商品です。生成や投稿は行いません。商品名をタップするとIDをコピーします。矢印で長い名前を展開できます。',
     newProduct: '商品を追加',
     productUrl: '商品URL',
     productName: '商品名',
@@ -412,8 +422,8 @@ export const productMessages = {
     savedAt: '保存日',
     savedBy: '保存者',
     id: '商品ID',
-    moreName: '商品名をすべて表示',
-    lessName: '商品名を折りたたむ',
+    copyId: '商品IDをコピー',
+    copied: 'コピーしました',
     nameRequired: '商品名とhttp(s)のリンクを入力してください。',
   },
 }

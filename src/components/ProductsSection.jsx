@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { productMessages, shortTitle, topProducts } from '../lib/products.js'
+import { useEffect, useState } from 'react'
+import { copyText } from '../lib/clipboard.js'
+import { clipboardText, productMessages, shortTitle, topProducts } from '../lib/products.js'
 import './products.css'
 
 // The channel's `Products` screen. It is mobile first: one column, wrapping
@@ -90,7 +91,13 @@ export function ProductsSection({
             {top.map((product, index) => (
               <li className="top-entry" key={product.id}>
                 <span className="top-position">{index + 1}</span>
-                <ProductTitle name={product.name} text={text} Tag="span" className="top-name" />
+                <ProductTitle
+                  name={product.name}
+                  text={text}
+                  Tag="span"
+                  className="top-name"
+                  id={clipboardText(product)}
+                />
                 <span className="top-actions">
                   <button
                     type="button"
@@ -176,7 +183,7 @@ function ProductCard({
           <span className="product-image product-image-empty" aria-hidden="true" />
         )}
         <div className="product-info">
-          <ProductTitle name={product.name} text={text} />
+          <ProductTitle name={product.name} text={text} id={clipboardText(product)} />
           {product.price && <p className="product-price">{product.price}</p>}
           {/* Lo que la extensión leyó de la ficha (2026-12-09): tal como lo muestra la
               página. Sólo aparece lo que se encontró; si un dato no está, no se dibuja. */}
@@ -355,28 +362,40 @@ function ProductCard({
 // TikTok Shop product names are search text: the real ones run past 150
 // characters. The headline (the top list and the card) shows `shortTitle` and CSS
 // clamps it to two lines on top of that, so a long name can neither widen the
-// card nor push the buttons off a 375px screen. Nothing is lost: the whole name
-// stays in the element's `title` (desktop tooltip, and the accessible label), and
-// a shortened headline is itself the button that reveals it on tap.
-function ProductTitle({ name, text, className, Tag = 'h3' }) {
+// card nor push the buttons off a 375px screen.
+//
+// Tapping the name copies the product id (Arturo, 2026-12-16: «cuando le de click al
+// nombre de cualquier producto quiero que copie al portapapeles el product ID») and
+// says so in place for a moment. The copy owns the tap: the name used to unfold with
+// that same tap, and two actions on one tap can only fight (the unfold pushed the
+// card around on every copy).
+function ProductTitle({ name, text, className, Tag = 'h3', id }) {
   const short = shortTitle(name)
-  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
   const long = short !== name
+  useEffect(() => {
+    if (!copied) return undefined
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+  const titleClass = copied
+    ? 'product-title is-copied'
+    : long
+      ? 'product-title is-folded'
+      : 'product-title'
   return (
     <Tag className={className} title={name}>
-      {long ? (
-        <button
-          type="button"
-          className={open ? 'product-title is-open' : 'product-title is-folded'}
-          aria-expanded={open}
-          aria-label={open ? text.lessName : text.moreName}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? name : short}
-        </button>
-      ) : (
-        <span className="product-title">{short}</span>
-      )}
+      <button
+        type="button"
+        className={titleClass}
+        aria-label={`${text.copyId}: ${name}`}
+        aria-live="polite"
+        onClick={async () => {
+          if (await copyText(id)) setCopied(true)
+        }}
+      >
+        {copied ? `✓ ${text.copied}` : short}
+      </button>
     </Tag>
   )
 }

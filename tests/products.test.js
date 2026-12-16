@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import {
   productFields,
   productMessages,
+  clipboardText,
   shortTitle,
   titleLimit,
   productRecord,
@@ -275,6 +276,29 @@ test('every product label exists in the three languages', () => {
   assert.equal(productMessages.en.topTitle, 'Top products')
   assert.equal(productMessages.es.topTitle, 'Productos top')
   assert.equal(productMessages.ja.topTitle, 'トップ商品')
+})
+
+test('the tapped product name copies the numeric product id, with the document id as a fallback', () => {
+  assert.equal(clipboardText(product()), '1729000000000000001')
+  // The id travels trimmed, and a product without one falls back to its document id
+  // so the tap always has something to put on the clipboard.
+  assert.equal(
+    clipboardText({ productId: '  1729000000000000001  ', id: 'p_x' }),
+    '1729000000000000001',
+  )
+  assert.equal(clipboardText({ productId: '', id: 'p_1' }), 'p_1')
+  assert.equal(clipboardText({ productId: null, id: 7 }), '7')
+  for (const empty of [{}, null, undefined]) assert.equal(clipboardText(empty), '')
+  assert.equal(clipboardText(), '')
+})
+
+test('the products screen copies the id on a name tap and labels the button in three languages', () => {
+  const section = read('src/components/ProductsSection.jsx')
+  assert.match(section, /import \{ copyText \} from '\.\.\/lib\/clipboard\.js'/)
+  assert.match(section, /id=\{clipboardText\(product\)\}/)
+  assert.match(section, /await copyText\(id\)/)
+  assert.match(section, /text\.copyId/)
+  for (const lang of ['en', 'es', 'ja']) assert.ok(productMessages[lang].copyId.trim())
 })
 
 test('the extension writes the same document the app writes', () => {

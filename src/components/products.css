@@ -67,9 +67,11 @@
 /* The product name is TikTok Shop search text, far longer than a 375px card can
  * show. The headline arrives already shortened and is clamped to two lines here,
  * so it can never widen the card or push the price, the date and the action
- * buttons out of the screen. A shortened headline is a 44px button: tapping it
- * unfolds the whole name, and `title` (set by the component) covers the desktop
- * tooltip. Long names always wrap inside the card, never under it. */
+ * buttons out of the screen. `title` (set by the component) covers the desktop
+ * tooltip; long names always wrap inside the card, never under it.
+ *
+ * The name is a 44px button that copies the product id: it confirms itself in place
+ * (green, no underline) for a moment, so a tap never moves the card. */
 .product-title {
   display: block;
   min-width: 0;
@@ -95,7 +97,8 @@ button.product-title.is-folded {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
-button.product-title.is-open {
+button.product-title.is-copied {
+  color: var(--success);
   text-decoration: none;
 }
 .top-actions {

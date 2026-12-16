@@ -12,7 +12,8 @@ const base = process.env.QA_URL || 'https://ttchop3.web.app'
 // Live check of the channel's `Products` screen: add three products (the third
 // one named with a real 128-character TikTok Shop title), mark them as top,
 // reorder and rotate them, reload to prove the order persisted, write, edit and
-// delete a video idea, and check the shortened headline of the long name at
+// delete a video idea, tap a name to prove the product id reaches the clipboard,
+// and check the shortened headline of the long name at
 // 375x667 and 1280x578. It runs in its own page (same context, so the session is
 // shared) to keep the main QA flow's viewport untouched; that page also yields
 // the screenshots.
@@ -27,6 +28,8 @@ export async function verifyProducts(page) {
   const view = await page.context().newPage()
   // The third name is a real TikTok Shop title: 128 characters, mostly Japanese.
   // It is what the shortened headline has to survive.
+  // The id inside the link the third product is created with: what a tap copies.
+  const ID = '1729000000000000003'
   const names = [
     'QA product alpha',
     'QA product beta',
@@ -198,18 +201,8 @@ export async function verifyProducts(page) {
       assert.equal(await element.getAttribute('title'), long, 'the whole name stays in the element')
     const headline = longCard.locator('h3 .product-title')
     assert.equal(await headline.evaluate((el) => el.textContent), folded)
-    assert.equal(await headline.getAttribute('aria-expanded'), 'false')
-    assert.equal(await headline.getAttribute('aria-label'), 'Show full name')
-    const expanded = (state) =>
-      view.waitForFunction(
-        ({ name, value }) =>
-          [...document.querySelectorAll('h3')].some(
-            (heading) =>
-              heading.title === name &&
-              heading.querySelector('.product-title')?.getAttribute('aria-expanded') === value,
-          ),
-        { name: long, value: state },
-      )
+    // The name copies the product id (Arturo, 2026-12-16).
+    assert.equal(await headline.getAttribute('aria-label'), `Copy product ID: ${long}`)
     // Two 15px lines is the budget: a 128-character name must not grow past it,
     // and the action buttons keep their place inside the mobile column.
     const headlineBox = await headline.boundingBox()
@@ -231,19 +224,48 @@ export async function verifyProducts(page) {
     await longCard.scrollIntoViewIfNeeded()
     await view.waitForTimeout(200)
     await view.screenshot({ path: `${directory}/products-long-title-card-375x667.png` })
-    // One tap unfolds the whole name and the page still does not overflow.
+    // Tapping the name copies the product id and confirms it in place: the row
+    // says so for a moment, the headline does not move, and the name comes back on
+    // its own. The id is the one in the link the form was filled with.
+    await view.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
+    // The confirmation only lives for a moment and the app under test is the
+    // deployed bundle, so both waits are polled from Node: a page-side
+    // `waitForFunction` never observed the momentary state (it also waits on the
+    // page's own frames).
+    const sample = async () => ({
+      id: await view.evaluate(() => navigator.clipboard.readText().catch((error) => String(error))),
+      copied: await view.evaluate(
+        () => document.querySelectorAll('.product-title.is-copied').length,
+      ),
+      // Measured inside the moment the label is up: reading it afterwards lands
+      // after the name is back and the assertion would have nothing to measure.
+      height: await view.evaluate(() => {
+        const element = document.querySelector('.product-title.is-copied')
+        return element ? element.getBoundingClientRect().height : null
+      }),
+    })
+    const waitUntil = async (predicate, timeout = 6000) => {
+      const deadline = Date.now() + timeout
+      let last = await sample()
+      while (Date.now() < deadline) {
+        if (predicate(last)) return last
+        await view.waitForTimeout(80)
+        last = await sample()
+      }
+      return last
+    }
+    await view.bringToFront()
     await headline.click()
-    await expanded('true')
-    assert.equal(await headline.evaluate((el) => el.textContent), long)
-    assert.equal(await headline.getAttribute('aria-label'), 'Hide full name')
-    assert.ok((await headline.boundingBox()).height > headlineBox.height)
-    await longCard.scrollIntoViewIfNeeded()
-    await view.waitForTimeout(200)
-    await view.screenshot({ path: `${directory}/products-long-title-expanded-375x667.png` })
-    await headline.click()
-    await expanded('false')
-    assert.equal(await headline.evaluate((el) => el.textContent), folded)
-    assert.equal(await headline.getAttribute('aria-label'), 'Show full name')
+    const confirmed = await waitUntil((state) => state.copied === 1 && state.id === ID)
+    assert.equal(confirmed.copied, 1, 'the tapped name confirms the copy in place')
+    assert.equal(confirmed.id, ID, 'the product id is on the clipboard')
+    assert.ok(
+      Math.abs(confirmed.height - headlineBox.height) <= 2,
+      `the copy does not reflow the card (${headlineBox.height} -> ${confirmed.height})`,
+    )
+    // The confirmation is momentary: the name comes back on its own.
+    const settled = await waitUntil((state) => state.copied === 0)
+    assert.equal(settled.copied, 0, 'the name comes back on its own')
     // 1280x578 evidence: same card, same shortened headline, wider layout.
     await view.setViewportSize({ width: 1280, height: 578 })
     await longCard.scrollIntoViewIfNeeded()
@@ -253,7 +275,7 @@ export async function verifyProducts(page) {
     await view.close()
   }
   console.log(
-    'PASS live products: two products, top marks, reorder, rotate, persisted order after reload, idea write/edit/delete, 128-character Japanese name shortened and unfoldable, 375x667 no overflow',
+    'PASS live products: two products, top marks, reorder, rotate, persisted order after reload, idea write/edit/delete, the name tap copies the product id (card and top list) and confirms it without reflowing the card, 128-character Japanese name shortened, 375x667 no overflow',
   )
 }
 
