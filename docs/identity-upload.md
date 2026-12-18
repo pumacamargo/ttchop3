@@ -41,28 +41,37 @@ la imagen o salir. No se guardan blobs, base64 ni archivos dentro de Firestore.
 Al volver a editar se informa que hay que seleccionar de nuevo el archivo original.
 Quitar una imagen elimina su referencia al guardar; no borra objetos históricos de Storage.
 
-## Qué falta para una subida real
+## Habilitar la subida (bucket ya aprovisionado)
 
-Arturo debe aprobar región y facturación y crear/activar el bucket de Storage del
-proyecto `ttchop3`. No se hizo ninguna de esas operaciones en esta entrega.
+El bucket del proyecto `ttchop3` (`ttchop3.firebasestorage.app`, US-WEST1) ya está
+aprovisionado y en uso: los logos de Totocha y Hamaca Shop se subieron desde la app el
+2026-12-05. Para que la app suba de verdad, el build DEBE llevar
+`VITE_FIREBASE_STORAGE_ENABLED=true`.
 
-Una vez aprovisionado, configurar fuera del repo:
+Esa variable vive en el build, no en el código: sin ella (o con un valor distinto de
+`true`) la app guarda cada imagen con `status: storage-unavailable`, avisa en el
+formulario y NO llama a Storage. Por eso el repo la fija para los builds de producción en
+el archivo versionado `.env.production`: `vite build` lo carga además de `.env`, así que
+`npm run build` la aplica aunque el `.env` local (ignorado por git) se recree sin ella.
+También aparece en `.env.example`.
 
-- `VITE_FIREBASE_STORAGE_BUCKET`: nombre exacto del bucket de `ttchop3`.
-- `VITE_FIREBASE_STORAGE_ENABLED=true`: habilita el adaptador de subida.
+- `VITE_FIREBASE_STORAGE_BUCKET`: nombre exacto del bucket; ya viene en `.env`.
+- Reglas: `storage.rules` ya limita lectura/escritura a `users/{uid}/...` con límite de
+  tamaño y tipo; no requiere cambios. CORS: `storage.cors.json` ya está aplicado en el
+  bucket.
+- Reconstruir y desplegar Hosting (`npm run build && firebase deploy --project ttchop3
+  --only hosting --non-interactive`); no hace falta cambiar código de la interfaz.
+- Después, seleccionar otra vez los archivos que quedaron en `storage-unavailable` (nunca
+  se subieron, así que no hay huérfanos) y guardar; al guardar se reemplaza la referencia
+  rota por una subida real.
 
-Verificar/aplicar las reglas de Storage por propietario al bucket como parte de su
-configuración, con autorización separada. El archivo `storage.rules` ya existía con
-reglas por propietario; esta entrega NO lo modificó ni lo desplegó. No se debe abrir
-el bucket al público para resolver errores de permisos. Reconstruir y desplegar Hosting
-para incorporar la configuración Vite. No hace falta cambiar código de la interfaz.
-Después, seleccionar otra vez los archivos pendientes y guardar. Verificar la subida
-real, permisos entre usuarios y persistencia de las imágenes antes de dar Storage por listo.
+El adaptador usa Firebase Storage resumable, limita la espera de cada subida a 30 s y
+registra los fallos sin impedir el uso de los campos de texto. Si la escritura final a
+Firestore falla después de subir, el archivo puede quedar huérfano: el formulario muestra
+el error de guardado y no declara el archivo listo en el canal.
 
-El adaptador usa Firebase Storage resumable, limita la espera de cada subida a 30 s
-y registra los fallos sin impedir el uso de los campos de texto. Si la escritura final
-a Firestore falla después de subir, el archivo puede quedar huérfano: el formulario
-muestra el error de guardado y no declara el archivo listo en el canal.
+Verificar la subida real, permisos entre usuarios y persistencia de las imágenes antes de
+dar Storage por listo.
 
 ## Verificación
 
