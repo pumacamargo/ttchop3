@@ -40,5 +40,10 @@
   "errorRefreshSession": { "message": "Could not refresh the session" },
   "errorReadProducts": { "message": "Could not read the products" },
   "errorPickChannel": { "message": "Pick a channel" },
-  "errorUpdateProduct": { "message": "Could not update the product" }
+  "errorUpdateProduct": { "message": "Could not update the product" },
+  "samplesTitle": { "message": "TikTok Studio captures" },
+  "samplesCount": { "message": "$1 capture(s) saved." },
+  "downloadSamplesButton": { "message": "Download JSON" },
+  "clearSamplesButton": { "message": "Clear captures" },
+  "clearSamplesConfirm": { "message": "Delete all saved captures?" }
 }

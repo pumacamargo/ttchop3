@@ -40,5 +40,10 @@
   "errorRefreshSession": { "message": "No se pudo refrescar la sesión" },
   "errorReadProducts": { "message": "No se pudieron leer los productos" },
   "errorPickChannel": { "message": "Elige un canal" },
-  "errorUpdateProduct": { "message": "No se pudo actualizar el producto" }
+  "errorUpdateProduct": { "message": "No se pudo actualizar el producto" },
+  "samplesTitle": { "message": "Capturas de TikTok Studio" },
+  "samplesCount": { "message": "$1 captura(s) guardada(s)." },
+  "downloadSamplesButton": { "message": "Descargar JSON" },
+  "clearSamplesButton": { "message": "Borrar capturas" },
+  "clearSamplesConfirm": { "message": "¿Borrar todas las capturas guardadas?" }
 }

@@ -40,5 +40,10 @@
   "errorRefreshSession": { "message": "セッションを更新できませんでした" },
   "errorReadProducts": { "message": "商品を読み込めませんでした" },
   "errorPickChannel": { "message": "チャンネルを選択してください" },
-  "errorUpdateProduct": { "message": "商品を更新できませんでした" }
+  "errorUpdateProduct": { "message": "商品を更新できませんでした" },
+  "samplesTitle": { "message": "TikTok Studioのキャプチャ" },
+  "samplesCount": { "message": "$1 件のキャプチャを保存済み。" },
+  "downloadSamplesButton": { "message": "JSONをダウンロード" },
+  "clearSamplesButton": { "message": "キャプチャを削除" },
+  "clearSamplesConfirm": { "message": "保存したキャプチャをすべて削除しますか？" }
 }

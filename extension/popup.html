@@ -92,6 +92,14 @@
         color: #b6a8cc;
         font-size: 0.7rem;
       }
+      .samples {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #35323e;
+      }
+      .samples p.session {
+        margin: 0 0 10px;
+      }
     </style>
   </head>
   <body>
@@ -114,6 +122,13 @@
       <ul class="channels" id="channelList"></ul>
       <button id="refreshBtn" class="secondary" data-i18n="refreshButton"></button>
       <button id="logoutBtn" class="secondary" data-i18n="logoutButton"></button>
+    </div>
+
+    <div class="samples">
+      <label data-i18n="samplesTitle"></label>
+      <p class="session" id="samplesLine"></p>
+      <button id="downloadSamplesBtn" class="secondary" data-i18n="downloadSamplesButton"></button>
+      <button id="clearSamplesBtn" class="secondary" data-i18n="clearSamplesButton"></button>
     </div>
 
     <div id="status"></div>
