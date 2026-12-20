@@ -9,6 +9,12 @@
 // Es el hermano de `content.js` (productos): inyecta un botón flotante abajo a la derecha que
 // aparece solo, con su propio CSS (`studio.css`, declarado en el manifest). Todo va envuelto en
 // try/catch y no se toca la UI de Studio más allá de este elemento propio.
+// IMPORTANTE: todo el cuerpo va dentro de una IIFE.
+// Los ficheros de un MISMO content_scripts comparten el mundo aislado (un solo scope
+// global). studio-content.js ya declara STUDIO_SAMPLES_KEY y readSamples; sin la IIFE
+// este archivo lanzaba SyntaxError al compilarse y Chrome lo descartaba ENTERO (el boton
+// nunca se creaba). La IIFE aisla el scope de este fichero y evita cualquier choque.
+(() => {
 const BUTTON_ID = 'ttchop3-studio-btn'
 const STUDIO_SAMPLES_KEY = 'studioSamples'
 const REVERT_MS = 6000
@@ -102,3 +108,4 @@ tryInject()
 const observer = new MutationObserver(() => tryInject())
 observer.observe(document.body, { childList: true, subtree: true })
 setInterval(tryInject, 2000)
+})()
