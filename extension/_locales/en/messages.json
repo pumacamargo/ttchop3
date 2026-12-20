@@ -45,5 +45,16 @@
   "samplesCount": { "message": "$1 capture(s) saved." },
   "downloadSamplesButton": { "message": "Download JSON" },
   "clearSamplesButton": { "message": "Clear captures" },
-  "clearSamplesConfirm": { "message": "Delete all saved captures?" }
+  "clearSamplesConfirm": { "message": "Delete all saved captures?" },
+  "uploadTitle": { "message": "Upload Studio metrics" },
+  "uploadButton": { "message": "Upload to TTChop3" },
+  "selectChannelHint": { "message": "Pick a channel above to upload to." },
+  "uploadNoSamples": { "message": "No TikTok Studio captures saved yet." },
+  "statusUploading": { "message": "Uploading…" },
+  "uploadResult": {
+    "message": "$1 video(s) uploaded, $2 publication(s) updated, $3 without a matching publication."
+  },
+  "uploadErrors": { "message": "$1 video(s) failed:" },
+  "errorUploadMetrics": { "message": "Could not upload the metrics." },
+  "errorReadPublications": { "message": "Could not read the publications" }
 }

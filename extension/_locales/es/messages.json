@@ -45,5 +45,16 @@
   "samplesCount": { "message": "$1 captura(s) guardada(s)." },
   "downloadSamplesButton": { "message": "Descargar JSON" },
   "clearSamplesButton": { "message": "Borrar capturas" },
-  "clearSamplesConfirm": { "message": "¿Borrar todas las capturas guardadas?" }
+  "clearSamplesConfirm": { "message": "¿Borrar todas las capturas guardadas?" },
+  "uploadTitle": { "message": "Subir métricas de Studio" },
+  "uploadButton": { "message": "Subir a TTChop3" },
+  "selectChannelHint": { "message": "Elige un canal arriba al que subir." },
+  "uploadNoSamples": { "message": "Todavía no hay capturas de TikTok Studio." },
+  "statusUploading": { "message": "Subiendo…" },
+  "uploadResult": {
+    "message": "$1 video(s) subido(s), $2 publicación(es) actualizada(s), $3 sin ficha."
+  },
+  "uploadErrors": { "message": "$1 video(s) con error:" },
+  "errorUploadMetrics": { "message": "No se pudieron subir las métricas." },
+  "errorReadPublications": { "message": "No se pudieron leer las publicaciones" }
 }

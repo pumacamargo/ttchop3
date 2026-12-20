@@ -18,6 +18,15 @@ import {
   productPatchFields,
   toFirestoreFields,
 } from './product-doc.js'
+import {
+  accountFromUrl,
+  buildStudioPatch,
+  decodeFields,
+  dedupeSamples,
+  mergeMetrics,
+  metricsElement,
+  postUrlFor,
+} from './studio-upload.js'
 
 // Every user-facing fallback error comes from `_locales/<lang>/messages.json`
 // through `chrome.i18n`, so the worker never shows a loose string.
@@ -134,6 +143,97 @@ function docIdOf(document) {
     .pop()
 }
 
+// --- Subida de métricas de TikTok Studio (fase 2) -----------------------------------------
+// Lee las publicaciones del canal (con paginación), empareja cada video capturado con la
+// publicación cuyo `postId` coincide con el `item_id`, y escribe SOLO esos documentos con
+// updateMask. Un video sin publicación se cuenta como «sin ficha»: nunca se crea un documento.
+async function fetchPublications(auth, channelId) {
+  const documents = []
+  let pageToken = ''
+  do {
+    const query = `pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`
+    const res = await fetch(
+      `${DOCUMENTS}/users/${auth.uid}/channels/${channelId}/publications?${query}`,
+      { headers: authHeaders(auth) },
+    )
+    if (!res.ok) throw await firestoreError(res, t('errorReadPublications'))
+    const data = await res.json()
+    documents.push(...(data.documents || []))
+    pageToken = data.nextPageToken || ''
+  } while (pageToken)
+  return documents
+}
+
+async function uploadStudioMetrics(auth, channelId, samples) {
+  if (!channelId) throw new Error(t('errorPickChannel'))
+  const videos = dedupeSamples(samples)
+  const publications = await fetchPublications(auth, channelId)
+
+  // Índice postId -> publicación, para emparejar por item_id. Si dos publicaciones comparten
+  // postId (no debería), gana la primera y la segunda se ignora.
+  const byPostId = new Map()
+  for (const document of publications) {
+    const fields = decodeFields(document)
+    const postId = String(fields.postId || '')
+    if (postId && !byPostId.has(postId)) byPostId.set(postId, { id: docIdOf(document), fields })
+  }
+
+  // Agrupa los videos emparejados por publicación: un PATCH por documento (fusiona métricas).
+  const groups = new Map()
+  let sinFicha = 0
+  for (const video of videos) {
+    const publication = byPostId.get(video.itemId)
+    if (!publication) {
+      sinFicha++
+      continue
+    }
+    let group = groups.get(publication.id)
+    if (!group) {
+      group = { id: publication.id, existing: publication.fields, videos: [] }
+      groups.set(publication.id, group)
+    }
+    group.videos.push(video)
+  }
+
+  let subidos = 0
+  let publicaciones = 0
+  const errores = []
+  for (const group of groups.values()) {
+    try {
+      const additions = group.videos.map(metricsElement)
+      const metrics = mergeMetrics(group.existing.metrics, additions)
+      const { itemId, cuenta } = group.videos[0]
+      const postUrl =
+        postUrlFor(cuenta, itemId) || postUrlFor(accountFromUrl(group.existing.postUrl), itemId)
+      const patch = buildStudioPatch({
+        postUrl,
+        postId: itemId,
+        publishedAt: additions[0]?.publishedAt || '',
+        metrics,
+      })
+      const mask = patch.mask.map((name) => `updateMask.fieldPaths=${name}`).join('&')
+      const res = await fetch(
+        `${DOCUMENTS}/users/${auth.uid}/channels/${channelId}/publications/${group.id}?${mask}`,
+        {
+          method: 'PATCH',
+          headers: authHeaders(auth),
+          body: JSON.stringify({ fields: patch.fields }),
+        },
+      )
+      if (!res.ok) throw await firestoreError(res, t('errorUploadMetrics'))
+      subidos += group.videos.length
+      publicaciones++
+    } catch (error) {
+      // Un video con problema no aborta el lote: se acumula y se reporta en el popup.
+      errores.push({
+        itemIds: group.videos.map((video) => video.itemId),
+        message: error.message,
+      })
+    }
+  }
+  return { videos: videos.length, subidos, publicaciones, sinFicha, errores }
+}
+
 // Saving is idempotent per product: an import of a product that already lives in
 // the channel refreshes the scraped fields and leaves `top`, `topOrder` and
 // `ideas` exactly as the user left them.
@@ -209,6 +309,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return
         }
         const result = await saveProduct(auth, message.channelId, message.scraped)
+        sendResponse({ ok: true, ...result })
+      } else if (message.type === 'UPLOAD_STUDIO_METRICS') {
+        const auth = await getValidAuth()
+        if (!auth) {
+          sendResponse({ ok: false, error: 'NOT_LOGGED_IN' })
+          return
+        }
+        const result = await uploadStudioMetrics(auth, message.channelId, message.samples)
         sendResponse({ ok: true, ...result })
       } else {
         sendResponse({ ok: false, error: 'UNKNOWN_MESSAGE' })

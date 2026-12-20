@@ -45,5 +45,16 @@
   "samplesCount": { "message": "$1 件のキャプチャを保存済み。" },
   "downloadSamplesButton": { "message": "JSONをダウンロード" },
   "clearSamplesButton": { "message": "キャプチャを削除" },
-  "clearSamplesConfirm": { "message": "保存したキャプチャをすべて削除しますか？" }
+  "clearSamplesConfirm": { "message": "保存したキャプチャをすべて削除しますか？" },
+  "uploadTitle": { "message": "Studioの指標をアップロード" },
+  "uploadButton": { "message": "TTChop3へアップロード" },
+  "selectChannelHint": { "message": "上でアップロード先のチャンネルを選択してください。" },
+  "uploadNoSamples": { "message": "TikTok Studioのキャプチャはまだありません。" },
+  "statusUploading": { "message": "アップロード中…" },
+  "uploadResult": {
+    "message": "$1 件の動画をアップロード、$2 件の公開を更新、$3 件は一致する公開なし。"
+  },
+  "uploadErrors": { "message": "$1 件の動画でエラー:" },
+  "errorUploadMetrics": { "message": "指標をアップロードできませんでした。" },
+  "errorReadPublications": { "message": "公開を読み込めませんでした" }
 }

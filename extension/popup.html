@@ -87,18 +87,49 @@
         margin-bottom: 6px;
         font-size: 0.8rem;
       }
+      .channels label.channel-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: inherit;
+        font-size: inherit;
+        cursor: pointer;
+      }
+      .channels input.channel-pick {
+        width: auto;
+        margin: 0;
+        flex: 0 0 auto;
+      }
+      .channels li.selected {
+        border-color: #6d3bd7;
+        background: rgba(109, 59, 215, 0.15);
+      }
       .channels small {
         display: block;
         color: #b6a8cc;
         font-size: 0.7rem;
       }
-      .samples {
+      .samples,
+      .upload {
         margin-top: 12px;
         padding-top: 12px;
         border-top: 1px solid #35323e;
       }
-      .samples p.session {
+      .upload p.session {
         margin: 0 0 10px;
+      }
+      #uploadResult {
+        min-height: 1em;
+        margin: 8px 0 0;
+        color: #b6a8cc;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      #uploadResult.ok {
+        color: #6ee7b7;
       }
     </style>
   </head>
@@ -129,6 +160,12 @@
       <p class="session" id="samplesLine"></p>
       <button id="downloadSamplesBtn" class="secondary" data-i18n="downloadSamplesButton"></button>
       <button id="clearSamplesBtn" class="secondary" data-i18n="clearSamplesButton"></button>
+    </div>
+
+    <div class="upload" id="uploadView">
+      <label data-i18n="uploadTitle"></label>
+      <button id="uploadMetricsBtn" data-i18n="uploadButton"></button>
+      <p id="uploadResult"></p>
     </div>
 
     <div id="status"></div>

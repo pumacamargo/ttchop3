@@ -1,9 +1,12 @@
-// Popup: sign in / sign out and a read-only view of the user's channels, so the
-// channel the product will be saved into is never a surprise.
+// Popup: sign in / sign out, the user's channels (now selectable) and the TikTok Studio
+// captures, so the channel a product or a batch of metrics goes into is never a surprise.
 //
-// Plus (FASE 1 de estadísticas de TikTok Studio): muestra cuántas capturas crudas hay
-// guardadas en chrome.storage.local (`studioSamples`), permite descargarlas como JSON y
-// vaciarlas. Esto NO toca Firestore ni el login: solo lee/escribe storage local.
+// FASE 1 (estadísticas de TikTok Studio): muestra cuántas capturas crudas hay guardadas en
+// chrome.storage.local (`studioSamples`), permite descargarlas como JSON y vaciarlas.
+//
+// FASE 2 (subir): con un canal seleccionado, el botón «Subir a TTChop3» manda TODAS las capturas
+// al service worker, que las empareja por `postId` con las publicaciones del canal y escribe las
+// métricas en Firestore. Aquí solo se recogen las capturas y se muestra el resultado.
 //
 // Every visible string is read from `_locales/<lang>/messages.json` through
 // `chrome.i18n`, which picks the language from the browser: there is no selector
@@ -21,10 +24,17 @@ const refreshBtn = document.getElementById('refreshBtn')
 const samplesLine = document.getElementById('samplesLine')
 const downloadSamplesBtn = document.getElementById('downloadSamplesBtn')
 const clearSamplesBtn = document.getElementById('clearSamplesBtn')
+const uploadMetricsBtn = document.getElementById('uploadMetricsBtn')
+const uploadResultEl = document.getElementById('uploadResult')
 
 // The service worker answers with a code when the session is gone; show the same
 // copy the rest of the UI uses instead of the raw code.
 const describeError = (code) => (code === 'NOT_LOGGED_IN' ? t('errorNotSignedIn') : code)
+
+// The selectable channel list: `channels` holds what the worker returned and
+// `selectedChannelId` is the radio the user picked (empty until they pick one).
+let channels = []
+let selectedChannelId = ''
 
 // Fill every `data-i18n` node and mirror the browser language onto <html lang>.
 function localize() {
@@ -39,6 +49,11 @@ function setStatus(message, ok = false) {
   statusEl.className = ok ? 'ok' : ''
 }
 
+function setUploadResult(message, ok = false) {
+  uploadResultEl.textContent = message || ''
+  uploadResultEl.className = ok ? 'ok' : ''
+}
+
 function showLoggedIn(email) {
   loginView.style.display = 'none'
   loggedInView.style.display = 'block'
@@ -49,17 +64,20 @@ function showLoggedOut() {
   loginView.style.display = 'block'
   loggedInView.style.display = 'none'
   channelList.innerHTML = ''
+  channels = []
+  selectedChannelId = ''
 }
 
 async function loadChannels() {
   channelList.innerHTML = ''
+  selectedChannelId = ''
   setStatus(t('statusReadingChannels'))
   const response = await chrome.runtime.sendMessage({ type: 'GET_CHANNELS' })
   if (!response?.ok) {
     setStatus(describeError(response?.error) || t('errorReadChannels'))
     return
   }
-  const channels = response.channels || []
+  channels = response.channels || []
   if (!channels.length) {
     setStatus(t('statusNoChannels'))
     return
@@ -67,12 +85,31 @@ async function loadChannels() {
   setStatus('')
   for (const channel of channels) {
     const item = document.createElement('li')
+    // Cada canal es un radio: el popup no preselecciona ninguno, así que el botón de subir
+    // avisa hasta que elijas (misma regla que el selector de producto del content script).
+    const row = document.createElement('label')
+    row.className = 'channel-row'
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    radio.className = 'channel-pick'
+    radio.name = 'channel'
+    radio.value = channel.id
+    radio.addEventListener('change', () => {
+      selectedChannelId = channel.id
+      for (const node of channelList.querySelectorAll('li')) {
+        node.classList.toggle('selected', node.contains(radio))
+      }
+    })
+    const body = document.createElement('span')
     const name = document.createElement('span')
     name.textContent = channel.name
     const meta = document.createElement('small')
     meta.textContent = `${channel.platform || '—'} · ${channel.id}`
-    item.appendChild(name)
-    item.appendChild(meta)
+    body.appendChild(name)
+    body.appendChild(meta)
+    row.appendChild(radio)
+    row.appendChild(body)
+    item.appendChild(row)
     channelList.appendChild(item)
   }
 }
@@ -149,6 +186,59 @@ clearSamplesBtn.addEventListener('click', async () => {
   if (!window.confirm(t('clearSamplesConfirm'))) return
   await chrome.storage.local.remove(STUDIO_SAMPLES_KEY)
   await updateSamplesLine()
+})
+
+// --- Subir a TTChop3 (FASE 2): capturas -> publicaciones por `postId` ---------------------
+
+uploadMetricsBtn.addEventListener('click', async () => {
+  const session = await chrome.runtime.sendMessage({ type: 'GET_SESSION' })
+  if (!session?.ok || !session.email) {
+    setUploadResult(t('errorNotSignedIn'))
+    return
+  }
+  const channel = channels.find((item) => item.id === selectedChannelId)
+  if (!channel) {
+    setUploadResult(t('selectChannelHint'))
+    return
+  }
+  const samples = await readSamples()
+  if (!samples.length) {
+    setUploadResult(t('uploadNoSamples'))
+    return
+  }
+  uploadMetricsBtn.disabled = true
+  const label = uploadMetricsBtn.textContent
+  uploadMetricsBtn.textContent = t('statusUploading')
+  setUploadResult('')
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: 'UPLOAD_STUDIO_METRICS',
+      channelId: channel.id,
+      samples,
+    })
+    if (!response?.ok) {
+      setUploadResult(describeError(response?.error) || t('errorUploadMetrics'))
+      return
+    }
+    const errores = response.errores || []
+    let text = t('uploadResult', [
+      String(response.subidos || 0),
+      String(response.publicaciones || 0),
+      String(response.sinFicha || 0),
+    ])
+    if (errores.length) {
+      text += `\n${t('uploadErrors', [String(errores.length)])}`
+      for (const error of errores) {
+        text += `\n· ${error.itemIds.join(', ')}: ${error.message}`
+      }
+    }
+    setUploadResult(text, errores.length === 0)
+  } catch (error) {
+    setUploadResult(t('errorUploadMetrics'))
+  } finally {
+    uploadMetricsBtn.disabled = false
+    uploadMetricsBtn.textContent = label
+  }
 })
 
 localize()

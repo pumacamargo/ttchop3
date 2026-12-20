@@ -63,6 +63,59 @@ La extensión y la webapp comparten esta forma: la app la define en `src/lib/pro
 extensión en `product-doc.js`, y `tests/products.test.js` compara las dos implementaciones campo
 por campo. `firestore.rules` valida que cada escritura traiga el documento completo.
 
+## Uso: subir las métricas de TikTok Studio
+
+La captura cruda de TikTok Studio (fase 1) vive en `chrome.storage.local` bajo la clave
+`studioSamples`. El popup muestra cuántas capturas hay y permite descargarlas como JSON o
+vaciarlas.
+
+Para volcarlas a ttchop3:
+
+1. Abrir TikTok Studio (`tiktok.com/tiktokstudio`) y dejar que capture la lista de videos.
+2. Click en el ícono de la extensión → elegir el **canal** en la lista (ninguno viene
+   preseleccionado: el radio hay que marcarlo).
+3. Click en **“Subir a TTChop3”**. El popup reporta cuántos videos subió, cuántas
+   publicaciones actualizó y cuántos videos quedaron **sin ficha** (sin publicación cuyo
+   `postId` coincida con el `item_id`), además de los errores por video sin abortar el lote.
+
+### Qué escribe (forma exacta)
+
+Empareja cada video con su publicación por `postId` (`publications.postId === item_list[].item_id`)
+y hace un **PATCH parcial** (`updateMask`) sobre `users/{uid}/channels/{cid}/publications/{pid}`,
+sin pisar el resto del documento (nombre, módulos, estado, notas…):
+
+```json
+{ "fields": {
+  "postUrl":    { "stringValue": "https://www.tiktok.com/@<cuenta>/video/<item_id>" },
+  "postId":     { "stringValue": "<item_id>" },
+  "published":  { "booleanValue": true },
+  "publishedAt":{ "stringValue": "<ISO de post_time>" },
+  "metrics":    { "arrayValue": { "values": [
+    { "mapValue": { "fields": {
+      "capturedAt":  { "stringValue": "<ISO de la captura>" },
+      "source":      { "stringValue": "tiktok-studio" },
+      "publishedAt": { "stringValue": "<ISO del post>" },
+      "durationS":   { "doubleValue": 36.167 },
+      "views":       { "integerValue": "2379" },
+      "likes":       { "integerValue": "0" },
+      "comments":    { "integerValue": "0" },
+      "shares":      { "integerValue": "0" },
+      "favorites":   { "integerValue": "0" }
+    } } }
+  ] } }
+} }
+```
+
+`durationS` va en segundos con decimales (`duration` de TikTok viene en milisegundos); los
+contadores son enteros aunque TikTok los mande como string. `metrics` es un array: un elemento por
+captura, y volver a subir la misma captura no lo duplica (se compara por `capturedAt` + `source`).
+Un video sin publicación se cuenta como «sin ficha» y **nunca** se crea un documento.
+
+`firestore.rules` ya permite este `update`: para el propietario solo exige que el documento
+resultante siga trayendo `schemaVersion`, `name`, `modules`, `status`, `createdAt`, `updatedAt`,
+`notes`, `coverUrl`, `published` y `metrics`, que la publicación ya tiene — un PATCH parcial no
+los quita. No hubo que cambiar las reglas.
+
 ## Archivos
 
 | Archivo                         | Rol                                                                                          |
@@ -73,7 +126,10 @@ por campo. `firestore.rules` valida que cada escritura traiga el documento compl
 | `product-doc.js`                | Forma del documento y traducción a la API REST de Firestore (probado con `node --test`)      |
 | `content.js`                    | Botón en la página del producto, lectura del producto, selector de canal, avisos             |
 | `content.css`                   | Estilos del botón, del selector y de los avisos (`all: initial`, no hereda el CSS de TikTok) |
-| `popup.html` / `popup.js`       | Inicio de sesión y lista de canales                                                          |
+| `popup.html` / `popup.js`       | Inicio de sesión, lista + selector de canales, capturas de Studio y botón «Subir a TTChop3»  |
+| `studio-interceptor.js`         | (fase 1) Parchea `fetch`/`XHR` de TikTok Studio y reenvía `item_list` por `postMessage`       |
+| `studio-content.js`             | (fase 1) Guarda las capturas crudas en `chrome.storage.local` (`studioSamples`)              |
+| `studio-upload.js`              | (fase 2) Deduplica capturas, arma `metrics` y tipa el PATCH REST de Firestore                |
 | `firebase-config.js`            | Configuración web pública del proyecto `ttchop3`                                             |
 
 `firebase-config.js` lleva solo la **apiKey web**, que es pública por diseño (viaja también en el
