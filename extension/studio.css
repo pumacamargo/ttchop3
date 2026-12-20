@@ -1,0 +1,40 @@
+/* ttchop3 — UI del botón flotante de TikTok Studio (studio-button.js).
+ *
+ * Mismo estilo, tamaño y posición que el botón de productos de `content.css` (abajo a la
+ * derecha). `all: initial` mantiene el CSS agresivo de TikTok fuera del botón; todo lo que el
+ * botón necesita se declara aquí. Es un CSS propio del content script de Studio: NO toca el
+ * `content.css` de productos. */
+#ttchop3-studio-btn {
+  all: initial;
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2147483646;
+  display: block;
+  max-width: 320px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: #6d3bd7;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#ttchop3-studio-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#ttchop3-studio-btn.success {
+  background: #10b981;
+}
+
+#ttchop3-studio-btn.error {
+  background: #ef4444;
+}

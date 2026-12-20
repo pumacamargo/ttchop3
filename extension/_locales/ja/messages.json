@@ -56,5 +56,10 @@
   },
   "uploadErrors": { "message": "$1 件の動画でエラー:" },
   "errorUploadMetrics": { "message": "指標をアップロードできませんでした。" },
-  "errorReadPublications": { "message": "公開を読み込めませんでした" }
+  "errorReadPublications": { "message": "公開を読み込めませんでした" },
+  "studioUploadButton": { "message": "指標をTTChop3にアップロード" },
+  "studioUploadResult": {
+    "message": "✓ $1 件の公開を更新 · $2 件は投稿なし"
+  },
+  "studioUploadError": { "message": "$1 件がエラー" }
 }

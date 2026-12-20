@@ -15,6 +15,7 @@ function usedKeys() {
     'extension/popup.js',
     'extension/content.js',
     'extension/background.js',
+    'extension/studio-button.js',
     'extension/popup.html',
   ].map(read)
   const keys = new Set()

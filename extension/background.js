@@ -164,9 +164,25 @@ async function fetchPublications(auth, channelId) {
   return documents
 }
 
-async function uploadStudioMetrics(auth, channelId, samples) {
-  if (!channelId) throw new Error(t('errorPickChannel'))
-  const videos = dedupeSamples(samples)
+// Canal preferido guardado por el popup (el último que eligió). Solo ORDENA la búsqueda: si el
+// usuario no tiene ninguno guardado, se empieza igual y se recorren todos los canales.
+const PREFERRED_CHANNEL_KEY = 'ttchop3_channel'
+
+async function getPreferredChannelId() {
+  try {
+    const data = await chrome.storage.local.get(PREFERRED_CHANNEL_KEY)
+    const value = data[PREFERRED_CHANNEL_KEY]
+    return typeof value === 'string' ? value : ''
+  } catch (error) {
+    return ''
+  }
+}
+
+// Escribe las métricas de los videos que encuentren su publicación (mismo `postId` que el
+// `item_id`) en UN canal y acumula el resultado en `acc`. Los videos ya emparejados en un canal
+// anterior (`acc.matched`) se saltan, de modo que el primero que tenga la publicación la
+// actualiza y los demás canales no la reescriben.
+async function uploadChannelMetrics(auth, channelId, videos, acc) {
   const publications = await fetchPublications(auth, channelId)
 
   // Índice postId -> publicación, para emparejar por item_id. Si dos publicaciones comparten
@@ -180,13 +196,11 @@ async function uploadStudioMetrics(auth, channelId, samples) {
 
   // Agrupa los videos emparejados por publicación: un PATCH por documento (fusiona métricas).
   const groups = new Map()
-  let sinFicha = 0
   for (const video of videos) {
+    if (acc.matched.has(video.itemId)) continue
     const publication = byPostId.get(video.itemId)
-    if (!publication) {
-      sinFicha++
-      continue
-    }
+    if (!publication) continue
+    acc.matched.add(video.itemId)
     let group = groups.get(publication.id)
     if (!group) {
       group = { id: publication.id, existing: publication.fields, videos: [] }
@@ -195,9 +209,6 @@ async function uploadStudioMetrics(auth, channelId, samples) {
     group.videos.push(video)
   }
 
-  let subidos = 0
-  let publicaciones = 0
-  const errores = []
   for (const group of groups.values()) {
     try {
       const additions = group.videos.map(metricsElement)
@@ -221,17 +232,48 @@ async function uploadStudioMetrics(auth, channelId, samples) {
         },
       )
       if (!res.ok) throw await firestoreError(res, t('errorUploadMetrics'))
-      subidos += group.videos.length
-      publicaciones++
+      acc.subidos += group.videos.length
+      acc.publicaciones++
     } catch (error) {
-      // Un video con problema no aborta el lote: se acumula y se reporta en el popup.
-      errores.push({
+      // Un video con problema no aborta el lote: se acumula y se reporta en la UI.
+      acc.errores.push({
         itemIds: group.videos.map((video) => video.itemId),
         message: error.message,
       })
     }
   }
-  return { videos: videos.length, subidos, publicaciones, sinFicha, errores }
+}
+
+// Subida de métricas de Studio. Con `channelId` (popup) escribe SOLO en ese canal; sin él (botón
+// flotante de TikTok Studio) empareja por `postId` en TODOS los canales del usuario, empezando
+// por el que el popup tenga guardado. Un video sin publicación en ningún canal se cuenta como
+// «sin ficha»: nunca se crea un documento.
+async function uploadStudioMetrics(auth, channelId, samples) {
+  const videos = dedupeSamples(samples)
+  let channelIds
+  if (channelId) {
+    channelIds = [channelId]
+  } else {
+    const channels = await fetchChannels(auth)
+    if (!channels.length) throw new Error(t('errorNoChannels'))
+    channelIds = channels.map((channel) => channel.id)
+    const preferred = await getPreferredChannelId()
+    if (preferred && channelIds.includes(preferred)) {
+      channelIds = [preferred, ...channelIds.filter((id) => id !== preferred)]
+    }
+  }
+
+  const acc = { subidos: 0, publicaciones: 0, errores: [], matched: new Set() }
+  for (const id of channelIds) {
+    await uploadChannelMetrics(auth, id, videos, acc)
+  }
+  return {
+    videos: videos.length,
+    subidos: acc.subidos,
+    publicaciones: acc.publicaciones,
+    sinFicha: videos.length - acc.matched.size,
+    errores: acc.errores,
+  }
 }
 
 // Saving is idempotent per product: an import of a product that already lives in

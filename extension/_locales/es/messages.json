@@ -56,5 +56,10 @@
   },
   "uploadErrors": { "message": "$1 video(s) con error:" },
   "errorUploadMetrics": { "message": "No se pudieron subir las métricas." },
-  "errorReadPublications": { "message": "No se pudieron leer las publicaciones" }
+  "errorReadPublications": { "message": "No se pudieron leer las publicaciones" },
+  "studioUploadButton": { "message": "Subir métricas a TTChop3" },
+  "studioUploadResult": {
+    "message": "✓ $1 publicación(es) actualizada(s) · $2 sin ficha"
+  },
+  "studioUploadError": { "message": "$1 con error" }
 }

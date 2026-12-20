@@ -56,5 +56,10 @@
   },
   "uploadErrors": { "message": "$1 video(s) failed:" },
   "errorUploadMetrics": { "message": "Could not upload the metrics." },
-  "errorReadPublications": { "message": "Could not read the publications" }
+  "errorReadPublications": { "message": "Could not read the publications" },
+  "studioUploadButton": { "message": "Upload metrics to TTChop3" },
+  "studioUploadResult": {
+    "message": "✓ $1 publication(s) updated · $2 without a card"
+  },
+  "studioUploadError": { "message": "$1 with an error" }
 }

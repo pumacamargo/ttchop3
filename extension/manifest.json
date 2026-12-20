@@ -35,7 +35,8 @@
     },
     {
       "matches": ["https://www.tiktok.com/tiktokstudio/*"],
-      "js": ["studio-content.js"],
+      "js": ["studio-content.js", "studio-button.js"],
+      "css": ["studio.css"],
       "run_at": "document_idle"
     }
   ]

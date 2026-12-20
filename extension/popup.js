@@ -96,6 +96,9 @@ async function loadChannels() {
     radio.value = channel.id
     radio.addEventListener('change', () => {
       selectedChannelId = channel.id
+      // Se recuerda el último canal elegido: el botón flotante de TikTok Studio (que no pregunta
+      // canal) lo usa para empezar la búsqueda por ahí y sigue con el resto de canales.
+      chrome.storage.local.set({ ttchop3_channel: channel.id })
       for (const node of channelList.querySelectorAll('li')) {
         node.classList.toggle('selected', node.contains(radio))
       }
